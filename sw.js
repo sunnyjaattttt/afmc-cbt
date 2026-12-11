@@ -1,9 +1,9 @@
 /* ============================================================================
- * AFMC Pune Edition — NEET 2026 FTS & Pre-NEET CBT Service Worker (v6)
+ * AFMC Pune Edition — NEET 2026 FTS & Pre-NEET CBT Service Worker (v7)
  * Production-grade offline engine for Android Tablet Chrome PWA
  * ============================================================================ */
 
-const CACHE_VERSION = 'afmc-neet-cbt-14-v6';
+const CACHE_VERSION = 'afmc-neet-cbt-14-v7';
 const STATIC_CACHE = `${CACHE_VERSION}-static`;
 const RUNTIME_CACHE = `${CACHE_VERSION}-runtime`;
 
