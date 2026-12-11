@@ -89,18 +89,48 @@
       transition: transform 0.1s ease, box-shadow 0.15s ease;
     }
     .palette-btn:hover { transform: translateY(-1px); }
-    .st-not-visited { background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; }
-    .st-not-answered { background: #ef4444; color: #fff; border: 1px solid #dc2626; }
-    .st-answered { background: #16a34a; color: #fff; border: 1px solid #15803d; }
-    .st-marked { background: #7c3aed; color: #fff; border: 1px solid #6d28d9; border-radius: 9999px; }
+    /* Authentic NTA / TCS iON 5-status palette shapes */
+    .st-not-visited {
+      background: linear-gradient(180deg,#f8fafc,#e2e8f0); color: #334155;
+      border: 1px solid #94a3b8; border-radius: 4px;
+    }
+    .st-not-answered {
+      background: linear-gradient(180deg,#f97316,#dc2626); color: #fff;
+      border: none; border-radius: 4px 4px 12px 12px;
+      clip-path: polygon(0 0, 100% 0, 100% 72%, 50% 100%, 0 72%);
+    }
+    .st-answered {
+      background: linear-gradient(180deg,#22c55e,#15803d); color: #fff;
+      border: none; border-radius: 12px 12px 4px 4px;
+      clip-path: polygon(50% 0, 100% 28%, 100% 100%, 0 100%, 0 28%);
+    }
+    .st-marked {
+      background: linear-gradient(180deg,#8b5cf6,#6d28d9); color: #fff;
+      border: 1px solid #5b21b6; border-radius: 9999px;
+    }
     .st-answered-marked {
-      background: #7c3aed; color: #fff; border: 2px solid #16a34a; border-radius: 9999px;
-      position: relative;
+      background: linear-gradient(180deg,#8b5cf6,#6d28d9); color: #fff;
+      border: 2px solid #16a34a; border-radius: 9999px; position: relative;
     }
     .st-answered-marked::after {
-      content: ''; position: absolute; bottom: -2px; right: -2px;
-      width: 9px; height: 9px; background: #22c55e; border-radius: 50%; border: 1.5px solid #fff;
+      content: '✓'; position: absolute; bottom: -4px; right: -4px;
+      width: 13px; height: 13px; background: #16a34a; color: #fff;
+      border-radius: 50%; border: 1.5px solid #fff;
+      font-size: 8px; line-height: 10px; font-weight: 900;
+      display: flex; align-items: center; justify-content: center;
     }
+    .nta-btn-save { background: #15803d; color: #fff; border: 1px solid #166534; }
+    .nta-btn-save:hover { background: #166534; }
+    .nta-btn-savemark { background: #d97706; color: #fff; border: 1px solid #b45309; }
+    .nta-btn-savemark:hover { background: #b45309; }
+    .nta-btn-mark { background: #6d28d9; color: #fff; border: 1px solid #5b21b6; }
+    .nta-btn-mark:hover { background: #5b21b6; }
+    .vault-card {
+      background: #ffffff; border: 1px solid #e2e8f0; border-left: 4px solid #4a0b15;
+      border-radius: 10px; padding: 12px 14px; box-shadow: 0 1px 2px rgba(15,23,42,0.05);
+    }
+    .vault-card.saved { border-left-color: #d97706; background: #fffbeb; }
+    .nav-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; max-width: 100%; }
     .option-card { transition: all 0.12s ease; }
     .option-card:hover { border-color: #2563eb; background: #eff6ff; }
     .option-selected { border-color: #2563eb !important; background: #dbeafe !important; box-shadow: 0 0 0 1px #2563eb; }
@@ -109,6 +139,161 @@
       body { background: #fff !important; }
       .print-break { break-inside: avoid; }
     }
+
+    /* ====== v3 GLITCH FIXES: Offline Safety, Touch & Dark Mode ====== */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { max-width: 100vw; overflow-x: hidden; -webkit-tap-highlight-color: transparent; }
+    button, a, label, .option-card, .palette-btn { touch-action: manipulation; }
+
+    /* Ensure responsive grids & flex work smoothly even before/without Tailwind CDN */
+    .flex { display: flex; }
+    .inline-flex { display: inline-flex; }
+    .flex-col { flex-direction: column; }
+    .flex-wrap { flex-wrap: wrap; }
+    .items-center { align-items: center; }
+    .justify-between { justify-content: space-between; }
+    .justify-center { justify-content: center; }
+    .grid { display: grid; }
+    .w-full { width: 100%; }
+    .max-w-7xl { max-width: 80rem; margin-left: auto; margin-right: auto; }
+    .space-y-4 > * + * { margin-top: 1rem; }
+    .space-y-3 > * + * { margin-top: 0.75rem; }
+    .space-y-2 > * + * { margin-top: 0.5rem; }
+    .gap-2 { gap: 0.5rem; }
+    .gap-3 { gap: 0.75rem; }
+    .gap-4 { gap: 1rem; }
+    .p-3 { padding: 0.75rem; }
+    .p-4 { padding: 1rem; }
+    .text-xs { font-size: 0.75rem; line-height: 1rem; }
+    .text-sm { font-size: 0.875rem; line-height: 1.25rem; }
+    .font-bold { font-weight: 700; }
+    .font-extrabold { font-weight: 800; }
+    .overflow-x-auto { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    .nav-scroll {
+      overflow-x: auto; -webkit-overflow-scrolling: touch;
+      scrollbar-width: none; max-width: 100%;
+    }
+    .nav-scroll::-webkit-scrollbar { display: none; }
+
+    /* Fix image scaling so diagrams never overflow card */
+    #cbt-q-img, .mini-q-img { max-width: 100%; height: auto; display: block; object-fit: contain; }
+
+    /* Floating Scratchpad Button (bottom-left opposite Question Status) */
+    #btn-scratch-float {
+      position: fixed;
+      left: 12px;
+      bottom: 18px;
+      z-index: 45;
+      background: linear-gradient(135deg, #1e293b, #0f172a);
+      color: #f8fafc;
+      border: 2px solid #94a3b8;
+      border-radius: 9999px;
+      padding: 10px 15px;
+      font-size: 12px;
+      font-weight: 800;
+      box-shadow: 0 6px 20px rgba(15, 23, 42, 0.35);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      transition: transform 0.15s ease;
+    }
+    #btn-scratch-float:hover { transform: translateY(-2px); }
+
+    /* Slide-over Scratchpad Drawer */
+    #scratch-drawer {
+      position: fixed;
+      top: 0;
+      left: 0;
+      height: 100vh;
+      width: min(440px, 95vw);
+      background: #ffffff;
+      z-index: 62;
+      box-shadow: 8px 0 32px rgba(15, 23, 42, 0.28);
+      display: flex;
+      flex-direction: column;
+      transform: translateX(-100%);
+      transition: transform 0.22s ease;
+    }
+    #scratch-drawer.open { transform: translateX(0); }
+    #scratch-canvas {
+      touch-action: none;
+      cursor: crosshair;
+      background-image: radial-gradient(#cbd5e1 1px, transparent 1px);
+      background-size: 18px 18px;
+      background-color: #fffef7;
+      display: block;
+      width: 100%;
+      flex: 1;
+    }
+
+    /* Dark Mode Theme */
+    body.dark-mode {
+      background-color: #0b1120 !important;
+      color: #e2e8f0 !important;
+    }
+    body.dark-mode::before { opacity: 0.06 !important; }
+    body.dark-mode .bg-white,
+    body.dark-mode #palette-drawer,
+    body.dark-mode #scratch-drawer,
+    body.dark-mode .vault-card {
+      background-color: #162033 !important;
+      border-color: #2c3c56 !important;
+      color: #e2e8f0 !important;
+    }
+    body.dark-mode .bg-slate-50,
+    body.dark-mode .bg-slate-100 {
+      background-color: #0f172a !important;
+      color: #cbd5e1 !important;
+    }
+    body.dark-mode .text-slate-900,
+    body.dark-mode .text-slate-800 { color: #f1f5f9 !important; }
+    body.dark-mode .text-slate-700,
+    body.dark-mode .text-slate-600 { color: #cbd5e1 !important; }
+    body.dark-mode .text-slate-500 { color: #94a3b8 !important; }
+    body.dark-mode .border-slate-100,
+    body.dark-mode .border-slate-200,
+    body.dark-mode .border-slate-300 { border-color: #2c3c56 !important; }
+    body.dark-mode input,
+    body.dark-mode select {
+      background-color: #0f172a !important;
+      color: #f1f5f9 !important;
+      border-color: #3b4f70 !important;
+    }
+    body.dark-mode .option-card:hover { background-color: #1e2d47 !important; border-color: #60a5fa !important; }
+    body.dark-mode .option-selected { background-color: #1e3a8a !important; border-color: #60a5fa !important; color: #ffffff !important; }
+    body.dark-mode .vault-card.saved { background-color: #2b220d !important; border-left-color: #f59e0b !important; }
+    body.dark-mode .bg-amber-50 { background-color: #281f0e !important; color: #fde68a !important; border-color: #78350f !important; }
+    body.dark-mode .bg-blue-50 { background-color: #0f2544 !important; color: #bfdbfe !important; border-color: #1e40af !important; }
+    body.dark-mode .bg-emerald-50 { background-color: #0b291e !important; color: #a7f3d0 !important; border-color: #065f46 !important; }
+    body.dark-mode .bg-rose-50 { background-color: #2c1018 !important; color: #fecdd3 !important; border-color: #881337 !important; }
+
+
+    /* ====== v4: Weak-Zone Heatmap, Countdown/Streak, Flashcards ====== */
+    .hm-cell {
+      border-radius: 10px; padding: 10px 11px; border: 1px solid transparent;
+      font-size: 11px; line-height: 1.3; transition: transform 0.12s ease;
+    }
+    .hm-cell:hover { transform: translateY(-1px); }
+    .hm-red { background: #fef2f2; border-color: #fecaca; color: #7f1d1d; }
+    .hm-amber { background: #fffbeb; border-color: #fde68a; color: #78350f; }
+    .hm-green { background: #ecfdf5; border-color: #a7f3d0; color: #064e3b; }
+    body.dark-mode .hm-red { background: #2d1218; border-color: #7f1d1d; color: #fecaca; }
+    body.dark-mode .hm-amber { background: #2b210e; border-color: #78350f; color: #fde68a; }
+    body.dark-mode .hm-green { background: #0c261d; border-color: #065f46; color: #a7f3d0; }
+    .fc-card {
+      background: linear-gradient(145deg,#ffffff,#f8fafc);
+      border: 2px solid #cbd5e1; border-radius: 16px;
+      padding: 24px 20px; min-height: 210px;
+      display: flex; flex-direction: column; justify-content: center; align-items: center;
+      text-align: center; cursor: pointer;
+      box-shadow: 0 6px 20px rgba(15,23,42,0.08);
+    }
+    body.dark-mode .fc-card {
+      background: linear-gradient(145deg,#162033,#0f172a);
+      border-color: #3b4f70; color: #f1f5f9;
+    }
+
   </style>
 </head>
 <body class="bg-slate-100 text-slate-900 min-h-screen flex flex-col">
@@ -166,18 +351,23 @@
             <h1 id="hdr-test-title" class="text-sm sm:text-base font-bold tracking-tight truncate">FTS-01A (NEET 2026) — CBT Exam &amp; Analyzer</h1>
             <span id="hdr-test-badge" class="px-2 py-0.5 rounded bg-amber-500/20 border border-amber-400/50 text-amber-300 text-[10px] font-bold shrink-0">FTS-01</span>
           </div>
-          <p class="text-[11px] text-amber-200/80 truncate">AFMC Pune Edition • 15-Test Suite • +4 / −1 Marking</p>
+          <p class="text-[11px] text-amber-200/80 truncate">AFMC Pune Edition • 14-Test NTA CBT Suite • +4 / −1 Marking</p>
         </div>
       </div>
 
       <div class="flex flex-wrap items-center gap-2">
         <!-- View Switcher -->
-        <div class="inline-flex rounded-lg bg-[#36070f] p-1 text-xs font-medium border border-amber-500/25">
-          <button id="tab-tests" class="px-2.5 py-1.5 rounded-md text-amber-100 hover:text-white transition">Tests (15)</button>
-          <button id="tab-cbt" class="px-2.5 py-1.5 rounded-md bg-amber-500 text-slate-950 font-semibold transition">CBT Exam</button>
-          <button id="tab-omr" class="px-2.5 py-1.5 rounded-md text-amber-100 hover:text-white transition">Quick OMR (180)</button>
-          <button id="tab-analysis" class="px-2.5 py-1.5 rounded-md text-amber-100 hover:text-white transition">🔒 Analysis</button>
+        <div class="nav-scroll inline-flex rounded-lg bg-[#36070f] p-1 text-[11px] sm:text-xs font-medium border border-amber-500/25 gap-0.5">
+          <button id="tab-tests" class="px-2 py-1.5 rounded-md text-amber-100 hover:text-white transition whitespace-nowrap">Tests (14)</button>
+          <button id="tab-cbt" class="px-2 py-1.5 rounded-md bg-amber-500 text-slate-950 font-semibold transition whitespace-nowrap">CBT Exam</button>
+          <button id="tab-omr" class="px-2 py-1.5 rounded-md text-amber-100 hover:text-white transition whitespace-nowrap">OMR</button>
+          <button id="tab-analysis" class="px-2 py-1.5 rounded-md text-amber-100 hover:text-white transition whitespace-nowrap">🔒 Analysis</button>
+          <button id="tab-mini" class="px-2 py-1.5 rounded-md text-amber-100 hover:text-white transition whitespace-nowrap">Mini-Test</button>
+          <button id="tab-mistakes" class="px-2 py-1.5 rounded-md text-amber-100 hover:text-white transition whitespace-nowrap">Mistakes</button>
+          <button id="tab-vault" class="px-2 py-1.5 rounded-md text-amber-100 hover:text-white transition whitespace-nowrap">Vault</button>
+          <button id="tab-progress" class="px-2 py-1.5 rounded-md text-amber-100 hover:text-white transition whitespace-nowrap">Analytics</button>
         </div>
+        <button id="btn-dark-mode" type="button" class="px-2.5 py-1.5 rounded-lg bg-[#66111f] hover:bg-[#7d1728] text-xs font-bold text-amber-100 transition border border-amber-500/30" title="Toggle Dark Mode">🌙</button>
 
         <!-- Timer & Actions -->
         <div id="header-timer-wrap" class="flex items-center gap-2">
@@ -220,7 +410,7 @@
     <section id="view-tests" class="hidden space-y-4">
       <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 class="text-lg font-extrabold text-slate-900">NEET 2026 Final Test Series — 15-Paper Software Suite</h2>
+          <h2 class="text-lg font-extrabold text-slate-900">NEET 2026 Final Test Series — 14-Paper NTA CBT Suite</h2>
           <p class="text-xs text-slate-500 mt-0.5">All <strong>14 papers</strong> loaded offline (<strong>FTS-01 to FTS-12</strong> + <strong>Pre-NEET 01 &amp; 02</strong> • 180 Qs each with official keys &amp; solutions). <strong>Test 01 has been freshly reset.</strong></p>
         </div>
         <div class="flex items-center gap-2 text-xs">
@@ -258,6 +448,39 @@
         <button id="btn-cancel-name" type="button" class="px-3 py-1 rounded-lg border border-slate-300 bg-white text-slate-600 font-semibold">Cancel</button>
       </div>
 
+      <!-- v4: NEET 2026 Countdown, Daily Streak & AFMC Target Score Meter -->
+      <div id="v4-goal-bar" class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-3.5 flex items-center justify-between gap-2">
+          <div>
+            <div class="text-[10px] uppercase tracking-wider font-bold text-slate-500">NEET Exam Countdown</div>
+            <div id="v4-countdown-val" class="text-xl font-extrabold text-[#4a0b15] mt-0.5">—</div>
+            <div class="text-[10px] text-slate-500">Target: <span id="v4-exam-date-lbl">2026-05-03</span></div>
+          </div>
+          <input id="v4-exam-date-in" type="date" class="px-2 py-1 rounded-lg border border-slate-300 bg-white text-[11px]" title="Set Exam Date" />
+        </div>
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-3.5 flex items-center justify-between gap-2">
+          <div>
+            <div class="text-[10px] uppercase tracking-wider font-bold text-slate-500">Daily Study Streak</div>
+            <div id="v4-streak-val" class="text-xl font-extrabold text-amber-600 mt-0.5">1 Day 🔥</div>
+            <div class="text-[10px] text-slate-500">Keep opening daily to grow streak</div>
+          </div>
+          <span class="px-2.5 py-1 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 font-bold text-[11px]">Active</span>
+        </div>
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-3.5 space-y-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[10px] uppercase tracking-wider font-bold text-slate-500">AFMC Target Score</span>
+            <div class="flex items-center gap-1">
+              <input id="v4-target-in" type="number" min="100" max="720" step="5" value="650" class="w-16 px-1.5 py-0.5 rounded border border-slate-300 text-[11px] font-bold text-center" />
+              <span class="text-[10px] text-slate-500">/ 720</span>
+            </div>
+          </div>
+          <div class="w-full h-2.5 rounded-full bg-slate-100 overflow-hidden">
+            <div id="v4-target-fill" style="width:0%;height:100%;background:linear-gradient(90deg,#4a0b15,#d4af37);border-radius:9999px;transition:width 0.35s;"></div>
+          </div>
+          <div id="v4-target-msg" class="text-[10px] text-slate-600 font-medium">Submit a test to track progress toward target.</div>
+        </div>
+      </div>
+
       <div id="tests-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
     </section>
 
@@ -265,6 +488,26 @@
     <section id="view-cbt" class="grid grid-cols-1 gap-4">
       <!-- Left: Question Panel -->
       <div class="w-full flex flex-col gap-3">
+        <!-- NTA Candidate Info Strip -->
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div class="flex flex-wrap items-center gap-2.5">
+            <div style="width:28px;height:28px;border-radius:6px;background:linear-gradient(135deg,#4a0b15,#741727);color:#fef3c7;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:12px;border:1px solid #d4af37;">N</div>
+            <div>
+              <div class="font-bold text-slate-900">Candidate: <span id="nta-cand-name">AFMC Aspirant</span> <span class="text-slate-400 font-normal">|</span> Roll: <span id="nta-roll-no" class="font-mono text-slate-700">AFMC-2026-0001</span></div>
+              <div class="text-[10px] text-slate-500">NTA NEET (UG) CBT Simulator &bull; Single-Correct MCQ (+4 / −1 / 0)</div>
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button id="btn-audio-alerts" type="button" class="px-2 py-1 rounded-md border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-semibold text-[11px]" title="Beep at 60/30/10/5 min left">🔔 Alerts: ON</button>
+            <button id="btn-open-instructions" type="button" class="px-2 py-1 rounded-md border border-blue-200 bg-blue-50 hover:bg-blue-100 text-blue-800 font-semibold text-[11px]">Instructions</button>
+            <div class="inline-flex rounded-md border border-slate-300 overflow-hidden text-[11px] font-bold">
+              <button id="btn-font-dec" type="button" class="px-2 py-1 bg-white hover:bg-slate-100 text-slate-700" title="Decrease font">A−</button>
+              <button id="btn-font-rst" type="button" class="px-2 py-1 bg-slate-50 hover:bg-slate-100 text-slate-700 border-x border-slate-300" title="Reset font">A</button>
+              <button id="btn-font-inc" type="button" class="px-2 py-1 bg-white hover:bg-slate-100 text-slate-700" title="Increase font">A+</button>
+            </div>
+          </div>
+        </div>
+
         <!-- Subject Tabs -->
         <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-2 flex flex-wrap items-center justify-between gap-2">
           <div class="flex flex-wrap gap-1.5" id="cbt-subject-tabs">
@@ -301,17 +544,57 @@
 
           <div id="cbt-options" class="space-y-2.5 flex-1"></div>
 
-          <!-- Action Buttons -->
-          <div class="mt-6 pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
-            <div class="flex flex-wrap gap-2">
-              <button id="btn-prev" class="px-3.5 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 transition">← Previous</button>
-              <button id="btn-clear" class="px-3.5 py-2 rounded-lg border border-slate-300 bg-white hover:bg-rose-50 hover:border-rose-300 hover:text-rose-700 text-xs font-semibold text-slate-700 transition">Clear Response</button>
-              <button id="btn-mark-next" class="px-3.5 py-2 rounded-lg bg-violet-600 hover:bg-violet-700 text-white text-xs font-semibold transition">Mark for Review &amp; Next</button>
+          <!-- v5: Optional Confidence Tagging (Sure / 50-50 / Guess) -->
+          <div id="conf-tag-bar" class="mt-4 flex flex-wrap items-center gap-2 text-[11px]">
+            <span class="font-bold text-slate-500">Confidence:</span>
+            <button type="button" data-conf="sure" class="conf-btn px-2.5 py-1 rounded-full border border-slate-300 bg-white text-slate-700 font-semibold transition">✓ Sure</button>
+            <button type="button" data-conf="fifty" class="conf-btn px-2.5 py-1 rounded-full border border-slate-300 bg-white text-slate-700 font-semibold transition">~ 50-50</button>
+            <button type="button" data-conf="guess" class="conf-btn px-2.5 py-1 rounded-full border border-slate-300 bg-white text-slate-700 font-semibold transition">? Guess</button>
+            <span id="conf-saved-hint" class="text-[10px] text-slate-400"></span>
+          </div>
+
+          <!-- Authentic NTA CBT Action Buttons -->
+          <div class="mt-6 pt-4 border-t border-slate-200 space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex flex-wrap gap-2">
+                <button id="btn-save-next" type="button" class="nta-btn-save px-4 py-2 rounded-lg text-xs font-extrabold uppercase tracking-wide shadow-sm transition">Save &amp; Next</button>
+                <button id="btn-save-mark" type="button" class="nta-btn-savemark px-3.5 py-2 rounded-lg text-xs font-bold uppercase tracking-wide shadow-sm transition">Save &amp; Mark for Review</button>
+                <button id="btn-clear" type="button" class="px-3.5 py-2 rounded-lg border border-slate-300 bg-white hover:bg-rose-50 hover:border-rose-300 hover:text-rose-700 text-xs font-bold uppercase tracking-wide text-slate-700 transition">Clear Response</button>
+                <button id="btn-mark-next" type="button" class="nta-btn-mark px-3.5 py-2 rounded-lg text-xs font-bold uppercase tracking-wide shadow-sm transition">Mark for Review &amp; Next</button>
+              </div>
+              <div class="flex items-center gap-2">
+                <button id="btn-prev" type="button" class="px-3 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 transition">&lt;&lt; Back</button>
+                <button id="btn-next-nav" type="button" class="px-3 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 transition">Next &gt;&gt;</button>
+              </div>
             </div>
-            <button id="btn-save-next" class="px-5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition">Save &amp; Next →</button>
+            <div class="text-[10px] text-slate-500">Tip: Select an option and tap <strong>Save &amp; Next</strong> to record your answer in green. Answers marked <strong>Save &amp; Mark for Review</strong> are counted in final evaluation.</div>
           </div>
         </div>
       </div>
+
+      <!-- Tablet Rough-Sheet Scratchpad Floating Button & Drawer -->
+      <button id="btn-scratch-float" type="button" class="no-print" aria-label="Open Scratchpad">
+        <span>✏️ Scratchpad</span>
+      </button>
+      <aside id="scratch-drawer" class="no-print" aria-label="Rough Work Scratchpad">
+        <div style="background:linear-gradient(135deg,#0f172a,#1e293b);color:#f8fafc;padding:10px 14px;display:flex;align-items:center;justify-content:space-between;gap:8px;">
+          <div>
+            <div class="text-xs font-extrabold uppercase tracking-wide">Digital Rough Sheet</div>
+            <div class="text-[10px] opacity-75">Use finger or stylus • <span id="scratch-q-lbl">Q1</span></div>
+          </div>
+          <button id="btn-close-scratch" type="button" style="background:rgba(255,255,255,0.16);color:#fff;border:none;border-radius:8px;width:30px;height:30px;font-size:16px;font-weight:bold;cursor:pointer;">&times;</button>
+        </div>
+        <div style="padding:8px 10px;border-bottom:1px solid #cbd5e1;display:flex;flex-wrap:wrap;align-items:center;gap:6px;" class="bg-slate-50 text-xs">
+          <button type="button" data-scolor="#0f172a" class="scolor-btn px-2 py-1 rounded border font-bold bg-slate-900 text-white">Blk</button>
+          <button type="button" data-scolor="#1d4ed8" class="scolor-btn px-2 py-1 rounded border font-bold bg-blue-600 text-white">Blu</button>
+          <button type="button" data-scolor="#dc2626" class="scolor-btn px-2 py-1 rounded border font-bold bg-rose-600 text-white">Red</button>
+          <button type="button" id="btn-scratch-eraser" class="px-2 py-1 rounded border border-slate-300 bg-white text-slate-700 font-semibold">Eraser</button>
+          <input type="range" id="scratch-size" min="1" max="14" value="3" style="width:68px;" title="Brush size" />
+          <button type="button" id="btn-scratch-undo" class="px-2 py-1 rounded border border-slate-300 bg-white text-slate-700 font-semibold">Undo</button>
+          <button type="button" id="btn-scratch-clear" class="px-2 py-1 rounded border border-rose-300 bg-rose-50 text-rose-700 font-bold">Clear</button>
+        </div>
+        <canvas id="scratch-canvas"></canvas>
+      </aside>
 
       <!-- JEE Main CBT Floating Corner Question Status Button -->
       <button id="btn-palette-float" type="button" class="no-print" aria-label="Open Question Status Palette">
@@ -325,7 +608,7 @@
         <div style="background:linear-gradient(135deg,#4a0b15,#741727);color:#fef3c7;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;">
           <div>
             <div class="text-xs font-extrabold tracking-wide uppercase">Question Status</div>
-            <div class="text-[10px] opacity-80">JEE Main CBT Style Palette</div>
+            <div class="text-[10px] opacity-80">NTA / TCS iON Style Palette</div>
           </div>
           <button id="btn-close-palette" type="button" style="background:rgba(255,255,255,0.18);color:#fff;border:none;border-radius:8px;width:30px;height:30px;font-size:16px;font-weight:bold;cursor:pointer;">&times;</button>
         </div>
@@ -577,6 +860,266 @@
     </section>
 
   </main>
+
+    <!-- ===================== VIEW 4: MISTAKE NOTEBOOK ===================== -->
+    <section id="view-mistakes" class="hidden space-y-4">
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-lg font-extrabold text-slate-900">Mistake Notebook (Auto Error Log)</h2>
+          <p class="text-xs text-slate-500 mt-0.5">Every wrong and unattempted question from your <strong>submitted tests</strong> is collected here for targeted revision &amp; re-attempt.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+          <span id="mistake-count-badge" class="px-3 py-1.5 rounded-lg bg-rose-50 text-rose-800 border border-rose-200 font-bold">0 Mistakes</span>
+          <button id="btn-mistake-quiz-toggle" type="button" class="px-3 py-1.5 rounded-lg bg-[#4a0b15] hover:bg-[#66111f] text-amber-200 font-bold">Practice Mode: OFF</button>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-3 flex flex-wrap items-center gap-2 text-xs">
+        <select id="mistake-filter-type" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white font-medium">
+          <option value="all">All Mistakes (Wrong + Skipped)</option>
+          <option value="wrong">Wrong Only</option>
+          <option value="skipped">Skipped Only</option>
+          <option value="mastered">Mastered Only</option>
+        </select>
+        <select id="mistake-filter-sub" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white font-medium">
+          <option value="ALL">All Subjects</option>
+          <option value="Physics">Physics</option>
+          <option value="Chemistry">Chemistry</option>
+          <option value="Botany">Botany</option>
+          <option value="Zoology">Zoology</option>
+        </select>
+        <select id="mistake-filter-test" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white font-medium">
+          <option value="ALL">All Submitted Tests</option>
+        </select>
+        <input id="mistake-search" type="text" placeholder="Search question or topic..." class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white flex-1 min-w-[160px]" />
+      </div>
+
+      <div id="mistakes-list" class="space-y-3"></div>
+    </section>
+
+    <!-- ===================== VIEW 5: OFFLINE REVISION VAULT ===================== -->
+    <section id="view-vault" class="hidden space-y-4">
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-lg font-extrabold text-slate-900">Offline Revision Vault (High-Yield NEET Sheets)</h2>
+          <p class="text-xs text-slate-500 mt-0.5">Quick formulas, reaction trends, NCERT must-know lines &amp; AFMC score strategy — works 100% offline.</p>
+        </div>
+        <span id="vault-saved-badge" class="px-3 py-1.5 rounded-lg bg-amber-50 text-amber-800 border border-amber-200 text-xs font-bold">0 Bookmarked</span>
+      </div>
+
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div class="flex flex-wrap gap-1.5" id="vault-tabs">
+          <button type="button" data-vcat="ALL" class="vault-tab px-3 py-1.5 rounded-lg bg-[#4a0b15] text-amber-200 font-bold">All</button>
+          <button type="button" data-vcat="Physics" class="vault-tab px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 font-semibold">Physics</button>
+          <button type="button" data-vcat="Chemistry" class="vault-tab px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 font-semibold">Chemistry</button>
+          <button type="button" data-vcat="Botany" class="vault-tab px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 font-semibold">Botany</button>
+          <button type="button" data-vcat="Zoology" class="vault-tab px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 font-semibold">Zoology</button>
+          <button type="button" data-vcat="Strategy" class="vault-tab px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 font-semibold">AFMC Strategy</button>
+          <button type="button" data-vcat="SAVED" class="vault-tab px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 font-semibold">★ Saved</button>
+        </div>
+        <input id="vault-search" type="text" placeholder="Search formula / NCERT fact..." class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white min-w-[180px]" />
+      </div>
+
+      <!-- v5: Built-in Pomodoro Revision Timer -->
+      <div id="pomo-bar" class="bg-white rounded-xl border border-slate-200 shadow-sm p-3.5 flex flex-wrap items-center justify-between gap-3 text-xs">
+        <div class="flex flex-wrap items-center gap-2.5">
+          <div class="px-3 py-1.5 rounded-lg bg-[#4a0b15] text-amber-300 font-mono font-extrabold text-base" id="pomo-display">25:00</div>
+          <div>
+            <div class="font-extrabold text-slate-900">Pomodoro Focus Timer &bull; <span id="pomo-phase" class="text-emerald-700">Focus</span></div>
+            <div class="text-[10px] text-slate-500">Completed today: <strong id="pomo-count">0</strong> sessions</div>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button type="button" data-pf="25" data-pb="5" class="pomo-preset px-2.5 py-1 rounded-md border border-slate-300 bg-slate-50 font-semibold">25/5</button>
+          <button type="button" data-pf="50" data-pb="10" class="pomo-preset px-2.5 py-1 rounded-md border border-slate-300 bg-slate-50 font-semibold">50/10</button>
+          <button type="button" data-pf="15" data-pb="3" class="pomo-preset px-2.5 py-1 rounded-md border border-slate-300 bg-slate-50 font-semibold">15/3</button>
+          <button type="button" id="btn-pomo-start" class="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold">Start</button>
+          <button type="button" id="btn-pomo-reset" class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-semibold">Reset</button>
+        </div>
+      </div>
+
+      <!-- v4: Spaced-Repetition Flashcard Mode Toggle -->
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div class="flex items-center gap-2">
+          <strong class="text-slate-900">Spaced-Repetition Flashcards (Leitner Queue)</strong>
+          <span id="fc-due-badge" class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 font-bold text-[11px]">0 Due Today</span>
+        </div>
+        <button id="btn-toggle-flashcards" type="button" class="px-3.5 py-1.5 rounded-lg bg-[#4a0b15] hover:bg-[#66111f] text-amber-200 font-bold">Start Flashcard Review</button>
+      </div>
+
+      <div id="fc-panel" class="hidden bg-white rounded-xl border border-slate-200 shadow-sm p-4 space-y-3">
+        <div id="fc-meta" class="flex items-center justify-between text-[11px] font-bold text-slate-500"></div>
+        <div id="fc-card-box" class="fc-card" title="Tap to flip"></div>
+        <div id="fc-actions" class="hidden flex flex-wrap items-center justify-center gap-2 text-xs">
+          <button type="button" data-rate="again" class="fc-rate-btn px-4 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-bold">Again (Now)</button>
+          <button type="button" data-rate="good" class="fc-rate-btn px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold">Good (2 Days)</button>
+          <button type="button" data-rate="easy" class="fc-rate-btn px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold">Easy (5 Days)</button>
+        </div>
+      </div>
+
+      <div id="vault-grid" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+    </section>
+
+    <!-- ===================== VIEW 6: ALL-TESTS ANALYTICS ===================== -->
+    <section id="view-progress" class="hidden space-y-4">
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-lg font-extrabold text-slate-900">Performance &amp; Trend Analytics (All 14 Tests)</h2>
+          <p class="text-xs text-slate-500 mt-0.5">Live mock score progression, subject-wise accuracy averages &amp; time-per-question metrics computed offline.</p>
+        </div>
+      </div>
+
+      <div id="progress-kpis" class="grid grid-cols-2 md:grid-cols-4 gap-3"></div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4">
+          <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-600 mb-3">Mock Score Trend (Out of 720)</h3>
+          <canvas id="canvas-score-trend" width="520" height="240" class="w-full h-auto border border-slate-100 rounded-lg bg-slate-50"></canvas>
+        </div>
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4">
+          <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-600 mb-3">Subject-Wise Average Accuracy</h3>
+          <div id="progress-sub-bars" class="space-y-3 text-xs"></div>
+        </div>
+      </div>
+
+      <!-- v5: Confidence vs Accuracy Breakdown -->
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 space-y-2.5">
+        <div>
+          <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-700">Confidence vs Accuracy (Submitted Tests)</h3>
+          <p class="text-[11px] text-slate-500">Compare marks earned from <strong>Sure</strong>, <strong>50-50</strong>, and <strong>Guess</strong> questions to control negative marking.</p>
+        </div>
+        <div id="conf-analytics-grid" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs"></div>
+      </div>
+
+      <!-- v4: Chapter-Wise Weak-Zone Heatmap -->
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-700">Chapter-Wise Weak-Zone Heatmap (All Submitted Tests)</h3>
+            <p class="text-[11px] text-slate-500">Sorted by most marks lost (−1 negative + accuracy). Red &lt; 55%, Amber 55–79%, Green ≥ 80%.</p>
+          </div>
+          <select id="hm-sub-filter" class="px-2 py-1 rounded-lg border border-slate-300 bg-white text-xs font-semibold">
+            <option value="ALL">All Subjects</option>
+            <option value="Physics">Physics</option>
+            <option value="Chemistry">Chemistry</option>
+            <option value="Botany">Botany</option>
+            <option value="Zoology">Zoology</option>
+          </select>
+        </div>
+        <div id="weak-heatmap-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5"></div>
+      </div>
+
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-4 py-3 border-b border-slate-100 text-xs font-extrabold uppercase tracking-wider text-slate-600">Submitted Test Summary</div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs text-left">
+            <thead class="bg-slate-50 text-slate-600">
+              <tr>
+                <th class="px-3 py-2">Test</th>
+                <th class="px-3 py-2">Score / 720</th>
+                <th class="px-3 py-2">Correct</th>
+                <th class="px-3 py-2">Wrong</th>
+                <th class="px-3 py-2">Skipped</th>
+                <th class="px-3 py-2">Accuracy</th>
+                <th class="px-3 py-2">Avg Time/Q</th>
+              </tr>
+            </thead>
+            <tbody id="progress-table-body" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== VIEW 7: CUSTOM MINI-TEST GENERATOR ===================== -->
+    <section id="view-mini" class="hidden space-y-4">
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-lg font-extrabold text-slate-900">Custom Mini-Test Generator</h2>
+          <p class="text-xs text-slate-500 mt-0.5">Create an instant timed quiz from your <strong>2,520 real NEET questions</strong> — pick any subject, size, or chapter focus.</p>
+        </div>
+        <span id="mini-timer-badge" class="hidden px-3 py-1.5 rounded-lg bg-[#4a0b15] text-amber-300 font-mono font-extrabold text-sm">00:00</span>
+      </div>
+
+      <div id="mini-setup-card" class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Subject</label>
+          <select id="mini-sub" class="w-full px-2.5 py-2 rounded-lg border border-slate-300 bg-white font-medium">
+            <option value="ALL">All Subjects (Mixed)</option>
+            <option value="Physics">Physics</option>
+            <option value="Chemistry">Chemistry</option>
+            <option value="Botany">Botany</option>
+            <option value="Zoology">Zoology</option>
+          </select>
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Questions Count</label>
+          <select id="mini-count" class="w-full px-2.5 py-2 rounded-lg border border-slate-300 bg-white font-medium">
+            <option value="10">10 Questions (10 min)</option>
+            <option value="20" selected>20 Questions (20 min)</option>
+            <option value="30">30 Questions (30 min)</option>
+            <option value="45">45 Questions (45 min)</option>
+            <option value="60">60 Questions (60 min)</option>
+          </select>
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Source Test Pool</label>
+          <select id="mini-source" class="w-full px-2.5 py-2 rounded-lg border border-slate-300 bg-white font-medium">
+            <option value="ALL">All 14 Tests (2,520 Qs)</option>
+          </select>
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Chapter / Keyword (optional)</label>
+          <input id="mini-keyword" type="text" placeholder="e.g. Optics, Genetics, Cell" class="w-full px-2.5 py-2 rounded-lg border border-slate-300 bg-white" />
+        </div>
+        <div class="sm:col-span-2 lg:col-span-4 flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
+          <label class="inline-flex items-center gap-2 font-semibold text-slate-700 cursor-pointer">
+            <input id="mini-instant-chk" type="checkbox" />
+            <span>Instant Answer Mode (show right/wrong right after tapping)</span>
+          </label>
+          <button id="btn-start-mini" type="button" class="px-5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold shadow-sm">Generate &amp; Start Mini-Test</button>
+        </div>
+      </div>
+
+      <div id="mini-active-area" class="hidden space-y-3"></div>
+      <div id="mini-result-card" class="hidden bg-white rounded-xl border border-emerald-300 shadow-sm p-5"></div>
+    </section>
+
+    <!-- NTA Official Instructions & Declaration Modal -->
+    <div id="nta-instructions-overlay" class="hidden fixed inset-0 z-[70] bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-3">
+      <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[88vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden">
+        <div style="background:linear-gradient(135deg,#1e3a8a,#1d4ed8);color:#fff;padding:12px 18px;display:flex;align-items:center;justify-content:space-between;">
+          <div>
+            <div class="text-sm font-extrabold">GENERAL INSTRUCTIONS — NTA NEET (UG) CBT</div>
+            <div class="text-[11px] opacity-85">Please read carefully before proceeding</div>
+          </div>
+          <button id="btn-close-nta-inst" type="button" class="text-white text-xl font-bold px-2">&times;</button>
+        </div>
+        <div class="p-4 sm:p-5 overflow-y-auto text-xs text-slate-700 space-y-3 leading-relaxed">
+          <ol class="list-decimal pl-5 space-y-1.5">
+            <li>Total duration of the examination is <strong>180 minutes (3 hours)</strong> for <strong>180 multiple-choice questions</strong> (45 Physics, 45 Chemistry, 45 Botany, 45 Zoology).</li>
+            <li>Marking scheme: <strong>+4</strong> for each correct answer, <strong>−1</strong> for each incorrect answer, <strong>0</strong> for unattempted questions.</li>
+            <li>The countdown timer at the top right displays remaining time. The exam submits automatically when it reaches <code>00:00:00</code>.</li>
+          </ol>
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2">
+            <div class="font-bold text-slate-900">Question Palette Symbols (NTA / TCS iON Standard):</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <div class="flex items-center gap-2"><span class="palette-btn st-not-visited !w-7 !h-7 !text-[10px]">1</span><span>You have <strong>not visited</strong> the question yet.</span></div>
+              <div class="flex items-center gap-2"><span class="palette-btn st-not-answered !w-7 !h-7 !text-[10px]">2</span><span>You have <strong>not answered</strong> the question.</span></div>
+              <div class="flex items-center gap-2"><span class="palette-btn st-answered !w-7 !h-7 !text-[10px]">3</span><span>You have <strong>answered</strong> the question.</span></div>
+              <div class="flex items-center gap-2"><span class="palette-btn st-marked !w-7 !h-7 !text-[10px]">4</span><span><strong>Marked for Review</strong> (not evaluated).</span></div>
+              <div class="flex items-center gap-2 sm:col-span-2"><span class="palette-btn st-answered-marked !w-7 !h-7 !text-[10px]">5</span><span><strong>Answered &amp; Marked for Review</strong> — <em>will be considered for evaluation</em>.</span></div>
+            </div>
+          </div>
+          <label class="flex items-start gap-2.5 bg-blue-50 border border-blue-200 rounded-xl p-3 cursor-pointer">
+            <input id="nta-declare-chk" type="checkbox" checked class="mt-0.5" />
+            <span class="text-[11px] text-blue-950 font-medium">I have read and understood all the instructions. I agree to attempt the paper honestly without switching tabs or using unfair means.</span>
+          </label>
+        </div>
+        <div class="px-4 py-3 bg-slate-50 border-t border-slate-200 flex items-center justify-end gap-2">
+          <button id="btn-nta-proceed" type="button" class="px-5 py-2 rounded-lg bg-blue-700 hover:bg-blue-800 text-white text-xs font-extrabold uppercase tracking-wide shadow">I am ready to begin</button>
+        </div>
+      </div>
+    </div>
 
   <!-- In-page Confirm Modal -->
   <div id="confirm-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
@@ -1460,13 +2003,16 @@ function updateAnalysisTabLabel() {
 function switchView(v) {
   suiteState.view = v;
   updateAnalysisTabLabel();
-  ['tests', 'cbt', 'omr', 'analysis'].forEach(id => {
-    document.getElementById(`view-${id}`).classList.toggle('hidden', id !== v);
+  ['tests', 'cbt', 'omr', 'analysis', 'mini', 'mistakes', 'vault', 'progress'].forEach(id => {
+    const viewEl = document.getElementById(`view-${id}`);
     const btn = document.getElementById(`tab-${id}`);
-    if (id === v) {
-      btn.className = 'px-2.5 py-1.5 rounded-md bg-amber-500 text-slate-950 font-semibold transition';
-    } else {
-      btn.className = 'px-2.5 py-1.5 rounded-md text-amber-100 hover:text-white transition';
+    if (viewEl) viewEl.classList.toggle('hidden', id !== v);
+    if (btn) {
+      if (id === v) {
+        btn.className = 'px-2 py-1.5 rounded-md bg-amber-500 text-slate-950 font-semibold transition whitespace-nowrap';
+      } else {
+        btn.className = 'px-2 py-1.5 rounded-md text-amber-100 hover:text-white transition whitespace-nowrap';
+      }
     }
   });
   document.getElementById('header-timer-wrap').classList.toggle('hidden', v !== 'cbt');
@@ -1474,6 +2020,13 @@ function switchView(v) {
   if (v === 'cbt') renderCBT();
   if (v === 'omr') renderOMR();
   if (v === 'analysis') renderAnalysis();
+  if (v === 'mistakes' && typeof window.renderMistakesView === 'function') window.renderMistakesView();
+  if (v === 'vault' && typeof window.renderVaultView === 'function') window.renderVaultView();
+  if (v === 'progress' && typeof window.renderProgressView === 'function') window.renderProgressView();
+  if (v === 'mini' && typeof window.initMiniTestView === 'function') window.initMiniTestView();
+  const sfBtn = document.getElementById('btn-scratch-float');
+  if (sfBtn) sfBtn.style.display = (v === 'cbt') ? 'inline-flex' : 'none';
+  if (v !== 'cbt' && typeof window.closeScratchpad === 'function') window.closeScratchpad();
   updateLockUI();
   saveState();
 }
@@ -2215,7 +2768,7 @@ document.getElementById('btn-print-report').addEventListener('click', () => wind
 // =========================================================================
 try {
   const manifestObj = {
-    name: "AFMC NEET 2026 FTS CBT Suite (15 Tests)",
+    name: "AFMC NEET 2026 FTS CBT Suite (14 Tests)",
     short_name: "AFMC NEET CBT",
     start_url: ".",
     display: "standalone",
@@ -2486,7 +3039,7 @@ if (typeof window.Chart === 'undefined') {
           completed++;
           let score = 0;
           t.questions.forEach(q => {
-            const ans = st.answers ? st.answers[q.n] : undefined;
+            const ans = st.responses ? st.responses[q.n] : (st.answers ? st.answers[q.n] : undefined);
             if (ans !== undefined && ans !== null) {
               score += (Number(ans) === Number(q.a)) ? 4 : -1;
             }
@@ -2606,6 +3159,1418 @@ if (typeof window.Chart === 'undefined') {
     // Register Service Worker if opened via http/https localhost
     if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.protocol === 'http:')) {
       navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+  });
+})();
+
+
+// =========================================================================
+// NTA CBT v2 UPGRADE: Instructions, Font Controls, Mistake Notebook,
+// Offline Revision Vault & All-Tests Analytics
+// =========================================================================
+(function() {
+  const MASTERED_KEY = 'afmc_cbt_mastered_mistakes_v1';
+  const VAULT_SAVED_KEY = 'afmc_cbt_vault_saved_v1';
+  const FONT_KEY = 'afmc_cbt_qfont_v1';
+  const ROLL_KEY = 'afmc_cbt_roll_v1';
+  const CAND_KEY = 'afmc_cbt_candidate_name_v1';
+
+  let mistakePracticeMode = false;
+  let activeVaultCat = 'ALL';
+
+  function loadJsonSet(key) {
+    try { return new Set(JSON.parse(localStorage.getItem(key) || '[]')); }
+    catch (e) { return new Set(); }
+  }
+  function saveJsonSet(key, setObj) {
+    try { localStorage.setItem(key, JSON.stringify(Array.from(setObj))); } catch (e) {}
+  }
+
+  // ---- Font size control ----
+  function applyQFont(px) {
+    const clamped = Math.max(13, Math.min(22, px));
+    localStorage.setItem(FONT_KEY, String(clamped));
+    const qEl = document.getElementById('cbt-q-text');
+    const optEl = document.getElementById('cbt-options');
+    if (qEl) qEl.style.fontSize = clamped + 'px';
+    if (optEl) optEl.style.fontSize = Math.max(12, clamped - 1) + 'px';
+  }
+
+  function syncNtaHeader() {
+    const cEl = document.getElementById('nta-cand-name');
+    const rEl = document.getElementById('nta-roll-no');
+    if (cEl) cEl.textContent = localStorage.getItem(CAND_KEY) || 'AFMC Aspirant';
+    if (rEl) rEl.textContent = localStorage.getItem(ROLL_KEY) || 'AFMC-2026-0001';
+  }
+
+  // ---- Mistake Notebook ----
+  function collectMistakes() {
+    const mastered = loadJsonSet(MASTERED_KEY);
+    const items = [];
+    TEST_IDS.forEach(tid => {
+      const st = suiteState.tests[tid];
+      const t = TESTS[tid];
+      if (!st || !st.submitted || !t || !t.questions) return;
+      t.questions.forEach(q => {
+        const resp = st.responses ? st.responses[q.n] : undefined;
+        const isSkipped = resp === undefined || resp === null;
+        const isCorrect = !isSkipped && Number(resp) === Number(q.a);
+        if (!isCorrect) {
+          const uid = `${tid}__Q${q.n}`;
+          items.push({
+            uid, tid, q, resp,
+            type: isSkipped ? 'skipped' : 'wrong',
+            mastered: mastered.has(uid)
+          });
+        }
+      });
+    });
+    return items;
+  }
+
+  window.renderMistakesView = function() {
+    const listEl = document.getElementById('mistakes-list');
+    const badgeEl = document.getElementById('mistake-count-badge');
+    const testSel = document.getElementById('mistake-filter-test');
+    if (!listEl) return;
+
+    const all = collectMistakes();
+    if (badgeEl) badgeEl.textContent = `${all.length} Mistakes`;
+
+    // Populate test dropdown preserving selection
+    if (testSel) {
+      const prev = testSel.value || 'ALL';
+      const subTids = TEST_IDS.filter(tid => suiteState.tests[tid] && suiteState.tests[tid].submitted);
+      testSel.innerHTML = '<option value="ALL">All Submitted Tests (' + subTids.length + ')</option>' +
+        subTids.map(tid => `<option value="${tid}">${tid}</option>`).join('');
+      if (Array.from(testSel.options).some(o => o.value === prev)) testSel.value = prev;
+    }
+
+    const fType = (document.getElementById('mistake-filter-type') || {}).value || 'all';
+    const fSub = (document.getElementById('mistake-filter-sub') || {}).value || 'ALL';
+    const fTest = (testSel || {}).value || 'ALL';
+    const fQuery = ((document.getElementById('mistake-search') || {}).value || '').trim().toLowerCase();
+
+    const filtered = all.filter(it => {
+      if (fType === 'wrong' && it.type !== 'wrong') return false;
+      if (fType === 'skipped' && it.type !== 'skipped') return false;
+      if (fType === 'mastered' && !it.mastered) return false;
+      if (fSub !== 'ALL' && it.q.s !== fSub) return false;
+      if (fTest !== 'ALL' && it.tid !== fTest) return false;
+      if (fQuery) {
+        const hay = `${it.q.q || ''} ${it.q.c || ''} ${it.q.t || ''} ${it.q.s || ''} ${it.tid}`.toLowerCase();
+        if (!hay.includes(fQuery)) return false;
+      }
+      return true;
+    });
+
+    if (filtered.length === 0) {
+      listEl.innerHTML = `<div class="bg-white rounded-xl border border-slate-200 p-8 text-center text-xs text-slate-500">
+        ${all.length === 0
+          ? 'Submit any test first — every wrong &amp; skipped question will automatically appear here in your Mistake Notebook.'
+          : 'No mistakes match the selected filter.'}
+      </div>`;
+      return;
+    }
+
+    const cap = 120;
+    const shown = filtered.slice(0, cap);
+    listEl.innerHTML = shown.map(it => {
+      const q = it.q;
+      const optsHtml = (q.o || []).map((opt, idx) => {
+        const optNum = idx + 1;
+        const isAns = optNum === Number(q.a);
+        const isMine = !mistakePracticeMode && it.resp !== undefined && Number(it.resp) === optNum;
+        let cls = 'border-slate-200 bg-slate-50 text-slate-700';
+        if (!mistakePracticeMode) {
+          if (isAns) cls = 'border-emerald-400 bg-emerald-50 text-emerald-900 font-semibold';
+          else if (isMine) cls = 'border-rose-400 bg-rose-50 text-rose-900';
+        }
+        return `<button type="button" data-prac-uid="${it.uid}" data-prac-opt="${optNum}" data-prac-ans="${q.a}" class="mistake-opt-btn w-full text-left px-3 py-2 rounded-lg border text-xs transition ${cls}">
+          <strong>(${optNum})</strong> ${String(opt).replace(/</g,'&lt;')}
+        </button>`;
+      }).join('');
+
+      const imgHtml = q.img ? `<img src="${q.img}" class="max-h-56 rounded-lg border border-slate-200 bg-white p-1 my-2" />` : '';
+      const solHtml = (!mistakePracticeMode && q.sol)
+        ? `<div class="mt-2 p-2.5 rounded-lg bg-blue-50 border border-blue-200 text-[11px] text-blue-950 whitespace-pre-line"><strong>Solution:</strong> ${String(q.sol).replace(/</g,'&lt;')}</div>`
+        : '';
+
+      return `<div class="bg-white rounded-xl border ${it.mastered ? 'border-emerald-300' : 'border-slate-200'} shadow-sm p-4 space-y-2">
+        <div class="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="px-2 py-0.5 rounded bg-slate-900 text-white font-bold">${it.tid} • Q${q.n}</span>
+            <span class="px-2 py-0.5 rounded bg-blue-50 text-blue-700 font-semibold">${q.s}</span>
+            <span class="px-2 py-0.5 rounded ${it.type === 'wrong' ? 'bg-rose-100 text-rose-800' : 'bg-amber-100 text-amber-800'} font-bold uppercase">${it.type}</span>
+            ${q.c ? `<span class="text-slate-500">${q.c}</span>` : ''}
+          </div>
+          <button type="button" data-master-uid="${it.uid}" class="btn-toggle-master px-2.5 py-1 rounded-md border text-[11px] font-bold ${it.mastered ? 'bg-emerald-600 text-white border-emerald-700' : 'bg-white text-slate-600 border-slate-300 hover:bg-slate-50'}">
+            ${it.mastered ? '✓ Mastered' : 'Mark Mastered'}
+          </button>
+        </div>
+        <div class="text-xs sm:text-sm text-slate-900 whitespace-pre-line font-medium">${String(q.q || '').replace(/</g,'&lt;')}</div>
+        ${imgHtml}
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">${optsHtml}</div>
+        ${solHtml}
+      </div>`;
+    }).join('') + (filtered.length > cap ? `<div class="text-center text-xs text-slate-500 py-2">Showing first ${cap} of ${filtered.length} mistakes. Use filters above to narrow down.</div>` : '');
+
+    // Mastered toggle handlers
+    listEl.querySelectorAll('.btn-toggle-master').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const m = loadJsonSet(MASTERED_KEY);
+        const uid = btn.dataset.masterUid;
+        if (m.has(uid)) m.delete(uid); else m.add(uid);
+        saveJsonSet(MASTERED_KEY, m);
+        window.renderMistakesView();
+      });
+    });
+
+    // Practice mode click feedback
+    if (mistakePracticeMode) {
+      listEl.querySelectorAll('.mistake-opt-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const picked = Number(btn.dataset.pracOpt);
+          const ans = Number(btn.dataset.pracAns);
+          const parent = btn.parentElement;
+          parent.querySelectorAll('.mistake-opt-btn').forEach(b => {
+            const n = Number(b.dataset.pracOpt);
+            b.classList.remove('bg-slate-50','border-slate-200','bg-emerald-50','border-emerald-400','bg-rose-50','border-rose-400');
+            if (n === ans) b.classList.add('bg-emerald-50','border-emerald-400','font-semibold');
+            else if (n === picked) b.classList.add('bg-rose-50','border-rose-400');
+          });
+          if (typeof showToast === 'function') showToast(picked === ans ? 'Correct! (+4)' : `Wrong! Correct option is (${ans}).`);
+        });
+      });
+    }
+  };
+
+  // ---- Offline Revision Vault ----
+  const VAULT_DATA = [
+    { id:'p1', cat:'Physics', title:'Kinematics & Projectile Motion', body:'v = u + at | s = ut + ½at² | v² − u² = 2as\nRange R = u²sin(2θ)/g | Max Height H = u²sin²θ/(2g)\nTime of flight T = 2u sinθ / g | H/R = ¼ tanθ' },
+    { id:'p2', cat:'Physics', title:'Work, Energy & Power', body:'Work-Energy Theorem: W_net = ΔK = ½m(v² − u²)\nElastic 1D Collision (equal masses): velocities swap.\nPower P = F·v | Vertical circle min speed at bottom: √(5gR), top: √(gR).' },
+    { id:'p3', cat:'Physics', title:'Rotational Motion & Rolling', body:'I_ring = MR², I_disc = ½MR², I_solid sphere = ⅖MR², I_hollow sphere = ⅔MR²\nParallel axis: I = I_cm + Md²\nRolling acceleration: a = g sinθ / (1 + I/MR²)' },
+    { id:'p4', cat:'Physics', title:'Electrostatics & Capacitors', body:'F = kq₁q₂/r² | E_ring(axis) = kQx/(R²+x²)^(3/2)\nGauss Law: Φ = q_in/ε₀ | Energy density = ½ε₀E²\nCapacitor energy: U = ½CV² = Q²/(2C)' },
+    { id:'p5', cat:'Physics', title:'Current Electricity & Magnetism', body:'I = neAv_d | R = ρL/A | Wheatstone balance: P/Q = R/S\nB_wire = μ₀I/(2πr) | B_loop = μ₀I/(2R) | B_solenoid = μ₀nI\nLorentz force: F = q(E + v × B)' },
+    { id:'p6', cat:'Physics', title:'Modern Physics & Semiconductors', body:'E = hc/λ ≈ 12400 / λ(Å) eV | λ_dB = h/mv\nPhotoelectric: K_max = hν − Φ₀ = eV₀\nBohr radius r_n = 0.529 n²/Z Å | E_n = −13.6 Z²/n² eV\nHalf-life: T½ = ln2/λ = 0.693/λ' },
+    { id:'p7', cat:'Physics', title:'Ray & Wave Optics', body:'Mirror: 1/v + 1/u = 1/f | Lens: 1/v − 1/u = 1/f\nLens maker: 1/f = (μ−1)(1/R₁ − 1/R₂)\nYDSE fringe width β = λD/d | Malus law: I = I₀cos²θ' },
+    { id:'c1', cat:'Chemistry', title:'Thermodynamics & Equilibrium', body:'ΔU = q + w | ΔH = ΔU + Δn_g RT\nΔG = ΔH − TΔS = −RT ln K_eq\nHenderson (acid buffer): pH = pKa + log([Salt]/[Acid])' },
+    { id:'c2', cat:'Chemistry', title:'Electrochemistry & Nernst', body:'E_cell = E°_cell − (0.0591/n) log Q  (at 298 K)\nΔG° = −nFE°_cell | Faraday: m = (M·I·t)/(nF)\nKohlrausch: Λ°_m = ν₊λ°₊ + ν₋λ°₋' },
+    { id:'c3', cat:'Chemistry', title:'Chemical Kinetics', body:'Zero order: t½ = [A]₀/(2k) | First order: k = (2.303/t) log([A]₀/[A])\nFirst order t½ = 0.693/k (independent of [A]₀)\nArrhenius: log(k₂/k₁) = (E_a / 2.303R)(1/T₁ − 1/T₂)' },
+    { id:'c4', cat:'Chemistry', title:'Organic Named Reactions Cheat', body:'Aldol: α-H aldehyde/ketone → β-hydroxy carbonyl\nCannizzaro: No α-H (HCHO, PhCHO) → acid salt + alcohol\nReimer-Tiemann: Phenol + CHCl₃/NaOH → salicylaldehyde\nKolbe: Phenol + CO₂/NaOH → salicylic acid' },
+    { id:'c5', cat:'Chemistry', title:'Periodic & Bonding Quick Facts', body:'Ionization energy: Be > B, N > O (half/full subshell stability)\nElectronegativity: F > O > N ≈ Cl\nBond order (MOT): N₂ = 3, O₂ = 2, O₂⁺ = 2.5, O₂⁻ = 1.5, O₂²⁻ = 1\nVSEPR: SF₄ see-saw, ClF₃ T-shaped, XeF₄ square planar' },
+    { id:'c6', cat:'Chemistry', title:'Coordination Compounds', body:'CFSE high-spin d⁵ = 0 | Strong field ligands: CN⁻, CO, NO₂⁻, en, NH₃\nMagnetic moment μ = √(n(n+2)) BM\nPrimary valency = oxidation state; Secondary = coordination number' },
+    { id:'b1', cat:'Botany', title:'Cell Division & Mitosis/Meiosis', body:'Prophase I stages: Leptotene → Zygotene (synapsis) → Pachytene (crossing over, recombinase) → Diplotene (chiasmata) → Diakinesis (terminalisation).\nDNA content doubles in S phase; chromosome number stays same.' },
+    { id:'b2', cat:'Botany', title:'Photosynthesis & Respiration', body:'C₄ plants: Kranz anatomy, PEPcase in mesophyll, RuBisCO in bundle sheath, zero photorespiration.\nATP yield: Glycolysis (2 net), Krebs/ETC (38 total theoretical).\nRQ: Carbohydrates = 1, Fats ≈ 0.7, Proteins ≈ 0.9.' },
+    { id:'b3', cat:'Botany', title:'Molecular Basis of Inheritance', body:'DNA replication: semi-conservative, 5′→3′ direction, Okazaki fragments on lagging strand.\nLac operon: i (repressor), p (promoter), o (operator), z (β-gal), y (permease), a (transacetylase).\nStart codon: AUG (Met); Stop codons: UAA, UAG, UGA.' },
+    { id:'b4', cat:'Botany', title:'Plant Growth Regulators (PGRs)', body:'Auxin: apical dominance, rooting. Gibberellin: bolting, malting.\nCytokinin: cell division, delays senescence.\nEthylene: fruit ripening, horizontal growth. ABA: stress hormone, stomatal closure.' },
+    { id:'z1', cat:'Zoology', title:'Human Physiology High-Yield', body:'ECG: P (atrial depol), QRS (ventricular depol), T (ventricular repol).\nCardiac Output = Stroke Vol (~70 mL) × HR (~72/min) ≈ 5 L/min.\nO₂-Hb curve shifts RIGHT with ↑pCO₂, ↑H⁺, ↑Temp, ↑2,3-BPG (Bohr effect).' },
+    { id:'z2', cat:'Zoology', title:'Biotechnology Essentials', body:'EcoRI cuts: 5′-G|AATTC-3′ (sticky ends).\nPCR steps: Denaturation (94°C) → Annealing → Extension (Taq polymerase).\npBR322 markers: ampR (PstI, PvuI) & tetR (BamHI, SalI).' },
+    { id:'z3', cat:'Zoology', title:'Human Reproduction & Embryology', body:'LH surge triggers ovulation (Day 14).\nCapacitation occurs in female genital tract; cortical reaction prevents polyspermy.\nhCG, hPL, relaxin produced in pregnancy.' },
+    { id:'z4', cat:'Zoology', title:'Immunology & Diseases', body:'IgA (colostrum), IgG (crosses placenta), IgE (allergy), IgM (pentamer).\nELISA based on antigen-antibody interaction.\nWidal test → Typhoid; Mantoux → TB.' },
+    { id:'s1', cat:'Strategy', title:'AFMC Pune Target & Time Split', body:'Target Score: 650+ / 720 (safe AFMC boys/girls cutoffs trend around 620–650+ depending on year).\nIdeal 180-min split: Bio (45 min) → Chem (50 min) → Physics (70 min) → Review/Bubbling buffer (15 min).' },
+    { id:'s2', cat:'Strategy', title:'Negative Marking Control Rule', body:'Skip if 0 options eliminated. If 2 options eliminated (50-50): EV = 0.5(+4) + 0.5(−1) = +1.5 (worth attempting carefully).\nAim for 90%+ accuracy in Biology & Inorganic/Organic Chemistry.' }
+  ];
+
+  window.renderVaultView = function() {
+    const grid = document.getElementById('vault-grid');
+    const savedBadge = document.getElementById('vault-saved-badge');
+    if (!grid) return;
+    const saved = loadJsonSet(VAULT_SAVED_KEY);
+    if (savedBadge) savedBadge.textContent = `${saved.size} Bookmarked`;
+    const q = ((document.getElementById('vault-search') || {}).value || '').trim().toLowerCase();
+
+    const filtered = VAULT_DATA.filter(c => {
+      if (activeVaultCat === 'SAVED' && !saved.has(c.id)) return false;
+      if (activeVaultCat !== 'ALL' && activeVaultCat !== 'SAVED' && c.cat !== activeVaultCat) return false;
+      if (q && !(c.title + ' ' + c.body + ' ' + c.cat).toLowerCase().includes(q)) return false;
+      return true;
+    });
+
+    if (!filtered.length) {
+      grid.innerHTML = '<div class="col-span-2 bg-white rounded-xl border border-slate-200 p-6 text-center text-xs text-slate-500">No revision cards match this filter.</div>';
+      return;
+    }
+
+    grid.innerHTML = filtered.map(c => {
+      const isSaved = saved.has(c.id);
+      return `<div class="vault-card ${isSaved ? 'saved' : ''}">
+        <div class="flex items-start justify-between gap-2 mb-1.5">
+          <div>
+            <span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">${c.cat}</span>
+            <h3 class="text-sm font-extrabold text-slate-900">${c.title}</h3>
+          </div>
+          <button type="button" data-vid="${c.id}" class="btn-vault-save text-base px-1.5" title="Bookmark">${isSaved ? '★' : '☆'}</button>
+        </div>
+        <div class="text-xs text-slate-700 whitespace-pre-line leading-relaxed font-medium">${c.body}</div>
+      </div>`;
+    }).join('');
+
+    grid.querySelectorAll('.btn-vault-save').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const s = loadJsonSet(VAULT_SAVED_KEY);
+        const id = btn.dataset.vid;
+        if (s.has(id)) s.delete(id); else s.add(id);
+        saveJsonSet(VAULT_SAVED_KEY, s);
+        window.renderVaultView();
+      });
+    });
+  };
+
+  // ---- All-Tests Performance & Trend Analytics ----
+  window.renderProgressView = function() {
+    const kpiEl = document.getElementById('progress-kpis');
+    const subBars = document.getElementById('progress-sub-bars');
+    const tbody = document.getElementById('progress-table-body');
+    const canvas = document.getElementById('canvas-score-trend');
+    if (!kpiEl || !tbody) return;
+
+    const rows = [];
+    const subTotals = {
+      Physics: { c: 0, w: 0 }, Chemistry: { c: 0, w: 0 },
+      Botany: { c: 0, w: 0 }, Zoology: { c: 0, w: 0 }
+    };
+    let totTime = 0, totTimeQs = 0;
+
+    TEST_IDS.forEach(tid => {
+      const st = suiteState.tests[tid];
+      const t = TESTS[tid];
+      if (!st || !st.submitted || !t || !t.questions) return;
+      let c = 0, w = 0, s = 0, tSpent = 0;
+      t.questions.forEach(q => {
+        const r = st.responses ? st.responses[q.n] : undefined;
+        const qt = (st.timeSpent && st.timeSpent[q.n]) ? Number(st.timeSpent[q.n]) : 0;
+        tSpent += qt;
+        if (qt > 0) { totTime += qt; totTimeQs++; }
+        if (r === undefined || r === null) s++;
+        else if (Number(r) === Number(q.a)) { c++; if (subTotals[q.s]) subTotals[q.s].c++; }
+        else { w++; if (subTotals[q.s]) subTotals[q.s].w++; }
+      });
+      const score = c * 4 - w;
+      const att = c + w;
+      rows.push({
+        tid, score, c, w, s,
+        acc: att ? (c / att * 100) : 0,
+        avgT: t.questions.length ? (tSpent / t.questions.length) : 0
+      });
+    });
+
+    const best = rows.length ? Math.max(...rows.map(r => r.score)) : null;
+    const avgScore = rows.length ? Math.round(rows.reduce((a, b) => a + b.score, 0) / rows.length) : null;
+    const avgTimeQ = totTimeQs ? Math.round(totTime / totTimeQs) : null;
+
+    kpiEl.innerHTML = [
+      ['Submitted Tests', `${rows.length} / ${TEST_IDS.length}`, 'bg-slate-900 text-white'],
+      ['Best Score', best === null ? '—' : `${best} / 720`, 'bg-emerald-50 text-emerald-900 border border-emerald-200'],
+      ['Average Score', avgScore === null ? '—' : `${avgScore} / 720`, 'bg-amber-50 text-amber-900 border border-amber-200'],
+      ['Avg Time / Q', avgTimeQ === null ? '—' : `${avgTimeQ}s`, 'bg-blue-50 text-blue-900 border border-blue-200']
+    ].map(([lbl, val, cls]) => `<div class="rounded-xl p-3.5 shadow-sm ${cls}">
+      <div class="text-[10px] uppercase tracking-wider opacity-75 font-bold">${lbl}</div>
+      <div class="text-xl font-extrabold mt-0.5">${val}</div>
+    </div>`).join('');
+
+    if (subBars) {
+      const colors = { Physics: '#2563eb', Chemistry: '#d97706', Botany: '#16a34a', Zoology: '#7c3aed' };
+      subBars.innerHTML = Object.entries(subTotals).map(([sub, d]) => {
+        const att = d.c + d.w;
+        const pct = att ? Math.round(d.c / att * 100) : 0;
+        return `<div>
+          <div class="flex justify-between font-bold text-slate-700 mb-1"><span>${sub}</span><span>${att ? pct + '% (' + d.c + '/' + att + ')' : 'No attempts yet'}</span></div>
+          <div class="w-full h-3 rounded-full bg-slate-100 overflow-hidden"><div style="width:${pct}%;background:${colors[sub]};height:100%;border-radius:9999px;transition:width 0.3s;"></div></div>
+        </div>`;
+      }).join('');
+    }
+
+    tbody.innerHTML = rows.length
+      ? rows.map(r => `<tr class="hover:bg-slate-50">
+          <td class="px-3 py-2 font-bold text-slate-900">${r.tid}</td>
+          <td class="px-3 py-2 font-extrabold text-emerald-700">${r.score}</td>
+          <td class="px-3 py-2">${r.c}</td>
+          <td class="px-3 py-2 text-rose-600">${r.w}</td>
+          <td class="px-3 py-2 text-slate-500">${r.s}</td>
+          <td class="px-3 py-2 font-semibold">${r.acc.toFixed(1)}%</td>
+          <td class="px-3 py-2 font-mono">${r.avgT.toFixed(0)}s</td>
+        </tr>`).join('')
+      : '<tr><td colspan="7" class="px-3 py-6 text-center text-slate-500">Submit at least one test to see your live analytics table and score-trend graph.</td></tr>';
+
+    // Offline Canvas Score Trend Graph
+    if (canvas) {
+      const ctx = canvas.getContext('2d');
+      const W = canvas.width, H = canvas.height;
+      ctx.clearRect(0, 0, W, H);
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(0, 0, W, H);
+
+      if (!rows.length) {
+        ctx.fillStyle = '#64748b';
+        ctx.font = 'bold 13px system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('Score trend appears after your first submitted test', W / 2, H / 2);
+        return;
+      }
+
+      const padL = 44, padR = 20, padT = 20, padB = 34;
+      const gW = W - padL - padR, gH = H - padT - padB;
+      ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 1;
+      [0, 180, 360, 540, 720].forEach(val => {
+        const y = padT + gH - (val / 720) * gH;
+        ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke();
+        ctx.fillStyle = '#64748b'; ctx.font = '10px system-ui'; ctx.textAlign = 'right';
+        ctx.fillText(String(val), padL - 6, y + 3);
+      });
+
+      const step = rows.length > 1 ? gW / (rows.length - 1) : 0;
+      ctx.strokeStyle = '#4a0b15'; ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      rows.forEach((r, i) => {
+        const x = rows.length > 1 ? padL + i * step : padL + gW / 2;
+        const y = padT + gH - (Math.max(0, r.score) / 720) * gH;
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+
+      rows.forEach((r, i) => {
+        const x = rows.length > 1 ? padL + i * step : padL + gW / 2;
+        const y = padT + gH - (Math.max(0, r.score) / 720) * gH;
+        ctx.fillStyle = '#d4af37'; ctx.beginPath(); ctx.arc(x, y, 4.5, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#4a0b15'; ctx.lineWidth = 1.5; ctx.stroke();
+        ctx.fillStyle = '#0f172a'; ctx.font = 'bold 10px system-ui'; ctx.textAlign = 'center';
+        ctx.fillText(String(r.score), x, Math.max(12, y - 9));
+        ctx.fillStyle = '#475569'; ctx.font = '9px system-ui';
+        ctx.fillText(r.tid.replace('PRENEET-','PN'), x, H - 12);
+      });
+    }
+  };
+
+  // ---- Wire up listeners ----
+  document.addEventListener('DOMContentLoaded', () => {
+    syncNtaHeader();
+    applyQFont(parseInt(localStorage.getItem(FONT_KEY) || '15', 10));
+
+    // New tab listeners
+    const bindTab = (id, view) => {
+      const el = document.getElementById(id);
+      if (el) el.addEventListener('click', () => switchView(view));
+    };
+    bindTab('tab-mistakes', 'mistakes');
+    bindTab('tab-vault', 'vault');
+    bindTab('tab-progress', 'progress');
+
+    // Save & Mark for Review button (NTA authentic)
+    const smBtn = document.getElementById('btn-save-mark');
+    if (smBtn) {
+      smBtn.addEventListener('click', () => {
+        if (state.responses[state.currentQ] === undefined) {
+          if (typeof showToast === 'function') showToast('Select an option first for Save & Mark for Review.');
+          return;
+        }
+        state.status[state.currentQ] = 'answered-marked';
+        saveState();
+        moveRelative(1);
+      });
+    }
+
+    const nextNav = document.getElementById('btn-next-nav');
+    if (nextNav) nextNav.addEventListener('click', () => moveRelative(1));
+
+    // Font buttons
+    const fDec = document.getElementById('btn-font-dec');
+    const fRst = document.getElementById('btn-font-rst');
+    const fInc = document.getElementById('btn-font-inc');
+    if (fDec) fDec.addEventListener('click', () => applyQFont(parseInt(localStorage.getItem(FONT_KEY) || '15', 10) - 1));
+    if (fRst) fRst.addEventListener('click', () => applyQFont(15));
+    if (fInc) fInc.addEventListener('click', () => applyQFont(parseInt(localStorage.getItem(FONT_KEY) || '15', 10) + 1));
+
+    // Sync candidate name when saved
+    const saveName = document.getElementById('btn-save-name');
+    if (saveName) saveName.addEventListener('click', () => setTimeout(syncNtaHeader, 50));
+
+    // NTA Instructions modal
+    const instOv = document.getElementById('nta-instructions-overlay');
+    const openInst = document.getElementById('btn-open-instructions');
+    const closeInst = document.getElementById('btn-close-nta-inst');
+    const proceedInst = document.getElementById('btn-nta-proceed');
+    const chkInst = document.getElementById('nta-declare-chk');
+    if (openInst && instOv) openInst.addEventListener('click', () => instOv.classList.remove('hidden'));
+    if (closeInst && instOv) closeInst.addEventListener('click', () => instOv.classList.add('hidden'));
+    if (proceedInst && instOv) {
+      proceedInst.addEventListener('click', () => {
+        if (chkInst && !chkInst.checked) {
+          if (typeof showToast === 'function') showToast('Please check the declaration box first.');
+          return;
+        }
+        instOv.classList.add('hidden');
+      });
+    }
+
+    // Mistake filters & practice toggle
+    ['mistake-filter-type', 'mistake-filter-sub', 'mistake-filter-test'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.addEventListener('change', window.renderMistakesView);
+    });
+    const mSearch = document.getElementById('mistake-search');
+    if (mSearch) mSearch.addEventListener('input', window.renderMistakesView);
+    const mPrac = document.getElementById('btn-mistake-quiz-toggle');
+    if (mPrac) {
+      mPrac.addEventListener('click', () => {
+        mistakePracticeMode = !mistakePracticeMode;
+        mPrac.textContent = mistakePracticeMode ? 'Practice Mode: ON' : 'Practice Mode: OFF';
+        mPrac.classList.toggle('bg-emerald-700', mistakePracticeMode);
+        window.renderMistakesView();
+      });
+    }
+
+    // Vault tabs & search
+    document.querySelectorAll('.vault-tab').forEach(btn => {
+      btn.addEventListener('click', () => {
+        activeVaultCat = btn.dataset.vcat;
+        document.querySelectorAll('.vault-tab').forEach(b => {
+          b.className = b === btn
+            ? 'vault-tab px-3 py-1.5 rounded-lg bg-[#4a0b15] text-amber-200 font-bold'
+            : 'vault-tab px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 font-semibold';
+        });
+        window.renderVaultView();
+      });
+    });
+    const vSearch = document.getElementById('vault-search');
+    if (vSearch) vSearch.addEventListener('input', window.renderVaultView);
+  });
+})();
+
+
+// =========================================================================
+// v3 UPGRADE: Dark Mode, Tablet Scratchpad, Custom Mini-Test Generator,
+// Keyboard Shortcuts & Glitch Safeguards
+// =========================================================================
+(function() {
+  const DARK_KEY = 'afmc_cbt_dark_v1';
+
+  // ---- Dark Mode ----
+  function applyDarkMode(on) {
+    document.body.classList.toggle('dark-mode', !!on);
+    const btn = document.getElementById('btn-dark-mode');
+    if (btn) btn.textContent = on ? '☀️' : '🌙';
+    try { localStorage.setItem(DARK_KEY, on ? '1' : '0'); } catch (e) {}
+  }
+
+  // ---- Scratchpad Canvas ----
+  let sCanvas, sCtx, sDrawing = false, sColor = '#0f172a', sEraser = false, sSize = 3;
+  const sUndoStacks = {};
+  const sSavedPages = {};
+
+  function getScratchKey() {
+    try { return `${suiteState.activeTestId}__Q${state.currentQ}`; }
+    catch (e) { return 'default'; }
+  }
+
+  function resizeScratchCanvas() {
+    if (!sCanvas) return;
+    const rect = sCanvas.getBoundingClientRect();
+    if (rect.width < 10 || rect.height < 10) return;
+    const prev = sCanvas.toDataURL();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    sCanvas.width = Math.round(rect.width * dpr);
+    sCanvas.height = Math.round(rect.height * dpr);
+    sCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    sCtx.lineCap = 'round';
+    sCtx.lineJoin = 'round';
+    const key = getScratchKey();
+    const srcImg = sSavedPages[key] || prev;
+    if (srcImg && srcImg.startsWith('data:image')) {
+      const img = new Image();
+      img.onload = () => sCtx.drawImage(img, 0, 0, rect.width, rect.height);
+      img.src = srcImg;
+    }
+  }
+
+  function loadScratchForCurrentQ() {
+    if (!sCanvas || !sCtx) return;
+    const lbl = document.getElementById('scratch-q-lbl');
+    if (lbl) lbl.textContent = `Q${state.currentQ} (${suiteState.activeTestId})`;
+    const rect = sCanvas.getBoundingClientRect();
+    if (rect.width < 10) return;
+    sCtx.clearRect(0, 0, rect.width, rect.height);
+    const data = sSavedPages[getScratchKey()];
+    if (data) {
+      const img = new Image();
+      img.onload = () => sCtx.drawImage(img, 0, 0, rect.width, rect.height);
+      img.src = data;
+    }
+  }
+
+  function saveScratchSnapshot() {
+    if (!sCanvas) return;
+    const key = getScratchKey();
+    sSavedPages[key] = sCanvas.toDataURL();
+  }
+
+  function pushUndo() {
+    if (!sCanvas) return;
+    const key = getScratchKey();
+    if (!sUndoStacks[key]) sUndoStacks[key] = [];
+    sUndoStacks[key].push(sCanvas.toDataURL());
+    if (sUndoStacks[key].length > 15) sUndoStacks[key].shift();
+  }
+
+  window.openScratchpad = function() {
+    const d = document.getElementById('scratch-drawer');
+    if (!d) return;
+    d.classList.add('open');
+    setTimeout(() => { resizeScratchCanvas(); loadScratchForCurrentQ(); }, 60);
+  };
+  window.closeScratchpad = function() {
+    const d = document.getElementById('scratch-drawer');
+    if (d) d.classList.remove('open');
+  };
+
+  // ---- Custom Mini-Test Generator ----
+  let miniQs = [];
+  let miniAns = {};
+  let miniTimer = null;
+  let miniSecLeft = 0;
+  let miniSubmitted = false;
+
+  window.initMiniTestView = function() {
+    const srcSel = document.getElementById('mini-source');
+    if (!srcSel || srcSel.options.length > 1) return;
+    TEST_IDS.forEach(tid => {
+      const opt = document.createElement('option');
+      opt.value = tid;
+      opt.textContent = `${tid} (${(TESTS[tid].questions || []).length} Qs)`;
+      srcSel.appendChild(opt);
+    });
+  };
+
+  function stopMiniTimer() {
+    if (miniTimer) { clearInterval(miniTimer); miniTimer = null; }
+  }
+
+  function updateMiniTimerUI() {
+    const b = document.getElementById('mini-timer-badge');
+    if (!b) return;
+    const m = Math.floor(miniSecLeft / 60);
+    const s = miniSecLeft % 60;
+    b.textContent = `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+  }
+
+  function renderMiniQuestions() {
+    const area = document.getElementById('mini-active-area');
+    if (!area) return;
+    const instant = !!(document.getElementById('mini-instant-chk') || {}).checked;
+    area.innerHTML = miniQs.map((item, idx) => {
+      const q = item.q;
+      const picked = miniAns[idx];
+      const reveal = miniSubmitted || (instant && picked !== undefined);
+      const opts = (q.o || []).map((oTxt, oi) => {
+        const num = oi + 1;
+        let cls = 'border-slate-200 bg-slate-50 text-slate-800 hover:border-blue-400';
+        if (reveal) {
+          if (num === Number(q.a)) cls = 'border-emerald-500 bg-emerald-50 text-emerald-900 font-bold';
+          else if (picked === num) cls = 'border-rose-500 bg-rose-50 text-rose-900 font-semibold';
+        } else if (picked === num) {
+          cls = 'border-blue-600 bg-blue-100 text-blue-950 font-bold';
+        }
+        return `<button type="button" data-mi="${idx}" data-opt="${num}" class="mini-opt w-full text-left px-3 py-2 rounded-lg border text-xs transition ${cls}"><strong>(${num})</strong> ${String(oTxt).replace(/</g,'&lt;')}</button>`;
+      }).join('');
+      const imgHtml = q.img ? `<img src="${q.img}" class="mini-q-img max-h-64 rounded-lg border border-slate-200 bg-white p-1 my-2" />` : '';
+      const solHtml = (reveal && q.sol)
+        ? `<div class="mt-2 p-2.5 rounded-lg bg-blue-50 border border-blue-200 text-[11px] text-blue-950 whitespace-pre-line"><strong>Solution:</strong> ${String(q.sol).replace(/</g,'&lt;')}</div>`
+        : '';
+      return `<div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 space-y-2">
+        <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
+          <span class="px-2 py-0.5 rounded bg-slate-900 text-white font-bold">Q${idx+1}</span>
+          <span class="px-2 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200 font-semibold">${item.tid} • #${q.n}</span>
+          <span class="px-2 py-0.5 rounded bg-blue-50 text-blue-700 font-semibold">${q.s}</span>
+          ${q.c ? `<span class="text-slate-500">${q.c}</span>` : ''}
+        </div>
+        <div class="text-xs sm:text-sm text-slate-900 font-medium whitespace-pre-line">${String(q.q || '').replace(/</g,'&lt;')}</div>
+        ${imgHtml}
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">${opts}</div>
+        ${solHtml}
+      </div>`;
+    }).join('') + (!miniSubmitted
+      ? `<div class="flex justify-end pt-2"><button id="btn-submit-mini" type="button" class="px-6 py-2.5 rounded-lg bg-[#4a0b15] hover:bg-[#66111f] text-amber-200 text-xs font-extrabold uppercase tracking-wide shadow">Submit Mini-Test</button></div>`
+      : '');
+
+    area.querySelectorAll('.mini-opt').forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (miniSubmitted) return;
+        const mi = Number(btn.dataset.mi);
+        const opt = Number(btn.dataset.opt);
+        miniAns[mi] = (miniAns[mi] === opt) ? undefined : opt;
+        renderMiniQuestions();
+      });
+    });
+    const subBtn = document.getElementById('btn-submit-mini');
+    if (subBtn) subBtn.addEventListener('click', finishMiniTest);
+  }
+
+  function finishMiniTest() {
+    if (miniSubmitted) return;
+    miniSubmitted = true;
+    stopMiniTimer();
+    let c = 0, w = 0, s = 0;
+    miniQs.forEach((item, idx) => {
+      const p = miniAns[idx];
+      if (p === undefined) s++;
+      else if (Number(p) === Number(item.q.a)) c++;
+      else w++;
+    });
+    const score = c * 4 - w;
+    const maxScore = miniQs.length * 4;
+    const acc = (c + w) ? ((c / (c + w)) * 100).toFixed(1) : '0.0';
+    const rc = document.getElementById('mini-result-card');
+    if (rc) {
+      rc.classList.remove('hidden');
+      rc.innerHTML = `<div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <div class="text-xs font-bold uppercase text-emerald-700">Mini-Test Completed</div>
+          <div class="text-2xl font-extrabold text-slate-900 mt-0.5">${score} / ${maxScore}</div>
+          <div class="text-xs text-slate-600 mt-1">Correct: <strong>${c}</strong> &bull; Wrong: <strong class="text-rose-600">${w}</strong> &bull; Skipped: <strong>${s}</strong> &bull; Accuracy: <strong>${acc}%</strong></div>
+        </div>
+        <button id="btn-mini-new" type="button" class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold">Create Another</button>
+      </div>`;
+      const nb = document.getElementById('btn-mini-new');
+      if (nb) nb.addEventListener('click', () => {
+        rc.classList.add('hidden');
+        document.getElementById('mini-active-area').classList.add('hidden');
+        document.getElementById('mini-timer-badge').classList.add('hidden');
+        document.getElementById('mini-setup-card').classList.remove('hidden');
+      });
+    }
+    renderMiniQuestions();
+    if (typeof showToast === 'function') showToast(`Mini-Test done! Score: ${score}/${maxScore}`);
+  }
+
+  function startMiniTest() {
+    const sub = (document.getElementById('mini-sub') || {}).value || 'ALL';
+    const count = parseInt((document.getElementById('mini-count') || {}).value || '20', 10);
+    const src = (document.getElementById('mini-source') || {}).value || 'ALL';
+    const kw = ((document.getElementById('mini-keyword') || {}).value || '').trim().toLowerCase();
+
+    const pool = [];
+    TEST_IDS.forEach(tid => {
+      if (src !== 'ALL' && tid !== src) return;
+      (TESTS[tid].questions || []).forEach(q => {
+        if (sub !== 'ALL' && q.s !== sub) return;
+        if (kw) {
+          const hay = `${q.q || ''} ${q.c || ''} ${q.t || ''}`.toLowerCase();
+          if (!hay.includes(kw)) return;
+        }
+        pool.push({ tid, q });
+      });
+    });
+
+    if (!pool.length) {
+      if (typeof showToast === 'function') showToast('No matching questions found. Try clearing keyword.');
+      return;
+    }
+
+    // Fisher-Yates shuffle
+    for (let i = pool.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [pool[i], pool[j]] = [pool[j], pool[i]];
+    }
+    miniQs = pool.slice(0, Math.min(count, pool.length));
+    miniAns = {};
+    miniSubmitted = false;
+    miniSecLeft = miniQs.length * 60;
+    stopMiniTimer();
+    const tb = document.getElementById('mini-timer-badge');
+    if (tb) tb.classList.remove('hidden');
+    updateMiniTimerUI();
+    miniTimer = setInterval(() => {
+      miniSecLeft--;
+      updateMiniTimerUI();
+      if (miniSecLeft <= 0) finishMiniTest();
+    }, 1000);
+
+    document.getElementById('mini-setup-card').classList.add('hidden');
+    document.getElementById('mini-result-card').classList.add('hidden');
+    document.getElementById('mini-active-area').classList.remove('hidden');
+    renderMiniQuestions();
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    // Dark mode init
+    applyDarkMode(localStorage.getItem(DARK_KEY) === '1');
+    const dmBtn = document.getElementById('btn-dark-mode');
+    if (dmBtn) dmBtn.addEventListener('click', () => applyDarkMode(!document.body.classList.contains('dark-mode')));
+
+    // Mini-test tab & start
+    const miniTab = document.getElementById('tab-mini');
+    if (miniTab) miniTab.addEventListener('click', () => switchView('mini'));
+    const startMiniBtn = document.getElementById('btn-start-mini');
+    if (startMiniBtn) startMiniBtn.addEventListener('click', startMiniTest);
+
+    // Scratchpad init
+    sCanvas = document.getElementById('scratch-canvas');
+    if (sCanvas) {
+      sCtx = sCanvas.getContext('2d');
+      const getPos = (e) => {
+        const r = sCanvas.getBoundingClientRect();
+        return { x: e.clientX - r.left, y: e.clientY - r.top };
+      };
+      sCanvas.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        sCanvas.setPointerCapture(e.pointerId);
+        pushUndo();
+        sDrawing = true;
+        const p = getPos(e);
+        sCtx.beginPath();
+        sCtx.moveTo(p.x, p.y);
+      });
+      sCanvas.addEventListener('pointermove', (e) => {
+        if (!sDrawing) return;
+        e.preventDefault();
+        const p = getPos(e);
+        sCtx.globalCompositeOperation = sEraser ? 'destination-out' : 'source-over';
+        sCtx.strokeStyle = sColor;
+        sCtx.lineWidth = sEraser ? sSize * 4.5 : sSize;
+        sCtx.lineTo(p.x, p.y);
+        sCtx.stroke();
+      });
+      const endDraw = () => { if (!sDrawing) return; sDrawing = false; saveScratchSnapshot(); };
+      sCanvas.addEventListener('pointerup', endDraw);
+      sCanvas.addEventListener('pointercancel', endDraw);
+      window.addEventListener('resize', () => {
+        const d = document.getElementById('scratch-drawer');
+        if (d && d.classList.contains('open')) resizeScratchCanvas();
+      });
+    }
+
+    const sfOpen = document.getElementById('btn-scratch-float');
+    const sfClose = document.getElementById('btn-close-scratch');
+    if (sfOpen) sfOpen.addEventListener('click', window.openScratchpad);
+    if (sfClose) sfClose.addEventListener('click', window.closeScratchpad);
+
+    document.querySelectorAll('.scolor-btn').forEach(b => {
+      b.addEventListener('click', () => { sEraser = false; sColor = b.dataset.scolor; });
+    });
+    const erBtn = document.getElementById('btn-scratch-eraser');
+    if (erBtn) erBtn.addEventListener('click', () => { sEraser = true; });
+    const szIn = document.getElementById('scratch-size');
+    if (szIn) szIn.addEventListener('input', (e) => { sSize = Number(e.target.value || 3); });
+    const unBtn = document.getElementById('btn-scratch-undo');
+    if (unBtn) unBtn.addEventListener('click', () => {
+      const stk = sUndoStacks[getScratchKey()];
+      if (!stk || !stk.length || !sCanvas) return;
+      const prev = stk.pop();
+      const rect = sCanvas.getBoundingClientRect();
+      sCtx.clearRect(0, 0, rect.width, rect.height);
+      const img = new Image();
+      img.onload = () => { sCtx.drawImage(img, 0, 0, rect.width, rect.height); saveScratchSnapshot(); };
+      img.src = prev;
+    });
+    const clBtn = document.getElementById('btn-scratch-clear');
+    if (clBtn) clBtn.addEventListener('click', () => {
+      if (!sCanvas) return;
+      pushUndo();
+      const rect = sCanvas.getBoundingClientRect();
+      sCtx.clearRect(0, 0, rect.width, rect.height);
+      delete sSavedPages[getScratchKey()];
+    });
+
+    // Keep scratchpad button hidden outside CBT initially
+    if (sfOpen) sfOpen.style.display = (suiteState.view === 'cbt') ? 'inline-flex' : 'none';
+
+    // Sync scratchpad question label when user moves questions
+    const origGo = window.goToQuestion;
+    if (typeof origGo === 'function') {
+      window.goToQuestion = function(n) {
+        origGo(n);
+        const d = document.getElementById('scratch-drawer');
+        if (d && d.classList.contains('open')) loadScratchForCurrentQ();
+      };
+    }
+
+    // Keyboard shortcuts (great for Bluetooth tablet keyboard / PC)
+    document.addEventListener('keydown', (e) => {
+      const tag = (e.target && e.target.tagName) || '';
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      if (e.key === 'Escape') {
+        if (typeof window.closeScratchpad === 'function') window.closeScratchpad();
+        const pd = document.getElementById('palette-drawer');
+        const pb = document.getElementById('palette-backdrop');
+        if (pd) pd.classList.remove('open');
+        if (pb) pb.classList.add('hidden');
+        const io = document.getElementById('nta-instructions-overlay');
+        if (io) io.classList.add('hidden');
+        return;
+      }
+      if (suiteState.view !== 'cbt') return;
+      if (['1','2','3','4'].includes(e.key)) {
+        const btns = document.querySelectorAll('#cbt-options .option-card');
+        const idx = parseInt(e.key, 10) - 1;
+        if (btns[idx]) btns[idx].click();
+      } else if (e.key === 'ArrowRight') {
+        moveRelative(1);
+      } else if (e.key === 'ArrowLeft') {
+        moveRelative(-1);
+      } else if (e.key === 'Enter') {
+        const sn = document.getElementById('btn-save-next');
+        if (sn) sn.click();
+      } else if (e.key.toLowerCase() === 'm') {
+        const mn = document.getElementById('btn-mark-next');
+        if (mn) mn.click();
+      } else if (e.key.toLowerCase() === 'c') {
+        const cl = document.getElementById('btn-clear');
+        if (cl) cl.click();
+      } else if (e.key.toLowerCase() === 's') {
+        const d = document.getElementById('scratch-drawer');
+        if (d && d.classList.contains('open')) window.closeScratchpad();
+        else window.openScratchpad();
+      } else if (e.key.toLowerCase() === 'p') {
+        const fb = document.getElementById('btn-palette-float');
+        if (fb) fb.click();
+      }
+    });
+  });
+})();
+
+
+// =========================================================================
+// v4 UPGRADE: Weak-Zone Heatmap, Audio Time Alerts (60/30/10/5m),
+// NEET Countdown + Daily Streak + Target Meter, Spaced-Repetition Flashcards
+// =========================================================================
+(function() {
+  const EXAM_DATE_KEY = 'afmc_cbt_exam_date_v1';
+  const TARGET_KEY = 'afmc_cbt_target_score_v1';
+  const STREAK_KEY = 'afmc_cbt_streak_v1';
+  const ALERT_KEY = 'afmc_cbt_audio_alerts_v1';
+  const SR_KEY = 'afmc_cbt_sr_cards_v1';
+
+  // ---- 1. NEET Countdown, Streak & Target Meter ----
+  function updateStreak() {
+    try {
+      const today = new Date().toISOString().slice(0, 10);
+      const raw = JSON.parse(localStorage.getItem(STREAK_KEY) || '{}');
+      if (raw.lastDate === today) return raw.count || 1;
+      const y = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
+      const next = (raw.lastDate === y) ? ((raw.count || 1) + 1) : 1;
+      localStorage.setItem(STREAK_KEY, JSON.stringify({ lastDate: today, count: next }));
+      return next;
+    } catch (e) { return 1; }
+  }
+
+  function refreshGoalBar() {
+    const dStr = localStorage.getItem(EXAM_DATE_KEY) || '2026-05-03';
+    const dIn = document.getElementById('v4-exam-date-in');
+    const dLbl = document.getElementById('v4-exam-date-lbl');
+    const cdVal = document.getElementById('v4-countdown-val');
+    if (dIn && !dIn.value) dIn.value = dStr;
+    if (dLbl) dLbl.textContent = dStr;
+    if (cdVal) {
+      const targetMs = new Date(dStr + 'T00:00:00').getTime();
+      const days = Math.ceil((targetMs - Date.now()) / 86400000);
+      cdVal.textContent = days > 0 ? `${days} Days` : (days === 0 ? 'Exam Day!' : `${Math.abs(days)}d ago`);
+    }
+
+    const stVal = document.getElementById('v4-streak-val');
+    if (stVal) {
+      const s = updateStreak();
+      stVal.textContent = `${s} ${s === 1 ? 'Day' : 'Days'} 🔥`;
+    }
+
+    const tgt = Math.max(100, Math.min(720, parseInt(localStorage.getItem(TARGET_KEY) || '650', 10) || 650));
+    const tIn = document.getElementById('v4-target-in');
+    if (tIn && document.activeElement !== tIn) tIn.value = String(tgt);
+
+    let best = null;
+    try {
+      TEST_IDS.forEach(tid => {
+        const st = suiteState.tests[tid];
+        const t = TESTS[tid];
+        if (!st || !st.submitted || !t || !t.questions) return;
+        let score = 0;
+        t.questions.forEach(q => {
+          const r = st.responses ? st.responses[q.n] : undefined;
+          if (r !== undefined && r !== null) score += (Number(r) === Number(q.a)) ? 4 : -1;
+        });
+        if (best === null || score > best) best = score;
+      });
+    } catch (e) {}
+
+    const fill = document.getElementById('v4-target-fill');
+    const msg = document.getElementById('v4-target-msg');
+    if (fill && msg) {
+      if (best === null) {
+        fill.style.width = '0%';
+        msg.textContent = `Target: ${tgt}/720 — submit a test to track your gap.`;
+      } else {
+        const pct = Math.max(0, Math.min(100, (best / tgt) * 100));
+        fill.style.width = pct.toFixed(1) + '%';
+        const diff = tgt - best;
+        msg.textContent = diff <= 0
+          ? `Best ${best}/720 — AFMC Target Achieved! (+${Math.abs(diff)})`
+          : `Best ${best}/720 — ${diff} marks away from target (${tgt})`;
+      }
+    }
+  }
+
+  // ---- 2. Exam-Day Audio Beep Alerts (Web Audio API, 100% offline) ----
+  let alertFired = {};
+  function playChime(beeps) {
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      const ctx = new AC();
+      for (let i = 0; i < beeps; i++) {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.value = beeps >= 3 ? 880 : 660;
+        gain.gain.value = 0.08;
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        const start = ctx.currentTime + i * 0.28;
+        osc.start(start);
+        osc.stop(start + 0.16);
+      }
+    } catch (e) {}
+  }
+
+  function isAlertsOn() {
+    return localStorage.getItem(ALERT_KEY) !== '0';
+  }
+
+  function updateAlertsBtn() {
+    const b = document.getElementById('btn-audio-alerts');
+    if (!b) return;
+    const on = isAlertsOn();
+    b.textContent = on ? '🔔 Alerts: ON' : '🔕 Alerts: OFF';
+    b.className = on
+      ? 'px-2 py-1 rounded-md border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-semibold text-[11px]'
+      : 'px-2 py-1 rounded-md border border-slate-300 bg-slate-100 text-slate-600 font-semibold text-[11px]';
+  }
+
+  function checkTimerAlerts() {
+    if (!isAlertsOn()) return;
+    if (suiteState.view !== 'cbt' || state.submitted || state.paused) return;
+    const rem = Number(state.timeLeft || 0);
+    const tid = suiteState.activeTestId;
+    const marks = [
+      [3600, '60 minutes remaining!', 1],
+      [1800, '30 minutes remaining!', 2],
+      [600,  '10 minutes remaining — start final review!', 2],
+      [300,  '5 minutes remaining!', 3]
+    ];
+    marks.forEach(([sec, msg, beeps]) => {
+      const k = `${tid}_${sec}`;
+      if (rem <= sec && rem > sec - 3 && !alertFired[k]) {
+        alertFired[k] = true;
+        playChime(beeps);
+        if (typeof showToast === 'function') showToast('🔔 ' + msg);
+      }
+    });
+  }
+
+  // ---- 3. Chapter-Wise Weak-Zone Heatmap ----
+  function renderWeakHeatmap() {
+    const grid = document.getElementById('weak-heatmap-grid');
+    if (!grid) return;
+    const subFilter = (document.getElementById('hm-sub-filter') || {}).value || 'ALL';
+    const map = {};
+    TEST_IDS.forEach(tid => {
+      const st = suiteState.tests[tid];
+      const t = TESTS[tid];
+      if (!st || !st.submitted || !t || !t.questions) return;
+      t.questions.forEach(q => {
+        if (subFilter !== 'ALL' && q.s !== subFilter) return;
+        const ch = (q.c || 'General').trim();
+        const key = `${q.s}|||${ch}`;
+        if (!map[key]) map[key] = { sub: q.s, ch, c: 0, w: 0, s: 0 };
+        const r = st.responses ? st.responses[q.n] : undefined;
+        if (r === undefined || r === null) map[key].s++;
+        else if (Number(r) === Number(q.a)) map[key].c++;
+        else map[key].w++;
+      });
+    });
+
+    const arr = Object.values(map).map(x => {
+      const att = x.c + x.w;
+      const acc = att ? (x.c / att) * 100 : 0;
+      const negLost = x.w; // marks lost directly to -1
+      return { ...x, att, acc, negLost };
+    }).filter(x => x.att > 0);
+
+    arr.sort((a, b) => (a.acc - b.acc) || (b.negLost - a.negLost));
+
+    if (!arr.length) {
+      grid.innerHTML = '<div class="col-span-full text-center text-xs text-slate-500 py-4">Submit at least one test to generate your chapter-wise weak-zone heatmap.</div>';
+      return;
+    }
+
+    grid.innerHTML = arr.slice(0, 30).map(x => {
+      const cls = x.acc < 55 ? 'hm-red' : (x.acc < 80 ? 'hm-amber' : 'hm-green');
+      return `<div class="hm-cell ${cls}">
+        <div class="flex items-start justify-between gap-2">
+          <div class="font-extrabold truncate">${x.ch}</div>
+          <span class="font-mono font-extrabold shrink-0">${x.acc.toFixed(0)}%</span>
+        </div>
+        <div class="opacity-80 mt-0.5 text-[10px]">${x.sub} &bull; ✓${x.c} &bull; ✗${x.w} (−${x.negLost}) &bull; ○${x.s}</div>
+      </div>`;
+    }).join('');
+  }
+
+  // ---- 4. Spaced-Repetition Flashcard Mode (Leitner Queue) ----
+  const SR_DECK = [
+    { id:'sr1', q:'Range vs Max Height ratio in projectile motion?', a:'H / R = ¼ tan(θ). Equal ranges for θ and (90° − θ).' },
+    { id:'sr2', q:'Moment of Inertia order for Ring, Disc, Hollow & Solid Sphere?', a:'Ring (MR²) > Hollow Sphere (⅔MR²) > Disc (½MR²) > Solid Sphere (⅖MR²).' },
+    { id:'sr3', q:'Photoelectric kinetic energy & threshold equation?', a:'K_max = hν − Φ₀ = eV₀  (Φ₀ = hν₀ = hc/λ₀).' },
+    { id:'sr4', q:'Nernst Equation at 298 K?', a:'E_cell = E°_cell − (0.0591 / n) log₁₀ Q.' },
+    { id:'sr5', q:'Aldol vs Cannizzaro reaction key condition?', a:'Aldol: α-H present. Cannizzaro: NO α-H (e.g. HCHO, PhCHO).' },
+    { id:'sr6', q:'First-order reaction half-life formula?', a:'t½ = 0.693 / k  (independent of initial concentration [A]₀).' },
+    { id:'sr7', q:'MOT Bond Order of O₂, O₂⁺, O₂⁻, O₂²⁻?', a:'O₂⁺ = 2.5 | O₂ = 2.0 | O₂⁻ = 1.5 | O₂²⁻ = 1.0.' },
+    { id:'sr8', q:'Prophase I sequence in meiosis?', a:'Leptotene → Zygotene → Pachytene (crossing over) → Diplotene → Diakinesis.' },
+    { id:'sr9', q:'C₄ plants: where are PEPcase and RuBisCO located?', a:'PEPcase: Mesophyll cells. RuBisCO: Bundle sheath cells (Kranz anatomy).' },
+    { id:'sr10', q:'Stop codons & start codon in genetic code?', a:'Start: AUG (Met). Stop: UAA, UAG, UGA.' },
+    { id:'sr11', q:'ECG waves: P, QRS, T represent?', a:'P: Atrial depolarization | QRS: Ventricular depolarization | T: Ventricular repolarization.' },
+    { id:'sr12', q:'Antibodies: Colostrum vs Placenta vs Allergy?', a:'Colostrum: IgA | Crosses placenta: IgG | Allergy: IgE | Pentamer: IgM.' },
+    { id:'sr13', q:'EcoRI restriction recognition sequence?', a:"5'-G|AATTC-3' (produces sticky ends)." },
+    { id:'sr14', q:'Factors shifting O₂–Hb dissociation curve RIGHT?', a:'↑pCO₂, ↑H⁺ (↓pH), ↑Temperature, ↑2,3-BPG (Bohr effect).' },
+    { id:'sr15', q:'Which hormone triggers ovulation on Day 14?', a:'LH surge (Luteinizing Hormone peak).' }
+  ];
+
+  let fcOpen = false, fcQueue = [], fcIdx = 0, fcFlipped = false;
+
+  function loadSRState() {
+    try { return JSON.parse(localStorage.getItem(SR_KEY) || '{}'); }
+    catch (e) { return {}; }
+  }
+  function saveSRState(obj) {
+    try { localStorage.setItem(SR_KEY, JSON.stringify(obj)); } catch (e) {}
+  }
+  function buildDueQueue() {
+    const st = loadSRState();
+    const now = Date.now();
+    return SR_DECK.filter(c => !st[c.id] || st[c.id] <= now);
+  }
+  function updateDueBadge() {
+    const b = document.getElementById('fc-due-badge');
+    if (b) {
+      const n = buildDueQueue().length;
+      b.textContent = `${n} Due Today`;
+    }
+  }
+  function renderFlashcard() {
+    const meta = document.getElementById('fc-meta');
+    const box = document.getElementById('fc-card-box');
+    const acts = document.getElementById('fc-actions');
+    if (!meta || !box || !acts) return;
+    updateDueBadge();
+    if (!fcQueue.length || fcIdx >= fcQueue.length) {
+      meta.innerHTML = '<span>Session complete</span>';
+      box.innerHTML = '<div class="text-base font-extrabold text-emerald-700">All due flashcards reviewed!</div><div class="text-xs text-slate-500 mt-1">Come back later or reset progress to practice again.</div>';
+      acts.classList.add('hidden');
+      return;
+    }
+    const card = fcQueue[fcIdx];
+    meta.innerHTML = `<span>Card ${fcIdx + 1} / ${fcQueue.length}</span><span>${fcFlipped ? 'Answer' : 'Tap card to reveal answer'}</span>`;
+    box.innerHTML = fcFlipped
+      ? `<div class="text-xs font-bold uppercase tracking-wider text-emerald-700 mb-2">Answer</div><div class="text-sm sm:text-base font-bold text-slate-900">${card.a}</div>`
+      : `<div class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Question</div><div class="text-sm sm:text-base font-extrabold text-slate-900">${card.q}</div>`;
+    acts.classList.toggle('hidden', !fcFlipped);
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    refreshGoalBar();
+    updateAlertsBtn();
+    updateDueBadge();
+
+    const dIn = document.getElementById('v4-exam-date-in');
+    if (dIn) dIn.addEventListener('change', () => {
+      if (dIn.value) localStorage.setItem(EXAM_DATE_KEY, dIn.value);
+      refreshGoalBar();
+    });
+    const tIn = document.getElementById('v4-target-in');
+    if (tIn) tIn.addEventListener('input', () => {
+      const v = parseInt(tIn.value, 10);
+      if (v >= 100 && v <= 720) {
+        localStorage.setItem(TARGET_KEY, String(v));
+        refreshGoalBar();
+      }
+    });
+
+    const ab = document.getElementById('btn-audio-alerts');
+    if (ab) ab.addEventListener('click', () => {
+      const next = !isAlertsOn();
+      localStorage.setItem(ALERT_KEY, next ? '1' : '0');
+      updateAlertsBtn();
+      if (next) playChime(1);
+    });
+
+    setInterval(checkTimerAlerts, 1500);
+    setInterval(refreshGoalBar, 5000);
+
+    // Hook heatmap into renderProgressView
+    const origProg = window.renderProgressView;
+    if (typeof origProg === 'function') {
+      window.renderProgressView = function() {
+        origProg();
+        renderWeakHeatmap();
+      };
+    }
+    const hmSel = document.getElementById('hm-sub-filter');
+    if (hmSel) hmSel.addEventListener('change', renderWeakHeatmap);
+
+    // Flashcard handlers
+    const fcToggle = document.getElementById('btn-toggle-flashcards');
+    const fcPanel = document.getElementById('fc-panel');
+    const fcBox = document.getElementById('fc-card-box');
+    if (fcToggle && fcPanel) {
+      fcToggle.addEventListener('click', () => {
+        fcOpen = !fcOpen;
+        fcPanel.classList.toggle('hidden', !fcOpen);
+        fcToggle.textContent = fcOpen ? 'Hide Flashcards' : 'Start Flashcard Review';
+        if (fcOpen) {
+          fcQueue = buildDueQueue();
+          fcIdx = 0;
+          fcFlipped = false;
+          renderFlashcard();
+        }
+      });
+    }
+    if (fcBox) {
+      fcBox.addEventListener('click', () => {
+        if (!fcQueue.length || fcIdx >= fcQueue.length) return;
+        fcFlipped = !fcFlipped;
+        renderFlashcard();
+      });
+    }
+    document.querySelectorAll('.fc-rate-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const card = fcQueue[fcIdx];
+        if (!card) return;
+        const rate = btn.dataset.rate;
+        const st = loadSRState();
+        if (rate === 'again') {
+          fcQueue.push(card);
+        } else if (rate === 'good') {
+          st[card.id] = Date.now() + 2 * 86400000;
+          saveSRState(st);
+        } else if (rate === 'easy') {
+          st[card.id] = Date.now() + 5 * 86400000;
+          saveSRState(st);
+        }
+        fcIdx++;
+        fcFlipped = false;
+        renderFlashcard();
+      });
+    });
+  });
+})();
+
+
+// =========================================================================
+// v5 UPGRADE: Confidence Tagging (Sure/50-50/Guess) + Pomodoro Timer
+// =========================================================================
+(function() {
+  const CONF_KEY = 'afmc_cbt_confidence_v1';
+  const POMO_KEY = 'afmc_cbt_pomo_v1';
+
+  // ---- 1. Confidence Tagging ----
+  function loadConfMap() {
+    try { return JSON.parse(localStorage.getItem(CONF_KEY) || '{}'); }
+    catch (e) { return {}; }
+  }
+  function saveConfMap(m) {
+    try { localStorage.setItem(CONF_KEY, JSON.stringify(m)); } catch (e) {}
+  }
+  function confKeyForCurrent() {
+    return `${suiteState.activeTestId}__Q${state.currentQ}`;
+  }
+  function syncConfButtons() {
+    const map = loadConfMap();
+    const val = map[confKeyForCurrent()] || '';
+    const styles = {
+      sure:  'border-emerald-600 bg-emerald-600 text-white',
+      fifty: 'border-amber-500 bg-amber-500 text-slate-950',
+      guess: 'border-rose-600 bg-rose-600 text-white'
+    };
+    document.querySelectorAll('.conf-btn').forEach(b => {
+      const c = b.dataset.conf;
+      b.className = 'conf-btn px-2.5 py-1 rounded-full border font-semibold transition ' +
+        (c === val ? styles[c] : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50');
+    });
+    const hint = document.getElementById('conf-saved-hint');
+    if (hint) {
+      hint.textContent = val ? `Tagged: ${val === 'fifty' ? '50-50' : val.toUpperCase()}` : '';
+    }
+  }
+
+  function renderConfAnalytics() {
+    const grid = document.getElementById('conf-analytics-grid');
+    if (!grid) return;
+    const map = loadConfMap();
+    const stats = {
+      sure:  { label: '✓ Sure',  c: 0, w: 0, cls: 'bg-emerald-50 border-emerald-200 text-emerald-900' },
+      fifty: { label: '~ 50-50', c: 0, w: 0, cls: 'bg-amber-50 border-amber-200 text-amber-900' },
+      guess: { label: '? Guess', c: 0, w: 0, cls: 'bg-rose-50 border-rose-200 text-rose-900' }
+    };
+    TEST_IDS.forEach(tid => {
+      const st = suiteState.tests[tid];
+      const t = TESTS[tid];
+      if (!st || !st.submitted || !t || !t.questions) return;
+      t.questions.forEach(q => {
+        const tag = map[`${tid}__Q${q.n}`];
+        if (!tag || !stats[tag]) return;
+        const r = st.responses ? st.responses[q.n] : undefined;
+        if (r === undefined || r === null) return;
+        if (Number(r) === Number(q.a)) stats[tag].c++;
+        else stats[tag].w++;
+      });
+    });
+    grid.innerHTML = Object.values(stats).map(s => {
+      const att = s.c + s.w;
+      const acc = att ? ((s.c / att) * 100).toFixed(0) + '%' : '—';
+      const net = s.c * 4 - s.w;
+      return `<div class="rounded-xl border p-3 ${s.cls}">
+        <div class="flex items-center justify-between font-extrabold"><span>${s.label}</span><span>${acc}</span></div>
+        <div class="text-[11px] mt-1 opacity-85">Att: ${att} &bull; ✓${s.c} &bull; ✗${s.w} &bull; Net: <strong>${net >= 0 ? '+' + net : net}</strong></div>
+      </div>`;
+    }).join('');
+  }
+
+  // ---- 2. Pomodoro Timer ----
+  let pomoFocusMin = 25, pomoBreakMin = 5, pomoPhase = 'focus';
+  let pomoSecLeft = 25 * 60, pomoInterval = null;
+
+  function loadPomoCount() {
+    try {
+      const today = new Date().toISOString().slice(0, 10);
+      const raw = JSON.parse(localStorage.getItem(POMO_KEY) || '{}');
+      return raw.date === today ? (raw.count || 0) : 0;
+    } catch (e) { return 0; }
+  }
+  function incPomoCount() {
+    try {
+      const today = new Date().toISOString().slice(0, 10);
+      const n = loadPomoCount() + 1;
+      localStorage.setItem(POMO_KEY, JSON.stringify({ date: today, count: n }));
+      return n;
+    } catch (e) { return 1; }
+  }
+  function playPomoChime() {
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      const ctx = new AC();
+      [523, 659, 784].forEach((freq, i) => {
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.type = 'sine'; osc.frequency.value = freq; g.gain.value = 0.08;
+        osc.connect(g); g.connect(ctx.destination);
+        osc.start(ctx.currentTime + i * 0.18);
+        osc.stop(ctx.currentTime + i * 0.18 + 0.16);
+      });
+    } catch (e) {}
+  }
+  function updatePomoUI() {
+    const d = document.getElementById('pomo-display');
+    const ph = document.getElementById('pomo-phase');
+    const c = document.getElementById('pomo-count');
+    const btn = document.getElementById('btn-pomo-start');
+    if (d) {
+      const m = Math.floor(pomoSecLeft / 60);
+      const s = pomoSecLeft % 60;
+      d.textContent = `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+    }
+    if (ph) {
+      ph.textContent = pomoPhase === 'focus' ? 'Focus' : 'Break';
+      ph.className = pomoPhase === 'focus' ? 'text-emerald-700' : 'text-amber-600';
+    }
+    if (c) c.textContent = String(loadPomoCount());
+    if (btn) btn.textContent = pomoInterval ? 'Pause' : 'Start';
+  }
+  function stopPomo() {
+    if (pomoInterval) { clearInterval(pomoInterval); pomoInterval = null; }
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    syncConfButtons();
+    updatePomoUI();
+
+    document.querySelectorAll('.conf-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const map = loadConfMap();
+        const k = confKeyForCurrent();
+        const c = btn.dataset.conf;
+        if (map[k] === c) delete map[k];
+        else map[k] = c;
+        saveConfMap(map);
+        syncConfButtons();
+      });
+    });
+
+    // Keep confidence tags synced whenever CBT renders
+    const origRenderCBT = window.renderCBT;
+    if (typeof origRenderCBT === 'function') {
+      window.renderCBT = function() {
+        origRenderCBT();
+        syncConfButtons();
+      };
+    }
+    const origGo = window.goToQuestion;
+    if (typeof origGo === 'function') {
+      window.goToQuestion = function(n) {
+        origGo(n);
+        syncConfButtons();
+      };
+    }
+
+    // Hook into Progress/Analytics view
+    const origProg = window.renderProgressView;
+    if (typeof origProg === 'function') {
+      window.renderProgressView = function() {
+        origProg();
+        renderConfAnalytics();
+      };
+    }
+
+    // Pomodoro controls
+    document.querySelectorAll('.pomo-preset').forEach(btn => {
+      btn.addEventListener('click', () => {
+        stopPomo();
+        pomoFocusMin = parseInt(btn.dataset.pf, 10) || 25;
+        pomoBreakMin = parseInt(btn.dataset.pb, 10) || 5;
+        pomoPhase = 'focus';
+        pomoSecLeft = pomoFocusMin * 60;
+        updatePomoUI();
+      });
+    });
+    const psBtn = document.getElementById('btn-pomo-start');
+    if (psBtn) {
+      psBtn.addEventListener('click', () => {
+        if (pomoInterval) { stopPomo(); updatePomoUI(); return; }
+        pomoInterval = setInterval(() => {
+          pomoSecLeft--;
+          if (pomoSecLeft <= 0) {
+            playPomoChime();
+            if (pomoPhase === 'focus') {
+              incPomoCount();
+              pomoPhase = 'break';
+              pomoSecLeft = pomoBreakMin * 60;
+              if (typeof showToast === 'function') showToast('Focus session done! Time for a short break.');
+            } else {
+              pomoPhase = 'focus';
+              pomoSecLeft = pomoFocusMin * 60;
+              if (typeof showToast === 'function') showToast('Break over — back to focus!');
+            }
+          }
+          updatePomoUI();
+        }, 1000);
+        updatePomoUI();
+      });
+    }
+    const prBtn = document.getElementById('btn-pomo-reset');
+    if (prBtn) {
+      prBtn.addEventListener('click', () => {
+        stopPomo();
+        pomoPhase = 'focus';
+        pomoSecLeft = pomoFocusMin * 60;
+        updatePomoUI();
+      });
     }
   });
 })();
