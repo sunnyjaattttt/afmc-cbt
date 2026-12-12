@@ -414,7 +414,7 @@
           <p class="text-xs text-slate-500 mt-0.5">All <strong>14 papers</strong> loaded offline (<strong>FTS-01 to FTS-12</strong> + <strong>Pre-NEET 01 &amp; 02</strong> • 180 Qs each with official keys &amp; solutions). <strong>Test 01 has been freshly reset.</strong></p>
         </div>
         <div class="flex items-center gap-2 text-xs">
-          <span class="px-3 py-1.5 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 font-bold">14 / 14 Papers Loaded (2520 Qs)</span>
+          <span class="px-3 py-1.5 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 font-bold">16 / 16 Papers Loaded (2880 Qs)</span>
         </div>
       </div>
       <!-- Single-Device App Bar: Candidate Profile, Stats, Backup/Restore & Wake Lock -->
@@ -1035,7 +1035,7 @@
       <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 class="text-lg font-extrabold text-slate-900">Custom Mini-Test Generator</h2>
-          <p class="text-xs text-slate-500 mt-0.5">Create an instant timed quiz from your <strong>2,520 real NEET questions</strong> — pick any subject, size, or chapter focus.</p>
+          <p class="text-xs text-slate-500 mt-0.5">Create an instant timed quiz from your <strong>2,880 real NEET questions</strong> — pick any subject, size, or chapter focus.</p>
         </div>
         <span id="mini-timer-badge" class="hidden px-3 py-1.5 rounded-lg bg-[#4a0b15] text-amber-300 font-mono font-extrabold text-sm">00:00</span>
       </div>
@@ -1064,7 +1064,7 @@
         <div>
           <label class="block font-bold text-slate-700 mb-1">Source Test Pool</label>
           <select id="mini-source" class="w-full px-2.5 py-2 rounded-lg border border-slate-300 bg-white font-medium">
-            <option value="ALL">All 14 Tests (2,520 Qs)</option>
+            <option value="ALL">All 16 Tests (2,880 Qs)</option>
           </select>
         </div>
         <div>
@@ -1136,6 +1136,7 @@
   <!-- Toast -->
   <div id="toast" class="hidden fixed bottom-4 right-4 z-50 bg-slate-900 text-white text-xs font-medium px-4 py-2.5 rounded-lg shadow-lg"></div>
 
+<script src="./tests-extra.js"></script>
 <script>
 // =========================================================================
 // DATASET: 14 Papers Total (FTS-01..12 + Pre-NEET 01 & 02)
@@ -1807,8 +1808,14 @@ const TESTS = {
   };
 });
 
-// All 14 tests loaded (no placeholders)
+// All 14 base tests loaded (no placeholders)
 const TEST_IDS = ["FTS-01", "FTS-02", "FTS-03", "FTS-04", "FTS-05", "FTS-06", "FTS-07", "FTS-08", "FTS-09", "FTS-10", "FTS-11", "FTS-12", "PRENEET-01", "PRENEET-02"];
+// Extra tests (FTS-13, FTS-14) loaded from tests-extra.js (skipped safely if file missing)
+Object.keys(window.EXTRA_TESTS_2 || {}).forEach(tid => {
+  const t = window.EXTRA_TESTS_2[tid];
+  TESTS[tid] = { id: t.id, title: t.title, date: t.date, ready: true, chapters: t.chapters, questions: t.questions };
+  TEST_IDS.push(tid);
+});
 
 // =========================================================================
 // STATE MANAGEMENT (PER-TEST PERSISTENCE)

@@ -3,7 +3,7 @@
  * Production-grade offline engine for Android Tablet Chrome PWA
  * ============================================================================ */
 
-const CACHE_VERSION = 'afmc-neet-cbt-14-v7';
+const CACHE_VERSION = 'afmc-neet-cbt-16-v8';
 const STATIC_CACHE = `${CACHE_VERSION}-static`;
 const RUNTIME_CACHE = `${CACHE_VERSION}-runtime`;
 
@@ -11,6 +11,7 @@ const RUNTIME_CACHE = `${CACHE_VERSION}-runtime`;
 const PRECACHE_URLS = [
   './',
   './index.html',
+  './tests-extra.js',
   './manifest.json',
   './icon-192.png',
   './icon-512.png'
@@ -49,7 +50,7 @@ const OFFLINE_FALLBACK_HTML = `<!DOCTYPE html>
 <body>
   <div class="card">
     <h1>You are currently offline</h1>
-    <p>Please connect to Wi-Fi once and tap Retry so all 14 NEET CBT tests can be cached for offline use.</p>
+    <p>Please connect to Wi-Fi once and tap Retry so all 16 NEET CBT tests can be cached for offline use.</p>
     <button onclick="location.reload()">Retry</button>
   </div>
 </body>

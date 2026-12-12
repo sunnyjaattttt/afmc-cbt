@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "AFMC NEET 2026 CBT Suite — 14 Full Tests",
+  "name": "AFMC NEET 2026 CBT Suite — 16 Full Tests",
   "short_name": "AFMC NEET CBT",
-  "description": "Offline-capable NTA NEET (UG) CBT Simulator with 14 full tests (2,520 questions), Mistake Notebook, Mini-Test Generator, Scratchpad, Revision Vault, Flashcards, and Analytics.",
+  "description": "Offline-capable NTA NEET (UG) CBT Simulator with 16 full tests (2,880 questions), Mistake Notebook, Mini-Test Generator, Scratchpad, Revision Vault, Flashcards, and Analytics.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
@@ -61,9 +61,9 @@
       ]
     },
     {
-      "name": "14 Tests Dashboard",
+      "name": "16 Tests Dashboard",
       "short_name": "Tests",
-      "description": "View all 14 FTS & Pre-NEET papers",
+      "description": "View all 16 FTS & Pre-NEET papers",
       "url": "./index.html#tests",
       "icons": [
         {
