@@ -1137,6 +1137,7 @@
   <div id="toast" class="hidden fixed bottom-4 right-4 z-50 bg-slate-900 text-white text-xs font-medium px-4 py-2.5 rounded-lg shadow-lg"></div>
 
 <script src="./tests-extra.js"></script>
+<script src="./sol-images.js"></script>
 <script>
 // =========================================================================
 // DATASET: 14 Papers Total (FTS-01..12 + Pre-NEET 01 & 02)
@@ -1815,6 +1816,12 @@ Object.keys(window.EXTRA_TESTS_2 || {}).forEach(tid => {
   const t = window.EXTRA_TESTS_2[tid];
   TESTS[tid] = { id: t.id, title: t.title, date: t.date, ready: true, chapters: t.chapters, questions: t.questions };
   TEST_IDS.push(tid);
+});
+
+// Solution images for older tests (from sol-images.js; skipped safely if file missing)
+Object.keys(window.SOL_IMAGES || {}).forEach(tid => {
+  if (!TESTS[tid]) return;
+  TESTS[tid].questions.forEach(q => { const im = window.SOL_IMAGES[tid][q.n]; if (im) q.simg = im; });
 });
 
 // =========================================================================
