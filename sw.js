@@ -3,7 +3,7 @@
  * Production-grade offline engine for Android Tablet Chrome PWA
  * ============================================================================ */
 
-const CACHE_VERSION = 'afmc-neet-cbt-16-v10';
+const CACHE_VERSION = 'afmc-neet-cbt-16-v11';
 const STATIC_CACHE = `${CACHE_VERSION}-static`;
 const RUNTIME_CACHE = `${CACHE_VERSION}-runtime`;
 
@@ -19,7 +19,7 @@ const PRECACHE_URLS = [
 ];
 
 // Max wait time for network-first HTML updates before falling back to cache
-const NAVIGATION_TIMEOUT_MS = 4500;
+const NAVIGATION_TIMEOUT_MS = 4500; // (no longer blocks app start; see handleNavigationRequest)
 
 // Clean offline fallback page shown only if app was never cached yet
 const OFFLINE_FALLBACK_HTML = `<!DOCTYPE html>
@@ -138,24 +138,31 @@ async function cleanupOldCaches() {
  * Ensures users get new GitHub Pages deployments automatically when online,
  * while launching instantaneously from cache when offline or on slow Wi-Fi.
  */
-async function handleNavigationRequest(request) {
-  try {
-    const networkResponse = await fetchWithTimeout(request, NAVIGATION_TIMEOUT_MS);
-    if (networkResponse && networkResponse.ok) {
-      await safeCachePut(STATIC_CACHE, './index.html', networkResponse);
-      await safeCachePut(STATIC_CACHE, request, networkResponse);
-      return networkResponse;
-    }
-  } catch (err) {
-    // Network unavailable or timed out — fall through to cache
-  }
-
+async function handleNavigationRequest(request, event) {
+  // Serve the cached app instantly (no waiting for the 4 MB HTML over slow Wi-Fi),
+  // and refresh the cache in the background so the next open gets the newest version.
   const cached =
     (await caches.match(request, { ignoreSearch: true })) ||
     (await caches.match('./index.html', { ignoreSearch: true })) ||
     (await caches.match('./', { ignoreSearch: true }));
 
-  if (cached) return cached;
+  const refresh = fetchWithTimeout(request, 60000)
+    .then(async (networkResponse) => {
+      if (networkResponse && networkResponse.ok) {
+        await safeCachePut(STATIC_CACHE, './index.html', networkResponse.clone());
+        await safeCachePut(STATIC_CACHE, request, networkResponse.clone());
+      }
+      return networkResponse;
+    })
+    .catch(() => null);
+
+  if (cached) {
+    if (event && event.waitUntil) event.waitUntil(refresh);
+    return cached;
+  }
+
+  const fresh = await refresh;
+  if (fresh && fresh.ok) return fresh;
 
   return new Response(OFFLINE_FALLBACK_HTML, {
     status: 503,
@@ -227,7 +234,7 @@ self.addEventListener('fetch', (event) => {
   if (!url.startsWith('http://') && !url.startsWith('https://')) return;
 
   if (isNavigationRequest(request)) {
-    event.respondWith(handleNavigationRequest(request));
+    event.respondWith(handleNavigationRequest(request, event));
     return;
   }
 
