@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>NEET 2026 FTS &amp; Pre-NEET CBT Suite (14 Tests) — AFMC Edition</title>
+  <title>NEET 2026 FTS &amp; Pre-NEET CBT Suite (16 Tests) — AFMC Edition</title>
   <meta name="theme-color" content="#5c0f1c" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -421,7 +421,7 @@
             <h1 id="hdr-test-title" class="text-sm sm:text-base font-bold tracking-tight truncate">FTS-01A (NEET 2026) — CBT Exam &amp; Analyzer</h1>
             <span id="hdr-test-badge" class="px-2 py-0.5 rounded bg-amber-500/20 border border-amber-400/50 text-amber-300 text-[10px] font-bold shrink-0">FTS-01</span>
           </div>
-          <p class="text-[11px] text-amber-200/80 truncate">AFMC Pune Edition • 14-Test NTA CBT Suite • +4 / −1 Marking</p>
+          <p class="text-[11px] text-amber-200/80 truncate">AFMC Pune Edition • 16-Test NTA CBT Suite • +4 / −1 Marking</p>
         </div>
       </div>
 
@@ -75636,6 +75636,29 @@ if (typeof window.Chart === 'undefined') {
       area.appendChild(d);
     });
     window.print();
+  });
+})();
+</script>
+
+<script>
+// ===== Daily one-tap mini-test (uses existing mini-test generator) =====
+(function () {
+  const setup = document.getElementById('mini-setup-card');
+  if (!setup) return;
+  const bar = document.createElement('div');
+  bar.className = 'flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl border border-amber-500/40 bg-[#4a0b15] text-amber-100';
+  bar.innerHTML = '<div><div class="text-sm font-extrabold text-amber-300">🎯 आज का मिनी-टेस्ट</div><div class="text-[11px] text-amber-100/80">सभी टेस्ट से 20 नए सवाल, एक टैप में</div></div>';
+  const btn = document.createElement('button');
+  btn.id = 'btn-daily-mini'; btn.type = 'button';
+  btn.textContent = 'शुरू करें (20 प्रश्न)';
+  btn.className = 'px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-extrabold';
+  bar.appendChild(btn);
+  setup.parentElement.insertBefore(bar, setup);
+  btn.addEventListener('click', () => {
+    const src = document.getElementById('mini-source'), cnt = document.getElementById('mini-count');
+    if (src) src.value = 'ALL';
+    if (cnt) cnt.value = '20';
+    document.getElementById('btn-start-mini').click();
   });
 })();
 </script>
