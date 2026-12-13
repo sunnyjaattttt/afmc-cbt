@@ -75915,5 +75915,151 @@ if (typeof window.Chart === 'undefined') {
   }
 })();
 </script>
+
+<script>
+// ===== English Chat Practice (offline scripted conversations with keyword replies and grammar hints) =====
+(function () {
+  const $ = id => document.getElementById(id);
+  const tabRow = $('sp-tab-days') && $('sp-tab-days').parentElement;
+  const box = $('sp-x'), list = $('sp-list');
+  if (!tabRow || !box || !list) return;
+  const K_DAYS = 'afmc_eng_days_v1';
+  const speak = t => { if (!('speechSynthesis' in window)) { alert('Voice is not supported in this browser.'); return; } speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = 'en-IN'; u.rate = 0.9; speechSynthesis.speak(u); };
+
+  const SCENES = {
+    'Friends (daily talk)': [
+      { bot: 'Hi! I am your English friend. How are you today?', hi: 'नमस्ते! मैं आपका English दोस्त हूँ। आज आप कैसे हैं?', expect: ['fine', 'good', 'well', 'okay', 'ok', 'great', 'tired', 'bad', 'happy', 'sad'], sample: 'I am fine, thank you. And you?' },
+      { bot: 'That is nice! What did you do today?', hi: 'बढ़िया! आपने आज क्या किया?', expect: ['study', 'studied', 'played', 'went', 'ate', 'slept', 'watched', 'read', 'did', 'met'], sample: 'I studied English and went for a walk.' },
+      { bot: 'Great! What is your favourite food?', hi: 'बहुत अच्छा! आपका पसंदीदा खाना क्या है?', expect: ['like', 'love', 'favourite', 'favorite', 'prefer', 'is', 'am'], sample: 'My favourite food is pizza.' },
+      { bot: 'Nice choice! Do you like to travel?', hi: 'अच्छी पसंद! क्या आपको घूमना पसंद है?', expect: ['yes', 'no', 'like', 'love', 'do', 'not', "don't"], sample: 'Yes, I like to travel with my family.' },
+      { bot: 'Where would you like to travel one day?', hi: 'आप किसी दिन कहाँ घूमने जाना चाहेंगे?', expect: ['want', 'like', 'go', 'visit', 'to', 'would'], sample: 'I would like to visit Goa one day.' }
+    ],
+    'School': [
+      { bot: 'Good morning! Are you ready for class today?', hi: 'सुप्रभात! क्या आप आज की क्लास के लिए तैयार हैं?', expect: ['yes', 'no', 'ready', 'not', 'sure', 'okay'], sample: 'Yes, I am ready.' },
+      { bot: 'What subject do you like the most?', hi: 'आपको कौन सा विषय सबसे ज़्यादा पसंद है?', expect: ['like', 'love', 'favourite', 'favorite', 'maths', 'physics', 'chemistry', 'biology', 'english'], sample: 'I like biology the most.' },
+      { bot: 'Why do you like it?', hi: 'आपको वह क्यों पसंद है?', expect: ['because', 'easy', 'interesting', 'fun', 'good', 'useful'], sample: 'I like it because it is interesting.' },
+      { bot: 'Do you have any exam soon?', hi: 'क्या आपकी जल्दी कोई परीक्षा है?', expect: ['yes', 'no', 'next', 'soon', 'week', 'month', 'exam'], sample: 'Yes, my exam is next month.' }
+    ],
+    'Café': [
+      { bot: 'Hello! Welcome to our café. What would you like?', hi: 'नमस्ते! हमारे कैफ़े में स्वागत है। आप क्या लेंगे?', expect: ['tea', 'coffee', 'juice', 'water', 'sandwich', 'please', 'like', 'have'], sample: 'I would like a cup of tea, please.' },
+      { bot: 'Would you like something to eat with it?', hi: 'क्या आप इसके साथ कुछ खाना चाहेंगे?', expect: ['yes', 'no', 'sandwich', 'biscuit', 'samosa', 'thanks', 'thank'], sample: 'Yes, one sandwich, please.' },
+      { bot: 'That will be fifty rupees. Will you pay now?', hi: 'कुल पचास रुपये हुए। क्या आप अभी पेमेंट करेंगे?', expect: ['yes', 'pay', 'here', 'card', 'cash', 'sure', 'okay'], sample: 'Yes, here you are.' }
+    ],
+    'Travel': [
+      { bot: 'Hi! Where are you going?', hi: 'नमस्ते! आप कहाँ जा रहे हैं?', expect: ['going', 'go', 'to', 'pune', 'delhi', 'city', 'home', 'station'], sample: 'I am going to Pune.' },
+      { bot: 'How will you travel?', hi: 'आप कैसे जाएँगे?', expect: ['train', 'bus', 'car', 'bike', 'flight', 'taxi', 'walk'], sample: 'I will travel by train.' },
+      { bot: 'How long will you stay there?', hi: 'आप वहाँ कितने दिन रुकेंगे?', expect: ['day', 'days', 'week', 'weekend', 'hour', 'hours', 'night', 'nights'], sample: 'I will stay there for three days.' }
+    ]
+  };
+  // common mistakes -> better form
+  const FIXES = [
+    [/\bi am go\b/i, 'I am going'], [/\bi is\b/i, 'I am'], [/\bhe go\b/i, 'he goes'], [/\bshe go\b/i, 'she goes'],
+    [/\bdidn'?t went\b/i, "didn't go"], [/\bi have went\b/i, 'I have gone'], [/\bmore better\b/i, 'better'],
+    [/\bi am agree\b/i, 'I agree'], [/\bi am having\b.*\bsince\b/i, 'I have been having'], [/\bfor the first time i am\b/i, 'this is the first time I am']
+  ];
+
+  let scene = null, idx = 0, misses = 0, msgs = [], lastBot = '';
+  const tabBtn = document.createElement('button');
+  tabBtn.id = 'sp-tab-chat'; tabBtn.type = 'button'; tabBtn.textContent = 'Chat Practice';
+  tabBtn.className = 'px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 font-semibold text-xs';
+  tabRow.appendChild(tabBtn);
+
+  function setTabs() {
+    tabRow.querySelectorAll('button').forEach(b => {
+      b.className = 'px-3 py-1.5 rounded-lg font-semibold text-xs ' + (b === tabBtn ? 'bg-amber-500 text-slate-950' : 'bg-slate-100 text-slate-700');
+    });
+  }
+  function markToday() {
+    const days = JSON.parse(localStorage.getItem(K_DAYS) || '[]'); const t = new Date().toLocaleDateString('en-CA');
+    if (days.indexOf(t) < 0) { days.push(t); localStorage.setItem(K_DAYS, JSON.stringify(days)); }
+  }
+  function openChat() {
+    setTabs(); list.classList.add('hidden'); box.classList.remove('hidden');
+    const se = $('sp-search'); if (se) se.classList.add('hidden');
+    const st = $('sp-streak'); if (st) st.classList.add('hidden');
+    menu();
+  }
+  function menu() {
+    scene = null; box.innerHTML = '';
+    const h = document.createElement('div'); h.className = 'text-sm font-semibold text-slate-900'; h.textContent = 'Choose a topic to chat (works offline):';
+    box.appendChild(h);
+    Object.keys(SCENES).forEach(name => {
+      const b = document.createElement('button'); b.type = 'button'; b.textContent = name;
+      b.className = 'w-full text-left px-3 py-3 rounded-lg border border-slate-200 bg-white text-sm font-semibold text-slate-800';
+      b.addEventListener('click', () => start(name));
+      box.appendChild(b);
+    });
+  }
+  function start(name) {
+    scene = SCENES[name]; idx = 0; misses = 0; msgs = [];
+    markToday(); build();
+    addBot(scene[0]);
+  }
+  let feed, input, hint;
+  function build() {
+    box.innerHTML = '';
+    const top = document.createElement('div'); top.className = 'flex items-center justify-between';
+    const back = document.createElement('button'); back.type = 'button'; back.textContent = '← Topics';
+    back.className = 'px-2.5 py-1 rounded-md bg-slate-100 text-slate-700 text-xs font-semibold';
+    back.addEventListener('click', menu);
+    const again = document.createElement('button'); again.type = 'button'; again.textContent = '↺ Restart';
+    again.className = 'px-2.5 py-1 rounded-md bg-slate-100 text-slate-700 text-xs font-semibold';
+    again.addEventListener('click', () => { const n = Object.keys(SCENES).find(k => SCENES[k] === scene); start(n); });
+    top.appendChild(back); top.appendChild(again); box.appendChild(top);
+    feed = document.createElement('div'); feed.className = 'space-y-2 max-h-96 overflow-y-auto p-2 rounded-lg bg-slate-50 border border-slate-200';
+    box.appendChild(feed);
+    hint = document.createElement('div'); hint.className = 'text-xs text-amber-700 min-h-[1rem]'; box.appendChild(hint);
+    const row = document.createElement('div'); row.className = 'flex gap-2';
+    input = document.createElement('input'); input.type = 'text'; input.placeholder = 'Type your English reply…';
+    input.className = 'flex-1 px-3 py-2 rounded-lg border border-slate-300 text-sm';
+    input.addEventListener('keydown', e => { if (e.key === 'Enter') send(); });
+    const send_ = document.createElement('button'); send_.type = 'button'; send_.textContent = 'Send';
+    send_.className = 'px-4 py-2 rounded-lg bg-emerald-600 text-white text-sm font-semibold';
+    send_.addEventListener('click', send);
+    row.appendChild(input); row.appendChild(send_); box.appendChild(row);
+  }
+  function bubble(who, en, sub) {
+    const d = document.createElement('div');
+    d.className = who === 'me' ? 'ml-auto max-w-[85%] px-3 py-2 rounded-xl bg-amber-100 text-slate-900 text-sm' : (who === 'fix' ? 'max-w-[90%] px-3 py-2 rounded-xl bg-rose-50 text-rose-800 text-xs border border-rose-200' : 'max-w-[85%] px-3 py-2 rounded-xl bg-white border border-slate-200 text-sm text-slate-900');
+    const t = document.createElement('div'); t.textContent = en; d.appendChild(t);
+    if (sub) { const s2 = document.createElement('div'); s2.className = 'text-[11px] text-slate-500 mt-0.5'; s2.textContent = sub; d.appendChild(s2); }
+    if (who === 'bot') {
+      const pl = document.createElement('button'); pl.type = 'button'; pl.textContent = '▶';
+      pl.className = 'mt-1 px-2 py-0.5 rounded bg-slate-900 text-white text-[11px]';
+      pl.addEventListener('click', () => speak(en)); d.appendChild(pl);
+    }
+    feed.appendChild(d); feed.scrollTop = feed.scrollHeight;
+  }
+  function addBot(n) { lastBot = n.bot; bubble('bot', n.bot, n.hi); }
+  function send() {
+    if (!scene) return;
+    const text = input.value.trim(); if (!text) return;
+    input.value = ''; hint.textContent = '';
+    bubble('me', text);
+    FIXES.forEach(([re, fix]) => { if (re.test(text)) bubble('fix', `Better: "${fix}"`, 'आम गलती: सही रूप ऊपर है।'); });
+    const words = (text.toLowerCase().match(/[a-z']+/g) || []);
+    const node = scene[idx];
+    const hit = node.expect.some(k => words.indexOf(k) >= 0 || (k.indexOf(' ') > 0 && text.toLowerCase().indexOf(k) >= 0));
+    if (!hit && misses < 1) {
+      misses++;
+      hint.textContent = `Try something like: "${node.sample}"`;
+      return;
+    }
+    misses = 0;
+    idx++;
+    if (idx < scene.length) {
+      setTimeout(() => addBot(scene[idx]), 250);
+    } else {
+      setTimeout(() => { bubble('bot', 'Great job! That was a lovely chat. Restart to practice again.', 'बहुत बढ़िया! फिर से अभ्यास के लिए Restart दबाएँ।'); input.disabled = true; }, 250);
+    }
+  }
+
+  tabRow.addEventListener('click', e => {
+    const b = e.target.closest && e.target.closest('button');
+    if (b === tabBtn) { openChat(); return; }
+    if (b && b !== tabBtn && b.id && b.id.indexOf('sp-tab-') === 0) { scene = null; tabBtn.className = 'px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 font-semibold text-xs'; }
+  });
+})();
+</script>
 </body>
 </html>
