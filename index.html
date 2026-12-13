@@ -75353,6 +75353,8 @@ if (typeof window.Chart === 'undefined') {
       const want = norm(target), got = new Set(norm(said));
       const ok = want.filter(w => got.has(w)).length;
       out.textContent = `आपने बोला: "${said}" — ${Math.round(100 * ok / want.length)}% मेल`;
+      const missed = want.filter(w => !got.has(w));
+      if (missed.length) out.textContent += ` • छूटे/गलत शब्द: ${missed.join(', ')}`;
     };
     rec.onerror = () => { out.textContent = 'माइक में समस्या हुई। अनुमति दें और दोबारा कोशिश करें।'; };
     rec.onend = () => { btn.textContent = '🎙 बोलकर जाँचें'; };
@@ -75660,6 +75662,223 @@ if (typeof window.Chart === 'undefined') {
     if (cnt) cnt.value = '20';
     document.getElementById('btn-start-mini').click();
   });
+})();
+</script>
+
+<script>
+// ===== English: more practice modes (quiz, grammar, phrasal verbs, speaking topics, interview, diary, badges) =====
+(function () {
+  const $ = id => document.getElementById(id);
+  const view = $('view-spoken'); const list = $('sp-list'); const tabRow = $('sp-tab-days') && $('sp-tab-days').parentElement;
+  if (!view || !list || !tabRow) return;
+  const K_DIARY = 'afmc_diary_v1', K_DAYS = 'afmc_eng_days_v1';
+  const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } };
+  const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+  const speak = t => { if (!('speechSynthesis' in window)) { alert('आवाज़ सपोर्ट नहीं है।'); return; } speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = 'en-IN'; u.rate = 0.85; speechSynthesis.speak(u); };
+
+  const WORD_QUIZ = [
+    ['Confident', ['डरा हुआ', 'आत्मविश्वासी', 'थका हुआ', 'गुस्से वाला'], 1],
+    ['Improve', ['बिगड़ना', 'सुधारना', 'भूलना', 'छोड़ना'], 1],
+    ['Available', ['उपलब्ध', 'महँगा', 'खाली', 'दूर'], 0],
+    ['Explain', ['छिपाना', 'समझाना', 'जीतना', 'भेजना'], 1],
+    ['Usually', ['कभी-कभी', 'आमतौर पर', 'कभी नहीं', 'हमेशा के लिए'], 1],
+    ['Important', ['मज़ेदार', 'ज़रूरी', 'छोटा', 'पुराना'], 1]
+  ];
+  const GRAMMAR = [
+    ['She ___ to school every day.', ['go', 'goes', 'going', 'gone'], 1],
+    ['I have been waiting ___ two hours.', ['since', 'for', 'from', 'during'], 1],
+    ['He is ___ engineer.', ['a', 'an', 'the', '—'], 1],
+    ['They ___ playing cricket when it started to rain.', ['was', 'were', 'are', 'is'], 1],
+    ['If I ___ time, I will help you.', ['have', 'had', 'will have', 'having'], 0],
+    ['The book is ___ the table.', ['in', 'on', 'at', 'to'], 1],
+    ['My brother is ___ than me.', ['tall', 'taller', 'tallest', 'more tall'], 1],
+    ['We ___ dinner at 8 yesterday.', ['have', 'had', 'has', 'having'], 1]
+  ];
+  const PHRASAL = [
+    ['Give up', 'हार मान लेना / छोड़ देना', 'Never give up on your dreams.'],
+    ['Look after', 'देखभाल करना', 'She looks after her younger brother.'],
+    ['Turn on', 'चालू करना', 'Please turn on the fan.'],
+    ['Find out', 'पता लगाना', 'I want to find out the result.'],
+    ['Get up', 'उठना', 'I get up early in the morning.'],
+    ['Put off', 'टालना', 'Do not put off your studies.'],
+    ['Run out of', 'खत्म हो जाना', 'We have run out of milk.'],
+    ['Come across', 'अचानक मिलना', 'I came across an old friend.']
+  ];
+  const FILL = [
+    ['I ___ my homework before dinner.', ['finish', 'finished', 'finishing'], 0],
+    ['Could you ___ me the way to the station?', ['show', 'shows', 'showing'], 0],
+    ['She is very ___ about her exam.', ['nervous', 'nervously', 'nervousness'], 0]
+  ];
+  const TOPICS = [
+    'Introduce yourself in 30 seconds.',
+    'Describe your daily routine.',
+    'Talk about your favourite teacher.',
+    'Describe a place you like to visit.',
+    'What is your goal for the next year?',
+    'Describe your best friend.',
+    'What do you do on a holiday?',
+    'Why do you want to become a doctor?'
+  ];
+  const INTERVIEW = [
+    ['Tell me about yourself.', 'My name is ___. I am from ___. I am a student and I want to become a doctor because I like helping people.'],
+    ['What are your strengths?', 'I am hardworking and I stay calm under pressure.'],
+    ['What are your weaknesses?', 'Sometimes I spend too much time on one topic, but now I manage my time with a timetable.'],
+    ['Why should we select you?', 'I am dedicated, I work hard, and I learn from my mistakes.'],
+    ['Where do you see yourself in five years?', 'I see myself as a qualified doctor, serving my country.']
+  ];
+
+  // container for new panels
+  const box = document.createElement('div'); box.id = 'sp-x'; box.className = 'hidden space-y-2';
+  list.insertAdjacentElement('afterend', box);
+
+  const tabs = [['quiz', 'शब्द क्विज़'], ['gram', 'Grammar'], ['phr', 'Phrasal'], ['fill', 'सुनकर भरें'], ['topic', 'बोलने के विषय'], ['iv', 'Interview'], ['diary', 'मेरी डायरी']];
+  tabs.forEach(([id, label]) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.id = 'sp-tab-' + id; b.textContent = label;
+    b.className = 'px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 font-semibold text-xs';
+    tabRow.appendChild(b);
+  });
+  const oldIds = ['sp-tab-sent', 'sp-tab-words', 'sp-tab-days'];
+
+  function setActive(id) {
+    tabRow.querySelectorAll('button').forEach(b => {
+      b.className = 'px-3 py-1.5 rounded-lg font-semibold text-xs ' + (b.id === id ? 'bg-amber-500 text-slate-950' : 'bg-slate-100 text-slate-700');
+    });
+  }
+  function showX(on) {
+    list.classList.toggle('hidden', on); box.classList.toggle('hidden', !on);
+    const search = $('sp-search'); if (search) search.classList.toggle('hidden', on);
+    const streak = $('sp-streak'); if (streak) streak.classList.toggle('hidden', on);
+  }
+
+  function quiz(items, title, kind) {
+    const wrap = document.createElement('div'); wrap.className = 'space-y-2';
+    const h = document.createElement('h3'); h.className = 'text-xs font-bold text-slate-600'; h.textContent = title; wrap.appendChild(h);
+    let score = 0; const total = items.length; let answered = 0;
+    const sc = document.createElement('div'); sc.className = 'text-xs font-bold text-emerald-700';
+    const upd = () => { sc.textContent = `स्कोर: ${score} / ${total} (जवाब ${answered})`; };
+    items.forEach(([qText, opts, ai]) => {
+      const card = document.createElement('div'); card.className = 'p-3 rounded-lg border border-slate-200 bg-white space-y-1.5';
+      const qd = document.createElement('div'); qd.className = 'text-sm font-semibold text-slate-900'; qd.textContent = qText;
+      card.appendChild(qd);
+      if (kind === 'fill') {
+        const pl = document.createElement('button'); pl.type = 'button'; pl.textContent = '▶ सुनें';
+        pl.className = 'px-2.5 py-1 rounded-md bg-slate-900 text-white text-xs font-semibold';
+        pl.addEventListener('click', () => speak(qText.replace('___', opts[ai])));
+        card.appendChild(pl);
+      }
+      const row = document.createElement('div'); row.className = 'flex flex-wrap gap-1.5';
+      opts.forEach((o, i) => {
+        const b = document.createElement('button'); b.type = 'button'; b.textContent = o;
+        b.className = 'px-2.5 py-1 rounded-md border border-slate-300 text-xs text-slate-800';
+        b.addEventListener('click', () => {
+          if (row.dataset.done) return; row.dataset.done = '1'; answered++;
+          if (i === ai) { score++; b.className = 'px-2.5 py-1 rounded-md bg-emerald-600 text-white text-xs'; }
+          else { b.className = 'px-2.5 py-1 rounded-md bg-rose-600 text-white text-xs'; row.children[ai].className = 'px-2.5 py-1 rounded-md bg-emerald-600 text-white text-xs'; }
+          upd();
+        });
+        row.appendChild(b);
+      });
+      card.appendChild(row); wrap.appendChild(card);
+    });
+    upd(); wrap.appendChild(sc);
+    return wrap;
+  }
+
+  function renderX(id) {
+    box.innerHTML = '';
+    if (id === 'sp-tab-quiz') box.appendChild(quiz(WORD_QUIZ.map(([w, o, a]) => [`"${w}" का मतलब क्या है?`, o, a]), 'शब्द क्विज़ — हिंदी मतलब चुनें', 'word'));
+    if (id === 'sp-tab-gram') box.appendChild(quiz(GRAMMAR, 'Grammar क्विज़ — सही शब्द चुनें', 'gram'));
+    if (id === 'sp-tab-fill') box.appendChild(quiz(FILL, '▶ सुनें, फिर सही शब्द चुनें', 'fill'));
+    if (id === 'sp-tab-phr') {
+      PHRASAL.forEach(([p, hi, ex]) => {
+        const d = document.createElement('div'); d.className = 'p-3 rounded-lg border border-slate-200 bg-white';
+        d.innerHTML = `<div class="text-sm font-semibold text-slate-900">${p} — <span class="text-xs text-slate-500">${hi}</span></div><div class="text-xs text-slate-700 mt-1">${ex}</div>`;
+        const b = document.createElement('button'); b.type = 'button'; b.textContent = '▶ सुनें';
+        b.className = 'mt-2 px-2.5 py-1 rounded-md bg-slate-900 text-white text-xs font-semibold';
+        b.addEventListener('click', () => speak(ex)); d.appendChild(b); box.appendChild(d);
+      });
+    }
+    if (id === 'sp-tab-topic') {
+      TOPICS.forEach(t => {
+        const d = document.createElement('div'); d.className = 'p-3 rounded-lg border border-slate-200 bg-white flex items-center justify-between gap-2';
+        const tx = document.createElement('div'); tx.className = 'text-sm text-slate-900'; tx.textContent = t;
+        const tm = document.createElement('button'); tm.type = 'button'; tm.textContent = '⏱ 30 सेकंड';
+        tm.className = 'shrink-0 px-2.5 py-1 rounded-md bg-emerald-600 text-white text-xs font-semibold';
+        tm.addEventListener('click', () => {
+          let left = 30; tm.textContent = `⏱ ${left}s`; tm.disabled = true; markToday();
+          const iv = setInterval(() => { left--; tm.textContent = left > 0 ? `⏱ ${left}s` : '✔ पूरा'; if (left <= 0) { clearInterval(iv); tm.disabled = false; } }, 1000);
+        });
+        d.appendChild(tx); d.appendChild(tm); box.appendChild(d);
+      });
+    }
+    if (id === 'sp-tab-iv') {
+      INTERVIEW.forEach(([q, a]) => {
+        const d = document.createElement('div'); d.className = 'p-3 rounded-lg border border-slate-200 bg-white space-y-1.5';
+        const qd = document.createElement('div'); qd.className = 'text-sm font-semibold text-slate-900'; qd.textContent = q;
+        const b = document.createElement('button'); b.type = 'button'; b.textContent = 'नमूना जवाब देखें';
+        b.className = 'px-2.5 py-1 rounded-md bg-slate-100 text-slate-700 text-xs font-semibold';
+        const ad = document.createElement('div'); ad.className = 'hidden text-xs text-slate-700';
+        ad.textContent = a;
+        b.addEventListener('click', () => { ad.classList.toggle('hidden'); speak(a); });
+        d.appendChild(qd); d.appendChild(b); d.appendChild(ad); box.appendChild(d);
+      });
+    }
+    if (id === 'sp-tab-diary') renderDiary();
+  }
+
+  function markToday() {
+    const days = load(K_DAYS, []); const t = new Date().toLocaleDateString('en-CA');
+    if (days.indexOf(t) < 0) { days.push(t); save(K_DAYS, days); }
+  }
+
+  function renderDiary() {
+    box.innerHTML = '';
+    const form = document.createElement('div'); form.className = 'flex gap-2';
+    form.innerHTML = '<input id="dy-w" type="text" placeholder="नया शब्द (English)" class="flex-1 px-2.5 py-2 rounded-lg border border-slate-300 text-xs" /><input id="dy-m" type="text" placeholder="हिंदी मतलब" class="flex-1 px-2.5 py-2 rounded-lg border border-slate-300 text-xs" /><button id="dy-add" type="button" class="px-3 py-2 rounded-lg bg-emerald-600 text-white text-xs font-semibold">जोड़ें</button>';
+    box.appendChild(form);
+    const items = load(K_DIARY, []);
+    if (!items.length) { const e = document.createElement('div'); e.className = 'text-xs text-slate-500'; e.textContent = 'अभी कोई शब्द नहीं। ऊपर से नया शब्द जोड़ें।'; box.appendChild(e); }
+    items.forEach((it, i) => {
+      const d = document.createElement('div'); d.className = 'p-2.5 rounded-lg border border-slate-200 bg-white flex items-center justify-between gap-2';
+      const t = document.createElement('div'); t.className = 'text-xs text-slate-800'; t.textContent = `${it.w} — ${it.m}`;
+      const bs = document.createElement('div'); bs.className = 'flex gap-1.5';
+      const pl = document.createElement('button'); pl.type = 'button'; pl.textContent = '▶'; pl.className = 'px-2 py-1 rounded-md bg-slate-900 text-white text-xs';
+      pl.addEventListener('click', () => speak(it.w));
+      const del = document.createElement('button'); del.type = 'button'; del.textContent = '✕'; del.className = 'px-2 py-1 rounded-md bg-rose-100 text-rose-700 text-xs';
+      del.addEventListener('click', () => { const all = load(K_DIARY, []); all.splice(i, 1); save(K_DIARY, all); renderDiary(); });
+      bs.appendChild(pl); bs.appendChild(del); d.appendChild(t); d.appendChild(bs); box.appendChild(d);
+    });
+    $('dy-add').addEventListener('click', () => {
+      const w = $('dy-w').value.trim(), m = $('dy-m').value.trim(); if (!w) return;
+      const all = load(K_DIARY, []); all.push({ w, m }); save(K_DIARY, all); renderDiary();
+    });
+  }
+
+  tabRow.addEventListener('click', e => {
+    const b = e.target.closest && e.target.closest('button'); if (!b) return;
+    if (oldIds.indexOf(b.id) >= 0) { showX(false); return; }
+    if (b.id.startsWith('sp-tab-') && !oldIds.includes(b.id)) {
+      setActive(b.id); showX(true); renderX(b.id);
+    }
+  });
+  // when an old tab is clicked, un-highlight the new ones (old render sets its own classes)
+  tabRow.addEventListener('click', e => {
+    const b = e.target.closest && e.target.closest('button');
+    if (b && oldIds.indexOf(b.id) >= 0) {
+      tabs.forEach(([id]) => { const x = $('sp-tab-' + id); if (x) x.className = 'px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 font-semibold text-xs'; });
+    }
+  });
+
+  // milestone badges on the streak line
+  const streakEl = $('sp-streak');
+  if (streakEl) {
+    const obs = new MutationObserver(() => {
+      const m = /(\d+) दिन/.exec(streakEl.textContent || '');
+      if (m) { const n = +m[1]; const badge = n >= 30 ? ' 🏆 30 दिन!' : n >= 7 ? ' 🏅 7 दिन!' : n >= 3 ? ' ⭐ 3 दिन!' : ''; if (!streakEl.textContent.includes('🏆') && badge && !streakEl.textContent.endsWith(badge)) streakEl.textContent += badge; }
+    });
+    obs.observe(streakEl, { childList: true });
+  }
 })();
 </script>
 </body>
