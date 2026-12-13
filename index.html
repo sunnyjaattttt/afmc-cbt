@@ -1117,9 +1117,9 @@
           <p class="text-xs text-slate-600">रोज़ 10 मिनट: पहले ▶ से सुनिए, फिर ज़ोर से दोहराइए। ऑफ़लाइन चलता है।</p>
         </div>
         <div class="flex gap-2">
-          <button id="sp-tab-sent" type="button" class="px-3 py-1.5 rounded-lg bg-amber-500 text-slate-950 font-semibold text-xs">वाक्य</button>
-          <button id="sp-tab-words" type="button" class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 font-semibold text-xs">शब्द</button>
-          <button id="sp-tab-days" type="button" class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 font-semibold text-xs">रोज़ का अभ्यास</button>
+          <button id="sp-tab-sent" type="button" class="px-3 py-1.5 rounded-lg bg-amber-500 text-slate-950 font-semibold text-xs">Sentences</button>
+          <button id="sp-tab-words" type="button" class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 font-semibold text-xs">Words</button>
+          <button id="sp-tab-days" type="button" class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 font-semibold text-xs">Daily Practice</button>
         </div>
         <p id="sp-mic-note" class="text-[11px] text-slate-500"></p>
         <div id="sp-list" class="space-y-2"></div>
@@ -75307,7 +75307,25 @@ if (typeof window.Chart === 'undefined') {
       ['Can I have the bill, please?', 'क्या मुझे बिल मिल सकता है, प्लीज़?'],
       ['This is too expensive.', 'यह बहुत महँगा है।'],
       ['Do you have a smaller size?', 'क्या आपके पास छोटा साइज़ है?'],
-      ['I will take this one.', 'मैं यह वाला लूँगा।'] ] }
+      ['I will take this one.', 'मैं यह वाला लूँगा।'] ] },
+    { cat: 'At school', items: [
+      ['Good morning, ma\'am. May I come in?', 'सुप्रभात मैडम। क्या मैं अंदर आ सकता हूँ?'],
+      ['I forgot my notebook at home.', 'मैं अपनी नोटबुक घर पर भूल गया।'],
+      ['Can you explain this question again?', 'क्या आप यह सवाल दोबारा समझा सकते हैं?'],
+      ['I have a question about the chapter.', 'मेरा इस चैप्टर के बारे में एक सवाल है।'],
+      ['The exam is next week.', 'परीक्षा अगले हफ़्ते है।'] ] },
+    { cat: 'Travel', items: [
+      ['Where is the railway station?', 'रेलवे स्टेशन कहाँ है?'],
+      ['How far is the airport from here?', 'यहाँ से एयरपोर्ट कितनी दूर है?'],
+      ['I would like a ticket to Pune.', 'मुझे पुणे का टिकट चाहिए।'],
+      ['Is this bus going to the city centre?', 'क्या यह बस शहर के सेंटर जाएगी?'],
+      ['Please call me a taxi.', 'कृपया मेरे लिए एक टैक्सी बुलाइए।'] ] },
+    { cat: 'Health', items: [
+      ['I have a headache.', 'मेरे सिर में दर्द है।'],
+      ['I feel tired today.', 'आज मुझे थकान महसूस हो रही है।'],
+      ['I need to see a doctor.', 'मुझे डॉक्टर को दिखाना है।'],
+      ['Drink plenty of water.', 'खूब पानी पीजिए।'],
+      ['I did not sleep well last night.', 'मैं कल रात ठीक से नहीं सो पाया।'] ] }
   ];
   const WORDS = [
     ['improve', 'सुधारना', 'I want to improve my English.'],
@@ -75319,7 +75337,14 @@ if (typeof window.Chart === 'undefined') {
     ['explain', 'समझाना', 'Can you explain this topic?'],
     ['between', 'के बीच', 'The school is between the bank and the park.'],
     ['usually', 'आमतौर पर', 'I usually go for a walk in the evening.'],
-    ['important', 'ज़रूरी', 'Sleep is important for health.']
+    ['important', 'ज़रूरी', 'Sleep is important for health.'],
+    ['include', 'शामिल करना', 'The price does not include tax.'],
+    ['struggle', 'संघर्ष करना', 'Many students struggle with maths at first.'],
+    ['decision', 'निर्णय', 'It was a difficult decision to make.'],
+    ['journey', 'यात्रा', 'The journey to the hill station took six hours.'],
+    ['goal', 'लक्ष्य', 'My goal is to score well in NEET.'],
+    ['attention', 'ध्यान', 'Please pay attention in class.'],
+    ['progress', 'प्रगति', 'I can see good progress in my English.']
   ];
   const DAY = [
     'Today I woke up at ___. (आज मैं ___ बजे उठा।)',
@@ -75336,7 +75361,7 @@ if (typeof window.Chart === 'undefined') {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 
   function speak(text) {
-    if (!hasTTS) { alert('इस ब्राउज़र में आवाज़ सपोर्ट नहीं है।'); return; }
+    if (!hasTTS) { alert('Voice is not supported in this browser.'); return; }
     speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(text);
     u.lang = 'en-IN'; u.rate = 0.85;
@@ -75345,19 +75370,19 @@ if (typeof window.Chart === 'undefined') {
 
   const norm = s => s.toLowerCase().replace(/[^a-z0-9' ]/g, ' ').split(/\s+/).filter(Boolean);
   function checkSpeech(target, btn, out) {
-    if (!SR) { out.textContent = 'माइक चेक इस ब्राउज़र में उपलब्ध नहीं है (Chrome में कोशिश करें)।'; return; }
+    if (!SR) { out.textContent = 'Mic check is not supported in this browser (try Chrome).'; return; }
     const rec = new SR(); rec.lang = 'en-IN'; rec.interimResults = false;
-    btn.textContent = '🎙 सुन रहा है…';
+    btn.textContent = '🎙 Listening…';
     rec.onresult = e => {
       const said = e.results[0][0].transcript;
       const want = norm(target), got = new Set(norm(said));
       const ok = want.filter(w => got.has(w)).length;
       out.textContent = `आपने बोला: "${said}" — ${Math.round(100 * ok / want.length)}% मेल`;
       const missed = want.filter(w => !got.has(w));
-      if (missed.length) out.textContent += ` • छूटे/गलत शब्द: ${missed.join(', ')}`;
+      if (missed.length) out.textContent += ` • Missed/wrong words: ${missed.join(', ')}`;
     };
-    rec.onerror = () => { out.textContent = 'माइक में समस्या हुई। अनुमति दें और दोबारा कोशिश करें।'; };
-    rec.onend = () => { btn.textContent = '🎙 बोलकर जाँचें'; };
+    rec.onerror = () => { out.textContent = 'Mic error. Allow microphone access and try again.'; };
+    rec.onend = () => { btn.textContent = '🎙 Check speaking'; };
     rec.start();
   }
 
@@ -75393,14 +75418,14 @@ if (typeof window.Chart === 'undefined') {
     const txt = document.createElement('div');
     txt.innerHTML = `<div class="text-sm font-semibold text-slate-900">${esc(en)}</div><div class="text-xs text-slate-500">${esc(hi)}</div>`;
     const play = document.createElement('button');
-    play.type = 'button'; play.textContent = '▶ सुनें';
+    play.type = 'button'; play.textContent = '▶ Listen';
     play.className = 'shrink-0 px-2.5 py-1 rounded-md bg-slate-900 text-white text-xs font-semibold';
     play.addEventListener('click', () => speak(speakText || en));
     top.appendChild(txt); top.appendChild(play); d.appendChild(top);
     if (withMic) {
       const row = document.createElement('div'); row.className = 'flex items-center gap-2';
       const mic = document.createElement('button');
-      mic.type = 'button'; mic.textContent = '🎙 बोलकर जाँचें';
+      mic.type = 'button'; mic.textContent = '🎙 Check speaking';
       mic.className = 'px-2.5 py-1 rounded-md bg-emerald-600 text-white text-xs font-semibold';
       const out = document.createElement('span'); out.className = 'text-[11px] text-slate-600';
       mic.addEventListener('click', () => checkSpeech(en, mic, out));
@@ -75410,8 +75435,8 @@ if (typeof window.Chart === 'undefined') {
   }
 
   window.initSpokenView = function () {
-    $('sp-mic-note').textContent = (hasTTS ? '' : 'सुनने वाली आवाज़ इस ब्राउज़र में नहीं है। ') +
-      (SR ? '' : 'बोलकर जाँचने का फ़ीचर इस ब्राउज़र में नहीं है, Chrome में खोलें।');
+    $('sp-mic-note').textContent = (hasTTS ? '' : 'Voice is not supported in this browser. ') +
+      (SR ? '' : 'Speech check is not supported in this browser; please open in Chrome.');
     render();
   };
   ['sent', 'words', 'days'].forEach(m => {
@@ -75547,7 +75572,7 @@ if (typeof window.Chart === 'undefined') {
     streak.id = 'sp-streak'; streak.className = 'text-xs font-semibold text-emerald-700';
     const search = document.createElement('input');
     search.id = 'sp-search'; search.type = 'text';
-    search.placeholder = 'English या हिंदी में खोजें…';
+    search.placeholder = 'Search in English or Hindi…';
     search.className = 'w-full px-2.5 py-2 rounded-lg border border-slate-300 text-xs bg-white';
     spList.parentElement.insertBefore(streak, spList);
     spList.parentElement.insertBefore(search, spList);
@@ -75563,7 +75588,7 @@ if (typeof window.Chart === 'undefined') {
       let d = new Date(); let c = 0;
       if (!days.has(today())) d.setDate(d.getDate() - 1);
       while (days.has(d.toLocaleDateString('en-CA'))) { c++; d.setDate(d.getDate() - 1); }
-      streak.textContent = c ? `🔥 ${c} दिन लगातार अभ्यास` : 'आज का अभ्यास शुरू करें: ▶ या 🎙 दबाएँ';
+      streak.textContent = c ? `🔥 ${c}-day streak` : 'Start today\'s practice: press ▶ or 🎙';
     }
     function applyFilter() {
       const q = search.value.trim().toLowerCase();
@@ -75649,10 +75674,10 @@ if (typeof window.Chart === 'undefined') {
   if (!setup) return;
   const bar = document.createElement('div');
   bar.className = 'flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl border border-amber-500/40 bg-[#4a0b15] text-amber-100';
-  bar.innerHTML = '<div><div class="text-sm font-extrabold text-amber-300">🎯 आज का मिनी-टेस्ट</div><div class="text-[11px] text-amber-100/80">सभी टेस्ट से 20 नए सवाल, एक टैप में</div></div>';
+  bar.innerHTML = '<div><div class="text-sm font-extrabold text-amber-300">🎯 Today’s Mini-Test</div><div class="text-[11px] text-amber-100/80">20 new questions from all tests, one tap</div></div>';
   const btn = document.createElement('button');
   btn.id = 'btn-daily-mini'; btn.type = 'button';
-  btn.textContent = 'शुरू करें (20 प्रश्न)';
+  btn.textContent = 'Start (20 questions)';
   btn.className = 'px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-extrabold';
   bar.appendChild(btn);
   setup.parentElement.insertBefore(bar, setup);
@@ -75674,7 +75699,7 @@ if (typeof window.Chart === 'undefined') {
   const K_DIARY = 'afmc_diary_v1', K_DAYS = 'afmc_eng_days_v1';
   const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } };
   const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
-  const speak = t => { if (!('speechSynthesis' in window)) { alert('आवाज़ सपोर्ट नहीं है।'); return; } speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = 'en-IN'; u.rate = 0.85; speechSynthesis.speak(u); };
+  const speak = t => { if (!('speechSynthesis' in window)) { alert('Voice is not supported in this browser.'); return; } speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = 'en-IN'; u.rate = 0.85; speechSynthesis.speak(u); };
 
   const WORD_QUIZ = [
     ['Confident', ['डरा हुआ', 'आत्मविश्वासी', 'थका हुआ', 'गुस्से वाला'], 1],
@@ -75692,7 +75717,10 @@ if (typeof window.Chart === 'undefined') {
     ['If I ___ time, I will help you.', ['have', 'had', 'will have', 'having'], 0],
     ['The book is ___ the table.', ['in', 'on', 'at', 'to'], 1],
     ['My brother is ___ than me.', ['tall', 'taller', 'tallest', 'more tall'], 1],
-    ['We ___ dinner at 8 yesterday.', ['have', 'had', 'has', 'having'], 1]
+    ['We ___ dinner at 8 yesterday.', ['have', 'had', 'has', 'having'], 1],
+    ['There are ___ apples in the basket.', ['much', 'many', 'a little', 'little'], 1],
+    ['I am looking forward ___ meeting you.', ['to', 'for', 'at', 'on'], 0],
+    ['Neither Ravi nor his friends ___ late.', ['was', 'were', 'is', 'be'], 1]
   ];
   const PHRASAL = [
     ['Give up', 'हार मान लेना / छोड़ देना', 'Never give up on your dreams.'],
@@ -75702,7 +75730,10 @@ if (typeof window.Chart === 'undefined') {
     ['Get up', 'उठना', 'I get up early in the morning.'],
     ['Put off', 'टालना', 'Do not put off your studies.'],
     ['Run out of', 'खत्म हो जाना', 'We have run out of milk.'],
-    ['Come across', 'अचानक मिलना', 'I came across an old friend.']
+    ['Come across', 'अचानक मिलना', 'I came across an old friend.'],
+    ['Take care of', 'ध्यान रखना', 'Please take care of yourself.'],
+    ['Set up', 'स्थापित करना / शुरू करना', 'They set up a new clinic in our town.'],
+    ['Carry on', 'जारी रखना', 'Carry on with your practice every day.']
   ];
   const FILL = [
     ['I ___ my homework before dinner.', ['finish', 'finished', 'finishing'], 0],
@@ -75724,14 +75755,17 @@ if (typeof window.Chart === 'undefined') {
     ['What are your strengths?', 'I am hardworking and I stay calm under pressure.'],
     ['What are your weaknesses?', 'Sometimes I spend too much time on one topic, but now I manage my time with a timetable.'],
     ['Why should we select you?', 'I am dedicated, I work hard, and I learn from my mistakes.'],
-    ['Where do you see yourself in five years?', 'I see myself as a qualified doctor, serving my country.']
+    ['Where do you see yourself in five years?', 'I see myself as a qualified doctor, serving my country.'],
+    ['Why do you want to join this field?', 'I want to help people, and this field gives me that chance.'],
+    ['How do you handle stress?', 'I take short breaks, go for a walk, and plan my work step by step.'],
+    ['Do you have any questions for us?', 'Yes, could you tell me more about the training schedule?']
   ];
 
   // container for new panels
   const box = document.createElement('div'); box.id = 'sp-x'; box.className = 'hidden space-y-2';
   list.insertAdjacentElement('afterend', box);
 
-  const tabs = [['quiz', 'शब्द क्विज़'], ['gram', 'Grammar'], ['phr', 'Phrasal'], ['fill', 'सुनकर भरें'], ['topic', 'बोलने के विषय'], ['iv', 'Interview'], ['diary', 'मेरी डायरी']];
+  const tabs = [['quiz', 'Word Quiz'], ['gram', 'Grammar Quiz'], ['phr', 'Phrasal Verbs'], ['fill', 'Listen & Fill'], ['topic', 'Speaking Topics'], ['iv', 'Interview'], ['diary', 'My Diary']];
   tabs.forEach(([id, label]) => {
     const b = document.createElement('button');
     b.type = 'button'; b.id = 'sp-tab-' + id; b.textContent = label;
@@ -75762,7 +75796,7 @@ if (typeof window.Chart === 'undefined') {
       const qd = document.createElement('div'); qd.className = 'text-sm font-semibold text-slate-900'; qd.textContent = qText;
       card.appendChild(qd);
       if (kind === 'fill') {
-        const pl = document.createElement('button'); pl.type = 'button'; pl.textContent = '▶ सुनें';
+        const pl = document.createElement('button'); pl.type = 'button'; pl.textContent = '▶ Listen';
         pl.className = 'px-2.5 py-1 rounded-md bg-slate-900 text-white text-xs font-semibold';
         pl.addEventListener('click', () => speak(qText.replace('___', opts[ai])));
         card.appendChild(pl);
@@ -75787,14 +75821,14 @@ if (typeof window.Chart === 'undefined') {
 
   function renderX(id) {
     box.innerHTML = '';
-    if (id === 'sp-tab-quiz') box.appendChild(quiz(WORD_QUIZ.map(([w, o, a]) => [`"${w}" का मतलब क्या है?`, o, a]), 'शब्द क्विज़ — हिंदी मतलब चुनें', 'word'));
-    if (id === 'sp-tab-gram') box.appendChild(quiz(GRAMMAR, 'Grammar क्विज़ — सही शब्द चुनें', 'gram'));
-    if (id === 'sp-tab-fill') box.appendChild(quiz(FILL, '▶ सुनें, फिर सही शब्द चुनें', 'fill'));
+    if (id === 'sp-tab-quiz') box.appendChild(quiz(WORD_QUIZ.map(([w, o, a]) => [`"${w}" का मतलब क्या है?`, o, a]), 'Word Quiz — choose the meaning', 'word'));
+    if (id === 'sp-tab-gram') box.appendChild(quiz(GRAMMAR, 'Grammar Quiz — choose the correct word', 'gram'));
+    if (id === 'sp-tab-fill') box.appendChild(quiz(FILL, 'Listen (▶), then choose the correct word', 'fill'));
     if (id === 'sp-tab-phr') {
       PHRASAL.forEach(([p, hi, ex]) => {
         const d = document.createElement('div'); d.className = 'p-3 rounded-lg border border-slate-200 bg-white';
         d.innerHTML = `<div class="text-sm font-semibold text-slate-900">${p} — <span class="text-xs text-slate-500">${hi}</span></div><div class="text-xs text-slate-700 mt-1">${ex}</div>`;
-        const b = document.createElement('button'); b.type = 'button'; b.textContent = '▶ सुनें';
+        const b = document.createElement('button'); b.type = 'button'; b.textContent = '▶ Listen';
         b.className = 'mt-2 px-2.5 py-1 rounded-md bg-slate-900 text-white text-xs font-semibold';
         b.addEventListener('click', () => speak(ex)); d.appendChild(b); box.appendChild(d);
       });
@@ -75803,11 +75837,11 @@ if (typeof window.Chart === 'undefined') {
       TOPICS.forEach(t => {
         const d = document.createElement('div'); d.className = 'p-3 rounded-lg border border-slate-200 bg-white flex items-center justify-between gap-2';
         const tx = document.createElement('div'); tx.className = 'text-sm text-slate-900'; tx.textContent = t;
-        const tm = document.createElement('button'); tm.type = 'button'; tm.textContent = '⏱ 30 सेकंड';
+        const tm = document.createElement('button'); tm.type = 'button'; tm.textContent = '⏱ 30 sec';
         tm.className = 'shrink-0 px-2.5 py-1 rounded-md bg-emerald-600 text-white text-xs font-semibold';
         tm.addEventListener('click', () => {
           let left = 30; tm.textContent = `⏱ ${left}s`; tm.disabled = true; markToday();
-          const iv = setInterval(() => { left--; tm.textContent = left > 0 ? `⏱ ${left}s` : '✔ पूरा'; if (left <= 0) { clearInterval(iv); tm.disabled = false; } }, 1000);
+          const iv = setInterval(() => { left--; tm.textContent = left > 0 ? `⏱ ${left}s` : '✔ Done'; if (left <= 0) { clearInterval(iv); tm.disabled = false; } }, 1000);
         });
         d.appendChild(tx); d.appendChild(tm); box.appendChild(d);
       });
@@ -75816,7 +75850,7 @@ if (typeof window.Chart === 'undefined') {
       INTERVIEW.forEach(([q, a]) => {
         const d = document.createElement('div'); d.className = 'p-3 rounded-lg border border-slate-200 bg-white space-y-1.5';
         const qd = document.createElement('div'); qd.className = 'text-sm font-semibold text-slate-900'; qd.textContent = q;
-        const b = document.createElement('button'); b.type = 'button'; b.textContent = 'नमूना जवाब देखें';
+        const b = document.createElement('button'); b.type = 'button'; b.textContent = 'Show sample answer';
         b.className = 'px-2.5 py-1 rounded-md bg-slate-100 text-slate-700 text-xs font-semibold';
         const ad = document.createElement('div'); ad.className = 'hidden text-xs text-slate-700';
         ad.textContent = a;
@@ -75835,10 +75869,10 @@ if (typeof window.Chart === 'undefined') {
   function renderDiary() {
     box.innerHTML = '';
     const form = document.createElement('div'); form.className = 'flex gap-2';
-    form.innerHTML = '<input id="dy-w" type="text" placeholder="नया शब्द (English)" class="flex-1 px-2.5 py-2 rounded-lg border border-slate-300 text-xs" /><input id="dy-m" type="text" placeholder="हिंदी मतलब" class="flex-1 px-2.5 py-2 rounded-lg border border-slate-300 text-xs" /><button id="dy-add" type="button" class="px-3 py-2 rounded-lg bg-emerald-600 text-white text-xs font-semibold">जोड़ें</button>';
+    form.innerHTML = '<input id="dy-w" type="text" placeholder="New word (English)" class="flex-1 px-2.5 py-2 rounded-lg border border-slate-300 text-xs" /><input id="dy-m" type="text" placeholder="Meaning (optional)" class="flex-1 px-2.5 py-2 rounded-lg border border-slate-300 text-xs" /><button id="dy-add" type="button" class="px-3 py-2 rounded-lg bg-emerald-600 text-white text-xs font-semibold">Add</button>';
     box.appendChild(form);
     const items = load(K_DIARY, []);
-    if (!items.length) { const e = document.createElement('div'); e.className = 'text-xs text-slate-500'; e.textContent = 'अभी कोई शब्द नहीं। ऊपर से नया शब्द जोड़ें।'; box.appendChild(e); }
+    if (!items.length) { const e = document.createElement('div'); e.className = 'text-xs text-slate-500'; e.textContent = 'No words yet. Add a new word above.'; box.appendChild(e); }
     items.forEach((it, i) => {
       const d = document.createElement('div'); d.className = 'p-2.5 rounded-lg border border-slate-200 bg-white flex items-center justify-between gap-2';
       const t = document.createElement('div'); t.className = 'text-xs text-slate-800'; t.textContent = `${it.w} — ${it.m}`;
