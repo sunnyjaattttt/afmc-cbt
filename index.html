@@ -1251,6 +1251,7 @@
   <!-- Toast -->
   <div id="toast" class="hidden fixed bottom-4 right-4 z-50 bg-slate-900 text-white text-xs font-medium px-4 py-2.5 rounded-lg shadow-lg"></div>
 
+<script src="english-data.js"></script>
 <script>
 // NEET 39 Years PCB Combined PYQs (1988-2026) — Pure Text Edition
 // Physics: 521 questions (13 chapters)
@@ -75327,6 +75328,7 @@ if (typeof window.Chart === 'undefined') {
       ['Drink plenty of water.', 'खूब पानी पीजिए।'],
       ['I did not sleep well last night.', 'मैं कल रात ठीक से नहीं सो पाया।'] ] }
   ];
+  SENT.push(...((window.ENG_DATA||{}).sent||[]));
   const WORDS = [
     ['improve', 'सुधारना', 'I want to improve my English.'],
     ['confident', 'आत्मविश्वासी', 'She feels confident when she speaks.'],
@@ -75346,6 +75348,7 @@ if (typeof window.Chart === 'undefined') {
     ['attention', 'ध्यान', 'Please pay attention in class.'],
     ['progress', 'प्रगति', 'I can see good progress in my English.']
   ];
+  WORDS.push(...((window.ENG_DATA||{}).words||[]));
   const DAY = [
     'Today I woke up at ___. (आज मैं ___ बजे उठा।)',
     'In the morning I ___. (सुबह मैं ___ करता हूँ।)',
@@ -75709,6 +75712,7 @@ if (typeof window.Chart === 'undefined') {
     ['Usually', ['कभी-कभी', 'आमतौर पर', 'कभी नहीं', 'हमेशा के लिए'], 1],
     ['Important', ['मज़ेदार', 'ज़रूरी', 'छोटा', 'पुराना'], 1]
   ];
+  WORD_QUIZ.push(...((window.ENG_DATA||{}).quiz||[]));
   const GRAMMAR = [
     ['She ___ to school every day.', ['go', 'goes', 'going', 'gone'], 1],
     ['I have been waiting ___ two hours.', ['since', 'for', 'from', 'during'], 1],
@@ -75722,6 +75726,7 @@ if (typeof window.Chart === 'undefined') {
     ['I am looking forward ___ meeting you.', ['to', 'for', 'at', 'on'], 0],
     ['Neither Ravi nor his friends ___ late.', ['was', 'were', 'is', 'be'], 1]
   ];
+  GRAMMAR.push(...((window.ENG_DATA||{}).gram||[]));
   const PHRASAL = [
     ['Give up', 'हार मान लेना / छोड़ देना', 'Never give up on your dreams.'],
     ['Look after', 'देखभाल करना', 'She looks after her younger brother.'],
@@ -75735,11 +75740,13 @@ if (typeof window.Chart === 'undefined') {
     ['Set up', 'स्थापित करना / शुरू करना', 'They set up a new clinic in our town.'],
     ['Carry on', 'जारी रखना', 'Carry on with your practice every day.']
   ];
+  PHRASAL.push(...((window.ENG_DATA||{}).phr||[]));
   const FILL = [
     ['I ___ my homework before dinner.', ['finish', 'finished', 'finishing'], 0],
     ['Could you ___ me the way to the station?', ['show', 'shows', 'showing'], 0],
     ['She is very ___ about her exam.', ['nervous', 'nervously', 'nervousness'], 0]
   ];
+  FILL.push(...((window.ENG_DATA||{}).fill||[]));
   const TOPICS = [
     'Introduce yourself in 30 seconds.',
     'Describe your daily routine.',
@@ -75750,6 +75757,7 @@ if (typeof window.Chart === 'undefined') {
     'What do you do on a holiday?',
     'Why do you want to become a doctor?'
   ];
+  TOPICS.push(...((window.ENG_DATA||{}).topics||[]));
   const INTERVIEW = [
     ['Tell me about yourself.', 'My name is ___. I am from ___. I am a student and I want to become a doctor because I like helping people.'],
     ['What are your strengths?', 'I am hardworking and I stay calm under pressure.'],
@@ -75760,6 +75768,7 @@ if (typeof window.Chart === 'undefined') {
     ['How do you handle stress?', 'I take short breaks, go for a walk, and plan my work step by step.'],
     ['Do you have any questions for us?', 'Yes, could you tell me more about the training schedule?']
   ];
+  INTERVIEW.push(...((window.ENG_DATA||{}).interview||[]));
 
   // container for new panels
   const box = document.createElement('div'); box.id = 'sp-x'; box.className = 'hidden space-y-2';
