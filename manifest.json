@@ -1,13 +1,12 @@
 {
   "id": "./",
-  "name": "AFMC NEET 2026 CBT Suite — 16 Full Tests",
-  "short_name": "AFMC NEET CBT",
+  "name": "Sunny Prep — AFMC & NEET CBT",
+  "short_name": "Sunny Prep",
   "description": "Offline-capable NTA NEET (UG) CBT Simulator with 16 full tests (2,880 questions), Mistake Notebook, Mini-Test Generator, Scratchpad, Revision Vault, Flashcards, and Analytics.",
-  "start_url": "./index.html",
+  "start_url": "./index.html?source=pwa",
   "scope": "./",
   "display": "standalone",
   "display_override": [
-    "window-controls-overlay",
     "standalone",
     "minimal-ui"
   ],
