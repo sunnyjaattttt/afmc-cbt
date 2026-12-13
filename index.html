@@ -75584,5 +75584,60 @@ if (typeof window.Chart === 'undefined') {
   refreshCbtExtras();
 })();
 </script>
+
+<style>
+#res-print { display:none; }
+@media print {
+  body * { visibility: hidden !important; }
+  #res-print, #res-print * { visibility: visible !important; }
+  #res-print { display:block !important; position:absolute; left:0; top:0; width:100%; color:#000; background:#fff; font-size:12px; }
+  #res-print .rq { page-break-inside: avoid; margin-bottom:8px; }
+}
+</style>
+<script>
+// ===== Print current test result (summary + wrong/skipped questions with solutions) =====
+(function () {
+  const view = document.getElementById('view-analysis');
+  if (!view) return;
+  const bar = document.createElement('div');
+  bar.className = 'flex justify-end';
+  const btn = document.createElement('button');
+  btn.id = 'btn-print-result'; btn.type = 'button';
+  btn.textContent = '🖨 इस टेस्ट का रिज़ल्ट प्रिंट करें';
+  btn.className = 'px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-semibold';
+  bar.appendChild(btn);
+  view.insertBefore(bar, view.firstChild);
+  const area = document.createElement('div');
+  area.id = 'res-print';
+  document.body.appendChild(area);
+
+  btn.addEventListener('click', () => {
+    const t = activeTest(); const qs = t.questions;
+    area.innerHTML = '';
+    const h = document.createElement('h2');
+    let score = 0, right = 0, wrong = 0, skipped = 0;
+    qs.forEach(q => {
+      const r = state.responses[q.n];
+      if (r === undefined) skipped++; else if (r === q.a) { right++; score += 4; } else { wrong++; score -= 1; }
+    });
+    h.textContent = `${t.title} — Score: ${score} (सही ${right}, गलत ${wrong}, छोड़े ${skipped})`;
+    area.appendChild(h);
+    qs.forEach(q => {
+      const r = state.responses[q.n];
+      if (r !== undefined && r === q.a) return; // print only wrong / skipped with solutions
+      const d = document.createElement('div'); d.className = 'rq';
+      const hd = document.createElement('div');
+      hd.textContent = `Q.${q.n} (${q.s}) — आपका उत्तर: ${r === undefined ? 'छोड़ा' : '(' + r + ')'} | सही: (${q.a})`;
+      hd.style.fontWeight = 'bold';
+      const body = document.createElement('div'); body.textContent = q.q || '';
+      d.appendChild(hd); d.appendChild(body);
+      (q.o || []).forEach((o, i) => { const op = document.createElement('div'); op.textContent = `(${i + 1}) ${o}`; d.appendChild(op); });
+      if (q.sol) { const sl = document.createElement('div'); sl.textContent = 'Solution: ' + q.sol; sl.style.marginTop = '4px'; d.appendChild(sl); }
+      area.appendChild(d);
+    });
+    window.print();
+  });
+})();
+</script>
 </body>
 </html>
