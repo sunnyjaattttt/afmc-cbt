@@ -435,6 +435,7 @@
           <button id="tab-mini" class="px-2 py-1.5 rounded-md text-amber-100 hover:text-white transition whitespace-nowrap">Mini-Test</button>
           <button id="tab-mistakes" class="px-2 py-1.5 rounded-md text-amber-100 hover:text-white transition whitespace-nowrap">Mistakes</button>
           <button id="tab-vault" class="px-2 py-1.5 rounded-md text-amber-100 hover:text-white transition whitespace-nowrap">Vault</button>
+          <button id="tab-spoken" class="px-2 py-1.5 rounded-md text-amber-100 hover:text-white transition whitespace-nowrap">English</button>
           <button id="tab-progress" class="px-2 py-1.5 rounded-md text-amber-100 hover:text-white transition whitespace-nowrap">Analytics</button>
         </div>
         <button id="btn-dark-mode" type="button" class="px-2.5 py-1.5 rounded-lg bg-[#66111f] hover:bg-[#7d1728] text-xs font-bold text-amber-100 transition border border-amber-500/30" title="Toggle Dark Mode">🌙</button>
@@ -1105,6 +1106,23 @@
             <tbody id="progress-table-body" class="divide-y divide-slate-100"></tbody>
           </table>
         </div>
+      </div>
+    </section>
+
+    <!-- ===================== ENGLISH SPOKEN PRACTICE (offline) ===================== -->
+    <section id="view-spoken" class="hidden space-y-4">
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 space-y-3">
+        <div>
+          <h2 class="text-lg font-extrabold text-slate-900">English Spoken Practice</h2>
+          <p class="text-xs text-slate-600">रोज़ 10 मिनट: पहले ▶ से सुनिए, फिर ज़ोर से दोहराइए। ऑफ़लाइन चलता है।</p>
+        </div>
+        <div class="flex gap-2">
+          <button id="sp-tab-sent" type="button" class="px-3 py-1.5 rounded-lg bg-amber-500 text-slate-950 font-semibold text-xs">वाक्य</button>
+          <button id="sp-tab-words" type="button" class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 font-semibold text-xs">शब्द</button>
+          <button id="sp-tab-days" type="button" class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 font-semibold text-xs">रोज़ का अभ्यास</button>
+        </div>
+        <p id="sp-mic-note" class="text-[11px] text-slate-500"></p>
+        <div id="sp-list" class="space-y-2"></div>
       </div>
     </section>
 
@@ -72275,7 +72293,7 @@ function updateAnalysisTabLabel() {
 function switchView(v) {
   suiteState.view = v;
   updateAnalysisTabLabel();
-  ['tests', 'cbt', 'omr', 'analysis', 'mini', 'mistakes', 'vault', 'progress'].forEach(id => {
+  ['tests', 'cbt', 'omr', 'analysis', 'mini', 'mistakes', 'vault', 'progress', 'spoken'].forEach(id => {
     const viewEl = document.getElementById(`view-${id}`);
     const btn = document.getElementById(`tab-${id}`);
     if (viewEl) viewEl.classList.toggle('hidden', id !== v);
@@ -72296,6 +72314,7 @@ function switchView(v) {
   if (v === 'vault' && typeof window.renderVaultView === 'function') window.renderVaultView();
   if (v === 'progress' && typeof window.renderProgressView === 'function') window.renderProgressView();
   if (v === 'mini' && typeof window.initMiniTestView === 'function') window.initMiniTestView();
+  if (v === 'spoken' && typeof window.initSpokenView === 'function') window.initSpokenView();
   const sfBtn = document.getElementById('btn-scratch-float');
   if (sfBtn) sfBtn.style.display = (v === 'cbt') ? 'inline-flex' : 'none';
   if (v !== 'cbt' && typeof window.closeScratchpad === 'function') window.closeScratchpad();
@@ -72400,6 +72419,8 @@ function renderCBT() {
   document.getElementById('cbt-q-text').textContent = isUnscanned
     ? `Question ${activeQ.n} (${activeQ.s}) — Page not present in uploaded FTS-01.pdf scan.\nRefer to your paper/PDF for the full question text and select your option (1–4) below.`
     : activeQ.q;
+  // When the question image is available it already shows the full question, so hide the duplicate text
+  document.getElementById('cbt-q-text').classList.toggle('hidden', !!activeQ.img && !isUnscanned);
 
   const imgWrap = document.getElementById('cbt-q-img-wrap');
   const imgEl = document.getElementById('cbt-q-img');
@@ -73841,6 +73862,7 @@ if (typeof window.Chart === 'undefined') {
     };
     bindTab('tab-mistakes', 'mistakes');
     bindTab('tab-vault', 'vault');
+    bindTab('tab-spoken', 'spoken');
     bindTab('tab-progress', 'progress');
 
     // Save & Mark for Review button (NTA authentic)
@@ -75252,5 +75274,150 @@ if (typeof window.Chart === 'undefined') {
     </div>
   </div>
 
+<script>
+// ===== English Spoken Practice (fully offline content; uses built-in browser speech if available) =====
+(function () {
+  const SENT = [
+    { cat: 'Greetings', items: [
+      ['Good morning. How are you?', 'सुप्रभात। आप कैसे हैं?'],
+      ['I am fine, thank you. And you?', 'मैं ठीक हूँ, धन्यवाद। आप?'],
+      ['What is your name?', 'आपका नाम क्या है?'],
+      ['My name is Rahul.', 'मेरा नाम राहुल है।'],
+      ['Nice to meet you.', 'आपसे मिलकर अच्छा लगा।'] ] },
+    { cat: 'About me', items: [
+      ['I am a student.', 'मैं एक छात्र हूँ।'],
+      ['I study at a coaching centre.', 'मैं एक कोचिंग सेंटर में पढ़ता हूँ।'],
+      ['I want to become a doctor.', 'मैं डॉक्टर बनना चाहता हूँ।'],
+      ['I live in a small town.', 'मैं एक छोटे शहर में रहता हूँ।'],
+      ['I like reading books.', 'मुझे किताबें पढ़ना पसंद है।'] ] },
+    { cat: 'Daily routine', items: [
+      ['I wake up at six o\'clock.', 'मैं छह बजे उठता हूँ।'],
+      ['I brush my teeth every morning.', 'मैं हर सुबह दाँत साफ़ करता हूँ।'],
+      ['I have breakfast at eight.', 'मैं आठ बजे नाश्ता करता हूँ।'],
+      ['I study for three hours every day.', 'मैं हर दिन तीन घंटे पढ़ता हूँ।'],
+      ['I go to bed at ten.', 'मैं दस बजे सोने जाता हूँ।'] ] },
+    { cat: 'Asking for help', items: [
+      ['Can you help me, please?', 'क्या आप मेरी मदद कर सकते हैं, प्लीज़?'],
+      ['Excuse me, where is the bathroom?', 'माफ़ कीजिए, बाथरूम कहाँ है?'],
+      ['I do not understand. Can you repeat?', 'मुझे समझ नहीं आया। क्या आप दोबारा बोल सकते हैं?'],
+      ['Please speak slowly.', 'कृपया धीरे बोलिए।'],
+      ['How much does this cost?', 'इसकी कीमत कितनी है?'] ] },
+    { cat: 'Shopping and food', items: [
+      ['I would like a cup of tea.', 'मुझे एक कप चाय चाहिए।'],
+      ['Can I have the bill, please?', 'क्या मुझे बिल मिल सकता है, प्लीज़?'],
+      ['This is too expensive.', 'यह बहुत महँगा है।'],
+      ['Do you have a smaller size?', 'क्या आपके पास छोटा साइज़ है?'],
+      ['I will take this one.', 'मैं यह वाला लूँगा।'] ] }
+  ];
+  const WORDS = [
+    ['improve', 'सुधारना', 'I want to improve my English.'],
+    ['confident', 'आत्मविश्वासी', 'She feels confident when she speaks.'],
+    ['practice', 'अभ्यास', 'Practice makes a person perfect.'],
+    ['mistake', 'गलती', 'Everyone makes mistakes.'],
+    ['schedule', 'समय-सारणी', 'My schedule is busy today.'],
+    ['available', 'उपलब्ध', 'Is the doctor available now?'],
+    ['explain', 'समझाना', 'Can you explain this topic?'],
+    ['between', 'के बीच', 'The school is between the bank and the park.'],
+    ['usually', 'आमतौर पर', 'I usually go for a walk in the evening.'],
+    ['important', 'ज़रूरी', 'Sleep is important for health.']
+  ];
+  const DAY = [
+    'Today I woke up at ___. (आज मैं ___ बजे उठा।)',
+    'In the morning I ___. (सुबह मैं ___ करता हूँ।)',
+    'My favourite subject is ___ because ___. (मेरा पसंदीदा विषय ___ है क्योंकि ___।)',
+    'Yesterday I ___. (कल मैंने ___ किया।)',
+    'Tomorrow I am going to ___. (कल मैं ___ करने वाला हूँ।)'
+  ];
+
+  let mode = 'sent';
+  const $ = id => document.getElementById(id);
+  const esc = t => t.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const hasTTS = 'speechSynthesis' in window;
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+  function speak(text) {
+    if (!hasTTS) { alert('इस ब्राउज़र में आवाज़ सपोर्ट नहीं है।'); return; }
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = 'en-IN'; u.rate = 0.85;
+    speechSynthesis.speak(u);
+  }
+
+  const norm = s => s.toLowerCase().replace(/[^a-z0-9' ]/g, ' ').split(/\s+/).filter(Boolean);
+  function checkSpeech(target, btn, out) {
+    if (!SR) { out.textContent = 'माइक चेक इस ब्राउज़र में उपलब्ध नहीं है (Chrome में कोशिश करें)।'; return; }
+    const rec = new SR(); rec.lang = 'en-IN'; rec.interimResults = false;
+    btn.textContent = '🎙 सुन रहा है…';
+    rec.onresult = e => {
+      const said = e.results[0][0].transcript;
+      const want = norm(target), got = new Set(norm(said));
+      const ok = want.filter(w => got.has(w)).length;
+      out.textContent = `आपने बोला: "${said}" — ${Math.round(100 * ok / want.length)}% मेल`;
+    };
+    rec.onerror = () => { out.textContent = 'माइक में समस्या हुई। अनुमति दें और दोबारा कोशिश करें।'; };
+    rec.onend = () => { btn.textContent = '🎙 बोलकर जाँचें'; };
+    rec.start();
+  }
+
+  function render() {
+    const list = $('sp-list');
+    ['sp-tab-sent', 'sp-tab-words', 'sp-tab-days'].forEach(id => {
+      const on = id === { sent: 'sp-tab-sent', words: 'sp-tab-words', days: 'sp-tab-days' }[mode];
+      $(id).className = `px-3 py-1.5 rounded-lg font-semibold text-xs ${on ? 'bg-amber-500 text-slate-950' : 'bg-slate-100 text-slate-700'}`;
+    });
+    list.innerHTML = '';
+    if (mode === 'sent') {
+      SENT.forEach(group => {
+        const h = document.createElement('h3');
+        h.className = 'text-xs font-bold text-slate-600 pt-2'; h.textContent = group.cat; list.appendChild(h);
+        group.items.forEach(([en, hi]) => list.appendChild(card(en, hi, true)));
+      });
+    } else if (mode === 'words') {
+      WORDS.forEach(([w, hi, ex]) => list.appendChild(card(`${w} — ${hi}`, `उदाहरण: ${ex}`, false, w + '. ' + ex)));
+    } else {
+      DAY.forEach(line => {
+        const d = document.createElement('div');
+        d.className = 'p-3 rounded-lg border border-slate-200 text-sm text-slate-800';
+        d.textContent = line; list.appendChild(d);
+      });
+    }
+  }
+
+  function card(en, hi, withMic, speakText) {
+    const d = document.createElement('div');
+    d.className = 'p-3 rounded-lg border border-slate-200 bg-white space-y-1.5';
+    const top = document.createElement('div');
+    top.className = 'flex items-start justify-between gap-2';
+    const txt = document.createElement('div');
+    txt.innerHTML = `<div class="text-sm font-semibold text-slate-900">${esc(en)}</div><div class="text-xs text-slate-500">${esc(hi)}</div>`;
+    const play = document.createElement('button');
+    play.type = 'button'; play.textContent = '▶ सुनें';
+    play.className = 'shrink-0 px-2.5 py-1 rounded-md bg-slate-900 text-white text-xs font-semibold';
+    play.addEventListener('click', () => speak(speakText || en));
+    top.appendChild(txt); top.appendChild(play); d.appendChild(top);
+    if (withMic) {
+      const row = document.createElement('div'); row.className = 'flex items-center gap-2';
+      const mic = document.createElement('button');
+      mic.type = 'button'; mic.textContent = '🎙 बोलकर जाँचें';
+      mic.className = 'px-2.5 py-1 rounded-md bg-emerald-600 text-white text-xs font-semibold';
+      const out = document.createElement('span'); out.className = 'text-[11px] text-slate-600';
+      mic.addEventListener('click', () => checkSpeech(en, mic, out));
+      row.appendChild(mic); row.appendChild(out); d.appendChild(row);
+    }
+    return d;
+  }
+
+  window.initSpokenView = function () {
+    $('sp-mic-note').textContent = (hasTTS ? '' : 'सुनने वाली आवाज़ इस ब्राउज़र में नहीं है। ') +
+      (SR ? '' : 'बोलकर जाँचने का फ़ीचर इस ब्राउज़र में नहीं है, Chrome में खोलें।');
+    render();
+  };
+  ['sent', 'words', 'days'].forEach(m => {
+    document.addEventListener('click', e => {
+      if (e.target && e.target.id === 'sp-tab-' + m) { mode = m; render(); }
+    });
+  });
+})();
+</script>
 </body>
 </html>
