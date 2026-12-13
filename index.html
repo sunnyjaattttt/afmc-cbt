@@ -75419,5 +75419,170 @@ if (typeof window.Chart === 'undefined') {
   });
 })();
 </script>
+
+<style>
+#bm-print { display:none; }
+@media print {
+  body * { visibility: hidden !important; }
+  #bm-print, #bm-print * { visibility: visible !important; }
+  #bm-print { display:block !important; position:absolute; left:0; top:0; width:100%; color:#000; background:#fff; font-size:12px; }
+  #bm-print .bm-q { page-break-inside: avoid; margin-bottom:10px; }
+}
+</style>
+<script>
+// ===== Quick features: CBT bookmarks + per-question notes + bookmark list (print) + English search & streak =====
+(function () {
+  const $ = id => document.getElementById(id);
+  const K_BM = 'afmc_bm_v1', K_NOTE = 'afmc_notes_v1', K_DAYS = 'afmc_eng_days_v1';
+  const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } };
+  const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+  const qKey = () => suiteState.activeTestId + '|' + state.currentQ;
+
+  // ---------- CBT: bookmark button, bookmark list, per-question note ----------
+  const badge = $('cbt-q-status-badge');
+  const bar = badge && badge.parentElement;
+  const bmBtn = document.createElement('button');
+  bmBtn.id = 'btn-bm-q'; bmBtn.type = 'button';
+  bmBtn.className = 'px-2.5 py-1 rounded-md border border-amber-400 text-amber-700 text-xs font-semibold';
+  const bmListBtn = document.createElement('button');
+  bmListBtn.id = 'btn-bm-list'; bmListBtn.type = 'button';
+  bmListBtn.className = 'px-2.5 py-1 rounded-md bg-slate-100 text-slate-700 text-xs font-semibold';
+  bmListBtn.textContent = '★ Bookmarks';
+  if (bar) { bar.appendChild(bmBtn); bar.appendChild(bmListBtn); }
+
+  const note = document.createElement('textarea');
+  note.id = 'cbt-note'; note.rows = 2; note.placeholder = 'इस सवाल पर अपना नोट लिखें…';
+  note.className = 'w-full mt-3 px-3 py-2 rounded-lg border border-slate-300 text-xs bg-white text-slate-800';
+  const optWrap = $('cbt-options');
+  if (optWrap) optWrap.insertAdjacentElement('afterend', note);
+  note.addEventListener('input', () => {
+    const all = load(K_NOTE, {}); all[qKey()] = note.value; save(K_NOTE, all);
+  });
+
+  function refreshCbtExtras() {
+    const bm = load(K_BM, []);
+    const on = bm.indexOf(qKey()) >= 0;
+    bmBtn.textContent = on ? '★ Bookmarked' : '☆ Bookmark';
+    bmBtn.className = 'px-2.5 py-1 rounded-md text-xs font-semibold ' + (on ? 'bg-amber-500 text-slate-950 border border-amber-500' : 'border border-amber-400 text-amber-700');
+    bmListBtn.textContent = `★ Bookmarks (${bm.length})`;
+    note.value = (load(K_NOTE, {})[qKey()]) || '';
+  }
+  bmBtn.addEventListener('click', () => {
+    const b = load(K_BM, []); const k = qKey(); const i = b.indexOf(k);
+    if (i >= 0) b.splice(i, 1); else b.push(k);
+    save(K_BM, b); refreshCbtExtras();
+  });
+
+  // Keep extras in sync every time the CBT question is rendered
+  const _renderCBT = renderCBT;
+  renderCBT = function () { _renderCBT(); refreshCbtExtras(); };
+
+  // Bookmark list panel (with print)
+  const panel = document.createElement('div');
+  panel.id = 'bm-panel';
+  panel.className = 'hidden fixed inset-0 z-50 bg-slate-950/60 flex items-center justify-center p-4';
+  panel.innerHTML = `<div class="bg-white rounded-xl shadow-xl w-full max-w-lg max-h-[85vh] flex flex-col">
+      <div class="flex items-center justify-between p-3 border-b border-slate-200">
+        <strong class="text-sm text-slate-900">★ मेरे Bookmarks</strong>
+        <div class="flex gap-2">
+          <button id="bm-print-btn" type="button" class="px-2.5 py-1 rounded-md bg-slate-900 text-white text-xs font-semibold">Print</button>
+          <button id="bm-close-btn" type="button" class="px-2.5 py-1 rounded-md bg-slate-100 text-slate-700 text-xs font-semibold">बंद करें</button>
+        </div>
+      </div>
+      <div id="bm-items" class="p-3 space-y-2 overflow-y-auto text-xs"></div>
+    </div>`;
+  document.body.appendChild(panel);
+  const printArea = document.createElement('div');
+  printArea.id = 'bm-print';
+  document.body.appendChild(printArea);
+
+  function findQ(tid, n) {
+    const t = TESTS[tid]; return t && t.questions ? t.questions.find(x => x.n == n) : null;
+  }
+  function openBm() {
+    const box = $('bm-items'); box.innerHTML = '';
+    const bm = load(K_BM, []);
+    if (!bm.length) { box.textContent = 'अभी कोई Bookmark नहीं है। CBT में ☆ Bookmark दबाएँ।'; }
+    bm.forEach(k => {
+      const [tid, n] = k.split('|'); const q = findQ(tid, n); if (!q) return;
+      const row = document.createElement('div');
+      row.className = 'p-2 rounded-lg border border-slate-200 flex items-start justify-between gap-2';
+      const t = document.createElement('div'); t.className = 'text-slate-800';
+      t.textContent = `${tid} · Q${n} — ${String(q.q || '').slice(0, 110)}`;
+      const go = document.createElement('button');
+      go.type = 'button'; go.textContent = 'खोलें';
+      go.className = 'shrink-0 px-2 py-1 rounded-md bg-amber-500 text-slate-950 font-semibold';
+      go.addEventListener('click', () => {
+        suiteState.activeTestId = tid; state = getTestState(tid); state.currentQ = q.n;
+        panel.classList.add('hidden'); switchView('cbt');
+      });
+      row.appendChild(t); row.appendChild(go); box.appendChild(row);
+    });
+    panel.classList.remove('hidden');
+  }
+  bmListBtn.addEventListener('click', openBm);
+  $('bm-close-btn').addEventListener('click', () => panel.classList.add('hidden'));
+  $('bm-print-btn').addEventListener('click', () => {
+    const pa = $('bm-print'); pa.innerHTML = '';
+    const h = document.createElement('h2'); h.textContent = 'Bookmarked Questions'; pa.appendChild(h);
+    load(K_BM, []).forEach(k => {
+      const [tid, n] = k.split('|'); const q = findQ(tid, n); if (!q) return;
+      const d = document.createElement('div'); d.className = 'bm-q';
+      const hd = document.createElement('div'); hd.textContent = `${tid} · Q${n} (${q.s || ''})`; hd.style.fontWeight = 'bold';
+      const body = document.createElement('div'); body.textContent = q.q || '';
+      d.appendChild(hd); d.appendChild(body);
+      (q.o || []).forEach((o, i) => { const op = document.createElement('div'); op.textContent = `(${i + 1}) ${o}`; d.appendChild(op); });
+      pa.appendChild(d);
+    });
+    window.print();
+  });
+
+  // ---------- English: search box + daily streak ----------
+  const spView = $('view-spoken');
+  const spList = $('sp-list');
+  if (spView && spList) {
+    const streak = document.createElement('div');
+    streak.id = 'sp-streak'; streak.className = 'text-xs font-semibold text-emerald-700';
+    const search = document.createElement('input');
+    search.id = 'sp-search'; search.type = 'text';
+    search.placeholder = 'English या हिंदी में खोजें…';
+    search.className = 'w-full px-2.5 py-2 rounded-lg border border-slate-300 text-xs bg-white';
+    spList.parentElement.insertBefore(streak, spList);
+    spList.parentElement.insertBefore(search, spList);
+
+    const today = () => new Date().toLocaleDateString('en-CA');
+    function markToday() {
+      const days = load(K_DAYS, []); const t = today();
+      if (days.indexOf(t) < 0) { days.push(t); save(K_DAYS, days); }
+      showStreak();
+    }
+    function showStreak() {
+      const days = new Set(load(K_DAYS, []));
+      let d = new Date(); let c = 0;
+      if (!days.has(today())) d.setDate(d.getDate() - 1);
+      while (days.has(d.toLocaleDateString('en-CA'))) { c++; d.setDate(d.getDate() - 1); }
+      streak.textContent = c ? `🔥 ${c} दिन लगातार अभ्यास` : 'आज का अभ्यास शुरू करें: ▶ या 🎙 दबाएँ';
+    }
+    function applyFilter() {
+      const q = search.value.trim().toLowerCase();
+      [...spList.children].forEach(el => {
+        if (el.tagName === 'H3') { el.style.display = q ? 'none' : ''; return; }
+        el.style.display = !q || el.textContent.toLowerCase().includes(q) ? '' : 'none';
+      });
+    }
+    search.addEventListener('input', applyFilter);
+    spView.addEventListener('click', e => {
+      const b = e.target.closest && e.target.closest('button');
+      if (b && (b.textContent.includes('▶') || b.textContent.includes('बोलकर'))) markToday();
+      if (b && b.id && b.id.startsWith('sp-tab-')) setTimeout(applyFilter, 0);
+    });
+    const _init = window.initSpokenView;
+    window.initSpokenView = function () { _init(); applyFilter(); showStreak(); };
+    showStreak();
+  }
+
+  refreshCbtExtras();
+})();
+</script>
 </body>
 </html>
