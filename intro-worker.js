@@ -77,7 +77,7 @@ function run(logo, W, H, dpr) {
   var stars = [];
   for (var k = 0; k < 60; k++) stars.push([Math.random() * W, Math.random() * H, 0.6 + Math.random() * 1.2, Math.random() * 6.28]);
 
-  var T0 = null, TRAVEL = 1400, HOLD = 2800, QY = TY + big * 1.35, sent = false;
+  var T0 = null, TRAVEL = 1400, HOLD = 3800, QY = TY + big * 1.35, sent = false;
   function frame(now) {
     if (T0 === null) T0 = now;
     var el = now - T0;
