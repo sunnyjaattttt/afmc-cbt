@@ -72,7 +72,7 @@
   }
 
   /* ---------- UI shell ---------- */
-  var SUBS = [['revise', 'Revise'], ['weak', 'Weak Topics'], ['rank', 'Rank'], ['plan', 'Planner'], ['stats', 'Stats'], ['formula', 'Formulas'], ['speak', 'Speaking'], ['backup', 'Backup']];
+  var SUBS = [['revise', 'Revise'], ['adapt', 'Adaptive'], ['report', 'Report'], ['weak', 'Weak Topics'], ['rank', 'Rank'], ['plan', 'Planner'], ['stats', 'Stats'], ['formula', 'Formulas'], ['speak', 'Speaking'], ['focus', 'Focus'], ['backup', 'Backup']];
   var cur = 'revise';
   var body, subRow;
 
@@ -114,7 +114,7 @@
     Array.prototype.forEach.call(subRow.children, function (b) {
       b.className = 'shrink-0 px-3 py-1.5 rounded-lg text-sm font-semibold border ' + (b.dataset.k === cur ? 'bg-amber-500 text-slate-950 border-amber-500' : 'bg-slate-50 text-slate-700 border-slate-200');
     });
-    var fn = { revise: rRevise, weak: rWeak, rank: rRank, plan: rPlan, stats: rStats, formula: rFormula, speak: rSpeak, backup: rBackup }[cur];
+    var fn = { revise: rRevise, adapt: rAdapt, report: rReport, focus: rFocus, weak: rWeak, rank: rRank, plan: rPlan, stats: rStats, formula: rFormula, speak: rSpeak, backup: rBackup }[cur];
     try { fn(); } catch (e) { body.innerHTML = '<p class="text-sm text-rose-700">Something went wrong: ' + esc(e.message) + '</p>'; }
   }
 
@@ -123,12 +123,14 @@
 
   /* ---------- practice runner ---------- */
   function optLabel(t, i) { return /^Option \(\d\)/.test(t) ? 'Option ' + (i + 1) + ' (see the question image)' : t; }
-  function runSession(items, title, srsMode) {
+  function runSession(items, title, srsMode, picker, total) {
     var idx = 0, right = 0, results = [];
+    var N = picker ? total : items.length;
     function show() {
+      if (picker && idx >= items.length && items.length < N) { var nx = picker(results[results.length - 1]); if (nx) items.push(nx); }
       if (idx >= items.length) return done();
       var it = items[idx], q = it.q;
-      var h = '<div class="space-y-3"><div class="flex items-center justify-between text-xs font-semibold text-slate-500"><span>' + esc(title) + '</span><span>' + (idx + 1) + ' / ' + items.length + '</span></div>';
+      var h = '<div class="space-y-3"><div class="flex items-center justify-between text-xs font-semibold text-slate-500"><span>' + esc(title) + '</span><span>' + (idx + 1) + ' / ' + N + '</span></div>';
       h += '<div class="text-[11px] text-slate-400">' + esc(it.tid) + ' · Q' + q.n + ' · ' + esc(q.s || '') + (q.c ? ' · ' + esc(q.c) : '') + '</div>';
       h += '<div class="text-sm text-slate-900 whitespace-pre-line">' + esc(q.q) + '</div>';
       if (q.img) h += '<img src="' + q.img + '" class="max-w-full rounded border border-slate-200" alt="">';
@@ -157,9 +159,10 @@
       var fb = '<div class="mt-2 p-3 rounded-lg ' + (ok ? 'bg-emerald-50 text-emerald-800' : 'bg-rose-50 text-rose-800') + ' text-sm font-semibold">' + (ok ? 'Correct!' : 'Wrong. Correct answer: option ' + q.a) + '</div>';
       if (sol.length > 3) fb += '<div class="mt-2 text-xs text-slate-700 whitespace-pre-line">' + esc(sol) + '</div>';
       if (simg) fb += '<img src="' + simg + '" class="mt-2 max-w-full rounded border border-slate-200" alt="">';
-      fb += '<div class="mt-3"><button id="pq-next" type="button" class="' + btnCls + '">' + (idx + 1 >= items.length ? 'Finish' : 'Next') + '</button></div>';
+      fb += '<div class="mt-3 flex gap-2"><button id="pq-exp" type="button" class="px-3 py-2 rounded-lg bg-amber-100 text-amber-900 font-bold text-sm">Explain</button><button id="pq-next" type="button" class="' + btnCls + '">' + (idx + 1 >= N ? 'Finish' : 'Next') + '</button></div>';
       $('pq-fb').innerHTML = fb;
       $('pq-next').addEventListener('click', function () { idx++; show(); });
+      $('pq-exp').addEventListener('click', function () { $('pq-exp').remove(); $('pq-fb').insertAdjacentHTML('beforeend', explainHtml(it)); var rb = $('pq-rel'); if (rb) rb.addEventListener('click', function () { runSession(relatedFor(it, 5), 'Related: ' + (it.q.t || it.q.c || ''), false); }); });
     }
     function done() {
       logActivity(items.length, right);
@@ -168,8 +171,154 @@
         '<div class="text-xs text-slate-500">Wrong answers will come back sooner in Revise.</div><button id="pq-back" type="button" class="' + btnCls + '">Back</button></div>';
       $('pq-back').addEventListener('click', render);
     }
+    if (!items.length && picker) { var f0 = picker(null); if (f0) items.push(f0); }
     if (!items.length) { body.innerHTML = '<p class="text-sm text-slate-600">No questions to practise yet.</p>'; return; }
     show();
+  }
+
+
+  /* ---------- Explain / related ---------- */
+  function relatedFor(it, n) {
+    var q = it.q, out = [];
+    TEST_IDS.forEach(function (tid) {
+      var t = TESTS[tid]; if (!t || !t.questions) return;
+      t.questions.forEach(function (x) {
+        if (!x.o || !x.q || (tid === it.tid && x.n === q.n)) return;
+        var sameT = q.t && x.t === q.t && x.c === q.c;
+        if (sameT) out.push({ uid: tid + '__Q' + x.n, tid: tid, q: x });
+      });
+    });
+    if (out.length < n) {
+      TEST_IDS.forEach(function (tid) {
+        var t = TESTS[tid]; if (!t || !t.questions) return;
+        t.questions.forEach(function (x) { if (x.o && x.q && x.c === q.c && x.s === q.s && !(tid === it.tid && x.n === q.n) && out.length < 60) out.push({ uid: tid + '__Q' + x.n, tid: tid, q: x }); });
+      });
+    }
+    for (var i = out.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var tmp = out[i]; out[i] = out[j]; out[j] = tmp; }
+    return out.slice(0, n);
+  }
+  function explainHtml(it) {
+    var q = it.q;
+    var raw = (q.sol || '').replace(/^\s*(Hint:|Solution:)\s*/gim, '').replace(/\n+/g, '\n').trim();
+    var parts = raw.replace(/([.;])\s+(?=[A-Z0-9])/g, '$1\n').split(/\n/).map(function (x) { return x.trim(); }).filter(function (x) { return x.length > 2; });
+    var h = '<div class="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm space-y-2">';
+    h += '<div class="font-bold text-amber-900">Step-by-step</div>';
+    h += '<div class="text-xs text-slate-600">Chapter: <b>' + esc(q.c || '-') + '</b> · Topic: <b>' + esc(q.t || '-') + '</b></div>';
+    if (parts.length) { h += '<ol class="list-decimal pl-5 space-y-1">'; parts.slice(0, 12).forEach(function (x) { h += '<li>' + esc(x) + '</li>'; }); h += '</ol>'; }
+    else h += '<div class="text-xs text-slate-600">This question has no written solution (check the solution image above if shown).</div>';
+    h += '<div class="text-xs text-slate-700">Answer: option <b>' + q.a + '</b>' + (q.o && q.o[q.a - 1] && !/^Option \(/.test(q.o[q.a - 1]) ? ' — ' + esc(q.o[q.a - 1]) : '') + '</div>';
+    h += '<button id="pq-rel" type="button" class="px-3 py-1.5 rounded-lg bg-[#4a0b15] text-amber-200 font-bold text-xs">Practise 5 similar questions</button></div>';
+    return h;
+  }
+
+  /* ---------- Adaptive practice ---------- */
+  function rAdapt() {
+    body.innerHTML = '<div class="space-y-3">' + card('<div class="text-sm text-slate-700">The test adjusts to you. A wrong answer keeps you on the same chapter with more questions until it improves. Two correct answers in a row move you to your next weakest chapter. Your past results decide the starting chapters.</div>') +
+      '<div class="flex flex-wrap items-center gap-2 text-sm"><label for="ad-sub">Subject</label><select id="ad-sub" class="px-2 py-1.5 border border-slate-300 rounded"><option value="">All</option><option>Physics</option><option>Chemistry</option><option value="Bio">Biology</option></select>' +
+      '<label for="ad-n">Questions</label><select id="ad-n" class="px-2 py-1.5 border border-slate-300 rounded"><option>20</option><option>30</option><option>45</option></select></div>' +
+      '<button id="ad-go" type="button" class="' + btnCls + '">Start adaptive test</button></div>';
+    $('ad-go').addEventListener('click', function () { startAdaptive($('ad-sub').value, +$('ad-n').value); });
+  }
+  function startAdaptive(sub, n) {
+    var acc = {}; chapterStats().forEach(function (x) { acc[x.s + '||' + x.c] = x.total >= 3 ? x.ok / x.total : 0.5; });
+    var bad = {}; mistakeUids().forEach(function (u) { bad[u] = 1; });
+    var pools = {};
+    TEST_IDS.forEach(function (tid) {
+      var t = TESTS[tid]; if (!t || !t.questions) return;
+      t.questions.forEach(function (q) {
+        if (!q.o || !q.q) return;
+        var okSub = !sub || (sub === 'Bio' ? (q.s === 'Botany' || q.s === 'Zoology' || q.s === 'Biology') : q.s === sub);
+        if (!okSub) return;
+        var key = (q.s || 'Other') + '||' + (q.c || 'General');
+        (pools[key] = pools[key] || []).push({ uid: tid + '__Q' + q.n, tid: tid, q: q, bad: !!bad[tid + '__Q' + q.n] });
+      });
+    });
+    var keys = Object.keys(pools).filter(function (k) { return pools[k].length >= 5; });
+    if (!keys.length) { body.innerHTML = '<p class="text-sm text-slate-600">Not enough questions for this subject.</p>'; return; }
+    keys.sort(function (a, b) { return (acc[a] == null ? 0.5 : acc[a]) - (acc[b] == null ? 0.5 : acc[b]); });
+    keys.forEach(function (k) { var a = pools[k]; for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } a.sort(function (x, y) { return (y.bad ? 1 : 0) - (x.bad ? 1 : 0); }); });
+    var ci = 0, streak = 0, used = {};
+    function picker(prev) {
+      if (prev) { if (prev.ok) { streak++; if (streak >= 2) { ci = (ci + 1) % keys.length; streak = 0; } } else streak = 0; }
+      for (var tries = 0; tries < keys.length; tries++) {
+        var pool = pools[keys[ci]];
+        for (var i = 0; i < pool.length; i++) { if (!used[pool[i].uid]) { used[pool[i].uid] = 1; return pool[i]; } }
+        ci = (ci + 1) % keys.length; streak = 0;
+      }
+      return null;
+    }
+    runSession([], 'Adaptive', false, picker, n);
+  }
+
+  /* ---------- Exam report (time analysis + simulator) ---------- */
+  function rReport() {
+    var subs = submittedTests();
+    var ready = (typeof TEST_IDS !== 'undefined' ? TEST_IDS : []).filter(function (tid) { var st = suiteState.tests[tid]; return TESTS[tid] && TESTS[tid].ready && TESTS[tid].questions && TESTS[tid].questions.length >= 150 && !(st && st.submitted); });
+    var h = '<div class="space-y-3">' + card('<div class="font-bold text-sm">Full exam simulation</div><div class="text-xs text-slate-500">180 questions, 3 hours, OMR and a final report — exactly like the real exam. Pick a paper you have not given yet.</div>' +
+      '<div class="flex gap-2 mt-2"><select id="sim-t" class="flex-1 px-2 py-1.5 border border-slate-300 rounded text-sm">' + ready.map(function (t) { return '<option value="' + esc(t) + '">' + esc((TESTS[t].title || t)) + '</option>'; }).join('') + '</select><button id="sim-go" type="button" class="' + btnCls + '">Start</button></div>');
+    if (!subs.length) { h += '<p class="text-sm text-slate-600">Submit a test to unlock the detailed report.</p></div>'; body.innerHTML = h; bindSim(); return; }
+    h += '<div class="flex gap-2 items-center text-sm"><label for="rp-t">Report for</label><select id="rp-t" class="flex-1 px-2 py-1.5 border border-slate-300 rounded">' + subs.map(function (x, i) { return '<option value="' + i + '"' + (i === subs.length - 1 ? ' selected' : '') + '>' + esc(x.t.title || x.tid) + '</option>'; }).join('') + '</select></div><div id="rp-body"></div></div>';
+    body.innerHTML = h; bindSim();
+    function draw(x) {
+      var qs = x.t.questions, st = x.st, sub = {}, ok = 0, wr = 0, sk = 0, tt = 0, tOk = 0, nOk = 0, tWr = 0, nWr = 0, fastWr = 0, rows = [];
+      qs.forEach(function (q) {
+        var r = st.responses ? st.responses[q.n] : undefined, tm = (st.timeSpent && st.timeSpent[q.n]) || 0;
+        var m = sub[q.s || 'Other'] = sub[q.s || 'Other'] || { ok: 0, wr: 0, sk: 0, t: 0 };
+        m.t += tm; tt += tm;
+        var res;
+        if (r === undefined || r === null) { sk++; m.sk++; res = 'skipped'; }
+        else if (Number(r) === Number(q.a)) { ok++; m.ok++; tOk += tm; nOk++; res = 'right'; }
+        else { wr++; m.wr++; tWr += tm; nWr++; res = 'wrong'; if (tm > 0 && tm <= 20) fastWr++; }
+        rows.push({ n: q.n, s: q.s, tm: tm, res: res });
+      });
+      var haveTime = tt > 0;
+      var o = '<div class="space-y-3 mt-2">' + card('<div class="text-xl font-extrabold">' + (4 * ok - wr) + ' / ' + (qs.length * 4) + '</div><div class="text-xs text-slate-500">' + ok + ' right · ' + wr + ' wrong (−' + wr + ' marks lost) · ' + sk + ' skipped</div>');
+      o += '<div class="space-y-1">';
+      Object.keys(sub).forEach(function (k) { var m = sub[k]; o += '<div class="flex justify-between text-sm border-b border-slate-100 py-1"><span><b>' + esc(k) + '</b></span><span>' + (4 * m.ok - m.wr) + ' marks · ' + m.ok + '✓ ' + m.wr + '✗ ' + m.sk + '–' + (haveTime ? ' · ' + Math.round(m.t / 60) + ' min' : '') + '</span></div>'; });
+      o += '</div>';
+      if (haveTime) {
+        o += '<div class="text-sm">Average time: right answers <b>' + (nOk ? Math.round(tOk / nOk) : 0) + 's</b>, wrong answers <b>' + (nWr ? Math.round(tWr / nWr) : 0) + 's</b>. Total timed: ' + Math.round(tt / 60) + ' min.</div>';
+        o += '<div class="text-sm">Likely guesses (wrong in 20 seconds or less): <b>' + fastWr + '</b>' + (fastWr > 5 ? ' — slow down on questions you are unsure of, or skip them to save marks.' : '.') + '</div>';
+        rows.sort(function (a, b) { return b.tm - a.tm; });
+        o += '<div class="text-xs text-slate-500">Slowest 8 questions</div><div class="space-y-1">';
+        rows.slice(0, 8).forEach(function (r) { o += '<div class="flex justify-between text-xs border-b border-slate-100 py-1"><span>Q' + r.n + ' · ' + esc(r.s || '') + '</span><span>' + Math.round(r.tm / 60 * 10) / 10 + ' min · <b class="' + (r.res === 'right' ? 'text-emerald-600' : r.res === 'wrong' ? 'text-rose-600' : 'text-slate-500') + '">' + r.res + '</b></span></div>'; });
+        o += '</div>';
+      } else o += '<p class="text-xs text-slate-500">No per-question time was recorded for this test.</p>';
+      o += '</div>';
+      $('rp-body').innerHTML = o;
+    }
+    var sel = $('rp-t'); sel.addEventListener('change', function () { draw(subs[+sel.value]); }); draw(subs[+sel.value]);
+  }
+  function bindSim() {
+    var g = $('sim-go'); if (!g) return;
+    g.addEventListener('click', function () { var t = $('sim-t').value; if (!t) return; selectTest(t, 'cbt'); });
+  }
+
+  /* ---------- Focus lock ---------- */
+  var focus = { on: !!load('afmc_focus_v1', false), left: 0, away: 0, since: 0 };
+  document.addEventListener('visibilitychange', function () {
+    if (!focus.on) return;
+    if (document.hidden) { focus.since = Date.now(); }
+    else if (focus.since) {
+      var sec = Math.round((Date.now() - focus.since) / 1000); focus.since = 0;
+      if (sec < 3) return;
+      focus.left++; focus.away += sec;
+      var f = load('afmc_focus_log_v1', {}); var d = ymd(); f[d] = f[d] || { n: 0, s: 0 }; f[d].n++; f[d].s += sec; save('afmc_focus_log_v1', f);
+      showFocusWarn(sec);
+    }
+  });
+  function showFocusWarn(sec) {
+    var el = document.createElement('div');
+    el.style.cssText = 'position:fixed;left:12px;right:12px;top:12px;z-index:99999;background:#7f1d1d;color:#fff;padding:12px;border-radius:10px;font-size:14px;box-shadow:0 4px 18px rgba(0,0,0,.4)';
+    el.textContent = 'Focus Lock: you were away for ' + sec + ' seconds (' + focus.left + ' time(s) this session). Stay on your study!';
+    document.body.appendChild(el); setTimeout(function () { el.remove(); }, 5000);
+  }
+  function rFocus() {
+    var f = load('afmc_focus_log_v1', {}); var d = ymd(); var td = f[d] || { n: 0, s: 0 };
+    body.innerHTML = '<div class="space-y-3">' + card('<div class="text-sm text-slate-700">When Focus Lock is on, the app warns you whenever you leave it (switch app or tab) for more than 3 seconds, and records how often. A web app cannot block other apps, so this works as a reminder, not a hard lock.</div>') +
+      '<label class="flex items-center gap-2 text-sm font-semibold"><input id="fl-on" type="checkbox"' + (focus.on ? ' checked' : '') + '> Focus Lock on</label>' +
+      card('<div class="text-sm">Today: <b>' + td.n + '</b> time(s) away, <b>' + Math.round(td.s / 60 * 10) / 10 + '</b> min total</div>') + '</div>';
+    $('fl-on').addEventListener('change', function () { focus.on = this.checked; save('afmc_focus_v1', focus.on); });
   }
 
   /* ---------- 1. Revise ---------- */
