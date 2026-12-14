@@ -88,13 +88,13 @@
     sec.id = 'view-prep'; sec.className = 'hidden space-y-4';
     sec.innerHTML = '<div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 space-y-3">' +
       '<div><h2 class="text-lg font-extrabold text-slate-900">Prep Tools</h2><p class="text-xs text-slate-500">Revision, weak topics, rank guide, planner, stats, formulas, backup — all offline.</p></div>' +
-      '<div id="prep-sub" class="flex gap-2 overflow-x-auto pb-1"></div>' +
+      '<div id="prep-sub" class="flex flex-wrap gap-2 pb-1"></div>' +
       '<div id="prep-body"></div></div>';
     $('view-spoken').insertAdjacentElement('afterend', sec);
     body = $('prep-body'); subRow = $('prep-sub');
     SUBS.forEach(function (s) {
       var b = document.createElement('button'); b.type = 'button'; b.dataset.k = s[0]; b.textContent = s[1];
-      b.className = 'shrink-0 px-3 py-1.5 rounded-lg text-sm font-semibold border';
+      b.className = 'px-3 py-1.5 rounded-lg text-sm font-semibold border';
       b.addEventListener('click', function () { cur = s[0]; render(); });
       subRow.appendChild(b);
     });

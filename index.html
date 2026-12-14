@@ -134,6 +134,8 @@
     }
     .vault-card.saved { border-left-color: #d97706; background: #fffbeb; }
     .nav-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; max-width: 100%; }
+    .nav-scroll { flex-wrap: wrap; width: auto; min-width: 0; }
+    header, header > *, header .flex-wrap { min-width: 0; max-width: 100%; }
     .option-card { transition: all 0.12s ease; }
     .option-card:hover { border-color: #2563eb; background: #eff6ff; }
     .option-selected { border-color: #2563eb !important; background: #dbeafe !important; box-shadow: 0 0 0 1px #2563eb; }
@@ -141,6 +143,22 @@
       .no-print { display: none !important; }
       body { background: #fff !important; }
       .print-break { break-inside: avoid; }
+    }
+
+
+    /* ====== Responsive: adapt to phone / tablet / laptop ====== */
+    .flex-wrap { flex-wrap: wrap; }
+    #view-spoken button, #view-prep button { max-width: 100%; }
+    #view-spoken, #view-prep, #view-mini, #view-mistakes, #view-vault, #view-analytics { min-width: 0; max-width: 100%; }
+    img, canvas, video, svg { max-width: 100%; height: auto; }
+    pre, code { white-space: pre-wrap; word-break: break-word; }
+    main .flex > *, main .grid > * { min-width: 0; }
+    #view-cbt, #view-cbt > * { max-width: 100%; }
+    #view-cbt .cbt-sub-tab, #cbt-subject-tabs { flex-wrap: wrap; }
+    table { max-width: 100%; }
+    @media (max-width: 640px) {
+      body { font-size: 15px; }
+      .max-w-7xl { padding-left: 8px; padding-right: 8px; }
     }
 
     /* ====== v3 GLITCH FIXES: Offline Safety, Touch & Dark Mode ====== */
@@ -1119,7 +1137,7 @@
           <h2 class="text-lg font-extrabold text-slate-900">English Spoken Practice</h2>
           <p class="text-xs text-slate-600">रोज़ 10 मिनट: पहले ▶ से सुनिए, फिर ज़ोर से दोहराइए। ऑफ़लाइन चलता है।</p>
         </div>
-        <div class="flex gap-2">
+        <div class="flex flex-wrap gap-2">
           <button id="sp-tab-sent" type="button" class="px-3 py-1.5 rounded-lg bg-amber-500 text-slate-950 font-semibold text-xs">Sentences</button>
           <button id="sp-tab-words" type="button" class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 font-semibold text-xs">Words</button>
           <button id="sp-tab-days" type="button" class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 font-semibold text-xs">Daily Practice</button>
@@ -75864,8 +75882,8 @@ if (typeof window.Chart === 'undefined') {
 
   function renderDiary() {
     box.innerHTML = '';
-    const form = document.createElement('div'); form.className = 'flex gap-2';
-    form.innerHTML = '<input id="dy-w" type="text" placeholder="New word (English)" class="flex-1 px-2.5 py-2 rounded-lg border border-slate-300 text-xs" /><input id="dy-m" type="text" placeholder="Meaning (optional)" class="flex-1 px-2.5 py-2 rounded-lg border border-slate-300 text-xs" /><button id="dy-add" type="button" class="px-3 py-2 rounded-lg bg-emerald-600 text-white text-xs font-semibold">Add</button>';
+    const form = document.createElement('div'); form.className = 'flex flex-wrap gap-2';
+    form.innerHTML = '<input id="dy-w" type="text" placeholder="New word (English)" class="flex-1 min-w-[120px] px-2.5 py-2 rounded-lg border border-slate-300 text-xs" style="min-width:120px" /><input id="dy-m" type="text" placeholder="Meaning (optional)" style="min-width:120px" class="flex-1 px-2.5 py-2 rounded-lg border border-slate-300 text-xs" /><button id="dy-add" type="button" class="px-3 py-2 rounded-lg bg-emerald-600 text-white text-xs font-semibold">Add</button>';
     box.appendChild(form);
     const items = load(K_DIARY, []);
     if (!items.length) { const e = document.createElement('div'); e.className = 'text-xs text-slate-500'; e.textContent = 'No words yet. Add a new word above.'; box.appendChild(e); }
