@@ -75362,6 +75362,7 @@ if (typeof window.Chart === 'undefined') {
       const want = norm(target), got = new Set(norm(said));
       const ok = want.filter(w => got.has(w)).length;
       out.textContent = `आपने बोला: "${said}" — ${Math.round(100 * ok / want.length)}% मेल`;
+      try { if (window.__spLog) window.__spLog(Math.round(100 * ok / want.length)); } catch (e) {}
       const missed = want.filter(w => !got.has(w));
       if (missed.length) out.textContent += ` • Missed/wrong words: ${missed.join(', ')}`;
     };
@@ -76051,5 +76052,6 @@ if (typeof window.Chart === 'undefined') {
   });
 })();
 </script>
+<script src="features.js"></script>
 </body>
 </html>

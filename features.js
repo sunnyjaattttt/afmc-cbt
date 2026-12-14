@@ -1,0 +1,477 @@
+/* Sunny Prep — extra study tools (offline): Revise, Weak topics, Rank, Plan, Stats, Formulas, Backup, Speaking history */
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var esc = function (t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); };
+  var load = function (k, d) { try { var v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };
+  var save = function (k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+  var K = { srs: 'afmc_srs_v1', plan: 'afmc_plan_v1', study: 'afmc_study_v1', speak: 'afmc_speak_hist_v1', bm: 'afmc_bm_v1', act: 'afmc_activity_v1' };
+
+  function ymd(d) { d = d || new Date(); var m = d.getMonth() + 1, day = d.getDate(); return d.getFullYear() + '-' + (m < 10 ? '0' : '') + m + '-' + (day < 10 ? '0' : '') + day; }
+  function addDays(s, n) { var p = s.split('-'); var d = new Date(+p[0], +p[1] - 1, +p[2]); d.setDate(d.getDate() + n); return ymd(d); }
+  function daysBetween(a, b) { var pa = a.split('-'), pb = b.split('-'); return Math.round((new Date(+pb[0], +pb[1] - 1, +pb[2]) - new Date(+pa[0], +pa[1] - 1, +pa[2])) / 86400000); }
+
+  /* ---------- data access ---------- */
+  function submittedTests() {
+    var out = [];
+    (typeof TEST_IDS !== 'undefined' ? TEST_IDS : []).forEach(function (tid) {
+      var st = suiteState.tests[tid], t = TESTS[tid];
+      if (st && st.submitted && t && t.questions && t.questions.length) out.push({ tid: tid, st: st, t: t });
+    });
+    return out;
+  }
+  function findQ(uid) {
+    var m = /^(.+)__Q(\d+)$/.exec(uid); if (!m) return null;
+    var t = TESTS[m[1]]; if (!t || !t.questions) return null;
+    for (var i = 0; i < t.questions.length; i++) if (t.questions[i].n === +m[2]) return { uid: uid, tid: m[1], q: t.questions[i] };
+    return null;
+  }
+  function mistakeUids() {
+    var out = [];
+    submittedTests().forEach(function (x) {
+      x.t.questions.forEach(function (q) {
+        var r = x.st.responses ? x.st.responses[q.n] : undefined;
+        var skipped = r === undefined || r === null;
+        if (skipped || Number(r) !== Number(q.a)) out.push(x.tid + '__Q' + q.n);
+      });
+    });
+    return out;
+  }
+  function bookmarkUids() {
+    var bm = load(K.bm, []); var arr = Array.isArray(bm) ? bm : Object.keys(bm || {});
+    return arr.map(function (k) { var p = String(k).split('|'); return p[0] + '__Q' + p[1]; });
+  }
+
+  /* ---------- activity log ---------- */
+  function logActivity(n, correct) {
+    var a = load(K.act, {}); var d = ymd();
+    a[d] = a[d] || { q: 0, c: 0 }; a[d].q += n; a[d].c += correct; save(K.act, a);
+  }
+
+  /* ---------- spaced repetition ---------- */
+  var INT = [1, 3, 7, 15, 30, 60];
+  function syncSrs() {
+    var s = load(K.srs, {}); var t = ymd(); var changed = false;
+    mistakeUids().concat(bookmarkUids()).forEach(function (u) {
+      if (!s[u] && findQ(u)) { s[u] = { box: 0, due: t }; changed = true; }
+    });
+    if (changed) save(K.srs, s);
+    return s;
+  }
+  function dueItems() {
+    var s = syncSrs(); var t = ymd(); var out = [];
+    Object.keys(s).forEach(function (u) { if (s[u].due <= t) { var q = findQ(u); if (q) out.push(q); } });
+    out.sort(function (a, b) { return s[a.uid].due < s[b.uid].due ? -1 : 1; });
+    return out;
+  }
+  function srsGrade(uid, ok) {
+    var s = load(K.srs, {}); var e = s[uid] || { box: 0, due: ymd() };
+    if (ok) { e.box = Math.min(e.box + 1, INT.length); e.due = addDays(ymd(), INT[e.box - 1]); }
+    else { e.box = 0; e.due = addDays(ymd(), 1); }
+    s[uid] = e; save(K.srs, s);
+  }
+
+  /* ---------- UI shell ---------- */
+  var SUBS = [['revise', 'Revise'], ['weak', 'Weak Topics'], ['rank', 'Rank'], ['plan', 'Planner'], ['stats', 'Stats'], ['formula', 'Formulas'], ['speak', 'Speaking'], ['backup', 'Backup']];
+  var cur = 'revise';
+  var body, subRow;
+
+  function build() {
+    if ($('view-prep')) return;
+    var nav = $('tab-spoken') && $('tab-spoken').parentElement; if (!nav) return;
+    var tb = document.createElement('button');
+    tb.id = 'tab-prep'; tb.className = 'px-2 py-1.5 rounded-md text-amber-100 hover:text-white transition whitespace-nowrap'; tb.textContent = 'Prep';
+    $('tab-spoken').insertAdjacentElement('afterend', tb);
+    tb.addEventListener('click', function () { window.switchView('prep'); });
+
+    var sec = document.createElement('section');
+    sec.id = 'view-prep'; sec.className = 'hidden space-y-4';
+    sec.innerHTML = '<div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 space-y-3">' +
+      '<div><h2 class="text-lg font-extrabold text-slate-900">Prep Tools</h2><p class="text-xs text-slate-500">Revision, weak topics, rank guide, planner, stats, formulas, backup — all offline.</p></div>' +
+      '<div id="prep-sub" class="flex gap-2 overflow-x-auto pb-1"></div>' +
+      '<div id="prep-body"></div></div>';
+    $('view-spoken').insertAdjacentElement('afterend', sec);
+    body = $('prep-body'); subRow = $('prep-sub');
+    SUBS.forEach(function (s) {
+      var b = document.createElement('button'); b.type = 'button'; b.dataset.k = s[0]; b.textContent = s[1];
+      b.className = 'shrink-0 px-3 py-1.5 rounded-lg text-sm font-semibold border';
+      b.addEventListener('click', function () { cur = s[0]; render(); });
+      subRow.appendChild(b);
+    });
+
+    var _sv = window.switchView;
+    window.switchView = function (v) {
+      _sv.apply(this, arguments);
+      var on = v === 'prep';
+      sec.classList.toggle('hidden', !on);
+      tb.className = on ? 'px-2 py-1.5 rounded-md bg-amber-500 text-slate-950 font-semibold transition whitespace-nowrap'
+        : 'px-2 py-1.5 rounded-md text-amber-100 hover:text-white transition whitespace-nowrap';
+      if (on) { suiteState.view = 'tests'; try { saveState(); } catch (e) {} render(); }
+    };
+  }
+
+  function render() {
+    Array.prototype.forEach.call(subRow.children, function (b) {
+      b.className = 'shrink-0 px-3 py-1.5 rounded-lg text-sm font-semibold border ' + (b.dataset.k === cur ? 'bg-amber-500 text-slate-950 border-amber-500' : 'bg-slate-50 text-slate-700 border-slate-200');
+    });
+    var fn = { revise: rRevise, weak: rWeak, rank: rRank, plan: rPlan, stats: rStats, formula: rFormula, speak: rSpeak, backup: rBackup }[cur];
+    try { fn(); } catch (e) { body.innerHTML = '<p class="text-sm text-rose-700">Something went wrong: ' + esc(e.message) + '</p>'; }
+  }
+
+  var card = function (inner) { return '<div class="rounded-lg border border-slate-200 bg-slate-50 p-3">' + inner + '</div>'; };
+  var btnCls = 'px-4 py-2 rounded-lg bg-[#4a0b15] hover:bg-[#66111f] text-amber-200 font-bold text-sm';
+
+  /* ---------- practice runner ---------- */
+  function optLabel(t, i) { return /^Option \(\d\)/.test(t) ? 'Option ' + (i + 1) + ' (see the question image)' : t; }
+  function runSession(items, title, srsMode) {
+    var idx = 0, right = 0, results = [];
+    function show() {
+      if (idx >= items.length) return done();
+      var it = items[idx], q = it.q;
+      var h = '<div class="space-y-3"><div class="flex items-center justify-between text-xs font-semibold text-slate-500"><span>' + esc(title) + '</span><span>' + (idx + 1) + ' / ' + items.length + '</span></div>';
+      h += '<div class="text-[11px] text-slate-400">' + esc(it.tid) + ' · Q' + q.n + ' · ' + esc(q.s || '') + (q.c ? ' · ' + esc(q.c) : '') + '</div>';
+      h += '<div class="text-sm text-slate-900 whitespace-pre-line">' + esc(q.q) + '</div>';
+      if (q.img) h += '<img src="' + q.img + '" class="max-w-full rounded border border-slate-200" alt="">';
+      h += '<div class="space-y-2" id="pq-opts">';
+      (q.o || []).forEach(function (o, i) {
+        h += '<button type="button" data-i="' + (i + 1) + '" class="pq-o w-full text-left px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm">' + (i + 1) + '. ' + esc(optLabel(o, i)) + '</button>';
+      });
+      h += '</div><div id="pq-fb"></div></div>';
+      body.innerHTML = h;
+      Array.prototype.forEach.call(body.querySelectorAll('.pq-o'), function (b) {
+        b.addEventListener('click', function () { answer(+b.dataset.i, it); });
+      });
+    }
+    function answer(i, it) {
+      var q = it.q, ok = i === Number(q.a);
+      if (ok) right++;
+      results.push({ uid: it.uid, ok: ok });
+      if (srsMode || load(K.srs, {})[it.uid]) srsGrade(it.uid, ok);
+      Array.prototype.forEach.call(body.querySelectorAll('.pq-o'), function (b) {
+        b.disabled = true; var n = +b.dataset.i;
+        if (n === Number(q.a)) b.className = 'pq-o w-full text-left px-3 py-2 rounded-lg border border-emerald-500 bg-emerald-50 text-sm font-semibold';
+        else if (n === i) b.className = 'pq-o w-full text-left px-3 py-2 rounded-lg border border-rose-500 bg-rose-50 text-sm';
+      });
+      var sol = (q.sol || '').replace(/^\s*(Hint:|Solution:)\s*/gi, '').trim();
+      var simg = q.simg || (window.SOL_IMAGES && window.SOL_IMAGES[it.tid] && window.SOL_IMAGES[it.tid][q.n]);
+      var fb = '<div class="mt-2 p-3 rounded-lg ' + (ok ? 'bg-emerald-50 text-emerald-800' : 'bg-rose-50 text-rose-800') + ' text-sm font-semibold">' + (ok ? 'Correct!' : 'Wrong. Correct answer: option ' + q.a) + '</div>';
+      if (sol.length > 3) fb += '<div class="mt-2 text-xs text-slate-700 whitespace-pre-line">' + esc(sol) + '</div>';
+      if (simg) fb += '<img src="' + simg + '" class="mt-2 max-w-full rounded border border-slate-200" alt="">';
+      fb += '<div class="mt-3"><button id="pq-next" type="button" class="' + btnCls + '">' + (idx + 1 >= items.length ? 'Finish' : 'Next') + '</button></div>';
+      $('pq-fb').innerHTML = fb;
+      $('pq-next').addEventListener('click', function () { idx++; show(); });
+    }
+    function done() {
+      logActivity(items.length, right);
+      var pct = items.length ? Math.round(100 * right / items.length) : 0;
+      body.innerHTML = '<div class="space-y-3 text-center"><div class="text-3xl font-extrabold text-slate-900">' + right + ' / ' + items.length + '</div><div class="text-sm text-slate-600">' + pct + '% correct</div>' +
+        '<div class="text-xs text-slate-500">Wrong answers will come back sooner in Revise.</div><button id="pq-back" type="button" class="' + btnCls + '">Back</button></div>';
+      $('pq-back').addEventListener('click', render);
+    }
+    if (!items.length) { body.innerHTML = '<p class="text-sm text-slate-600">No questions to practise yet.</p>'; return; }
+    show();
+  }
+
+  /* ---------- 1. Revise ---------- */
+  function rRevise() {
+    var due = dueItems(); var s = load(K.srs, {}); var total = Object.keys(s).length;
+    var boxes = [0, 0, 0, 0, 0, 0, 0]; Object.keys(s).forEach(function (u) { boxes[Math.min(s[u].box, 6)]++; });
+    var mastered = boxes[5] + boxes[6];
+    body.innerHTML = '<div class="space-y-3">' +
+      card('<div class="text-2xl font-extrabold text-slate-900">' + due.length + ' due today</div><div class="text-xs text-slate-500">Total in your revision deck: ' + total + ' · Strong (long gap): ' + mastered + '</div>' +
+        '<div class="text-xs text-slate-500 mt-1">Questions you got wrong, skipped or bookmarked are added automatically. Correct answers return after 1, 3, 7, 15, 30 and 60 days; wrong ones return tomorrow.</div>') +
+      '<button id="srs-go" type="button" class="' + btnCls + '"' + (due.length ? '' : ' disabled style="opacity:.5"') + '>Start revision (' + Math.min(due.length, 25) + ' questions)</button>' +
+      (total === 0 ? '<p class="text-xs text-slate-500">Submit a test first (or bookmark a question with the star in the CBT screen) to fill this deck.</p>' : '') + '</div>';
+    var go = $('srs-go'); if (go) go.addEventListener('click', function () { runSession(due.slice(0, 25), 'Revision', true); });
+  }
+
+  /* ---------- 2. Weak topics ---------- */
+  function chapterStats() {
+    var map = {};
+    submittedTests().forEach(function (x) {
+      x.t.questions.forEach(function (q) {
+        var key = (q.s || 'Other') + '||' + (q.c || 'General');
+        var m = map[key] = map[key] || { s: q.s || 'Other', c: q.c || 'General', total: 0, ok: 0, wrong: 0, skip: 0 };
+        var r = x.st.responses ? x.st.responses[q.n] : undefined;
+        m.total++;
+        if (r === undefined || r === null) m.skip++; else if (Number(r) === Number(q.a)) m.ok++; else m.wrong++;
+      });
+    });
+    return Object.keys(map).map(function (k) { return map[k]; });
+  }
+  function chapterPool(s, c, limit) {
+    var wrong = [], other = [];
+    var bad = {}; mistakeUids().forEach(function (u) { bad[u] = 1; });
+    TEST_IDS.forEach(function (tid) {
+      var t = TESTS[tid]; if (!t || !t.questions) return;
+      t.questions.forEach(function (q) {
+        if ((q.s || 'Other') !== s || (q.c || 'General') !== c || !q.o || !q.q) return;
+        var uid = tid + '__Q' + q.n; var item = { uid: uid, tid: tid, q: q };
+        (bad[uid] ? wrong : other).push(item);
+      });
+    });
+    function shuf(a) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+    return shuf(wrong).concat(shuf(other)).slice(0, limit);
+  }
+  function rWeak() {
+    var st = chapterStats().filter(function (x) { return x.total >= 3; });
+    if (!st.length) { body.innerHTML = '<p class="text-sm text-slate-600">Submit at least one test. Then your weakest chapters will show here.</p>'; return; }
+    st.forEach(function (x) { x.acc = x.ok / x.total; });
+    st.sort(function (a, b) { return a.acc - b.acc; });
+    var subj = {}; st.forEach(function (x) { var m = subj[x.s] = subj[x.s] || { t: 0, o: 0 }; m.t += x.total; m.o += x.ok; });
+    var h = '<div class="space-y-3"><div class="flex flex-wrap gap-2">';
+    Object.keys(subj).forEach(function (k) { h += '<span class="px-3 py-1 rounded-full bg-slate-100 text-xs font-semibold">' + esc(k) + ': ' + Math.round(100 * subj[k].o / subj[k].t) + '%</span>'; });
+    h += '</div><button id="weak-top" type="button" class="' + btnCls + '">Practise my 3 weakest chapters (20 Q)</button><div class="space-y-2">';
+    st.slice(0, 25).forEach(function (x, i) {
+      var pct = Math.round(100 * x.acc);
+      h += '<div class="rounded-lg border border-slate-200 p-2"><div class="flex justify-between gap-2 text-sm"><div><b>' + esc(x.c) + '</b> <span class="text-xs text-slate-500">' + esc(x.s) + '</span></div><div class="font-bold ' + (pct < 40 ? 'text-rose-600' : pct < 70 ? 'text-amber-600' : 'text-emerald-600') + '">' + pct + '%</div></div>' +
+        '<div class="h-2 rounded bg-slate-100 mt-1"><div class="h-2 rounded ' + (pct < 40 ? 'bg-rose-500' : pct < 70 ? 'bg-amber-500' : 'bg-emerald-500') + '" style="width:' + pct + '%"></div></div>' +
+        '<div class="flex justify-between items-center mt-1 text-xs text-slate-500"><span>' + x.ok + ' right · ' + x.wrong + ' wrong · ' + x.skip + ' skipped</span><button type="button" data-w="' + i + '" class="wk px-2 py-1 rounded bg-amber-100 text-amber-900 font-bold">Practise</button></div></div>';
+    });
+    h += '</div></div>';
+    body.innerHTML = h;
+    Array.prototype.forEach.call(body.querySelectorAll('.wk'), function (b) {
+      b.addEventListener('click', function () { var x = st[+b.dataset.w]; runSession(chapterPool(x.s, x.c, 15), x.c, false); });
+    });
+    $('weak-top').addEventListener('click', function () {
+      var items = []; st.slice(0, 3).forEach(function (x) { items = items.concat(chapterPool(x.s, x.c, 7)); });
+      runSession(items.slice(0, 20), 'Weak chapters', false);
+    });
+  }
+
+  /* ---------- 3. Rank guide ---------- */
+  var BANDS = [[680, 'Roughly top 1,000'], [650, 'Roughly 1,000 – 6,000'], [620, 'Roughly 6,000 – 15,000'], [600, 'Roughly 15,000 – 25,000'], [550, 'Roughly 25,000 – 55,000'], [500, 'Roughly 55,000 – 1,00,000'], [0, 'Above 1,00,000']];
+  function bandFor(m) { for (var i = 0; i < BANDS.length; i++) if (m >= BANDS[i][0]) return BANDS[i][1]; return ''; }
+  function rRank() {
+    var tests = submittedTests().map(function (x) {
+      var ok = 0, wr = 0, sk = 0;
+      x.t.questions.forEach(function (q) { var r = x.st.responses ? x.st.responses[q.n] : undefined; if (r === undefined || r === null) sk++; else if (Number(r) === Number(q.a)) ok++; else wr++; });
+      return { tid: x.tid, title: x.t.title || x.tid, ok: ok, wr: wr, sk: sk, marks: 4 * ok - wr };
+    });
+    var tgt = +load('afmc_target_v1', 600);
+    if (!tests.length) { body.innerHTML = '<p class="text-sm text-slate-600">Submit a full test to see your estimated marks and a rough rank band.</p>'; return; }
+    var last = tests.slice(-3); var avg = Math.round(last.reduce(function (a, b) { return a + b.marks; }, 0) / last.length);
+    var best = Math.max.apply(null, tests.map(function (t) { return t.marks; }));
+    var h = '<div class="space-y-3">' + card('<div class="text-2xl font-extrabold text-slate-900">' + avg + ' / 720</div><div class="text-xs text-slate-500">Average of your last ' + last.length + ' test(s) · best ' + best + '</div><div class="mt-1 text-sm font-semibold text-amber-800">' + esc(bandFor(avg)) + '</div>') +
+      '<div class="flex items-center gap-2 text-sm"><label for="tgt">My target marks</label><input id="tgt" type="number" min="0" max="720" value="' + tgt + '" class="w-24 px-2 py-1 border border-slate-300 rounded"></div>' +
+      '<div class="text-sm">' + (avg >= tgt ? 'You are above your target by ' + (avg - tgt) + ' marks. Keep it steady.' : 'You need ' + (tgt - avg) + ' more marks (roughly ' + Math.ceil((tgt - avg) / 5) + ' more correct answers) to reach your target.') + '</div>' +
+      '<div class="space-y-1">';
+    tests.slice(-10).reverse().forEach(function (t) { h += '<div class="flex justify-between text-xs border-b border-slate-100 py-1"><span>' + esc(t.title) + '</span><span><b>' + t.marks + '</b> (' + t.ok + '✓ ' + t.wr + '✗ ' + t.sk + '–)</span></div>'; });
+    h += '</div><p class="text-[11px] text-slate-400">This is only a rough guide based on past NEET trends. Real ranks change every year with paper difficulty and the number of students. Mock tests can be easier or tougher than the real exam. Marking: +4 right, −1 wrong.</p></div>';
+    body.innerHTML = h;
+    $('tgt').addEventListener('change', function () { save('afmc_target_v1', +this.value || 600); rRank(); });
+  }
+
+  /* ---------- 4. Planner ---------- */
+  var DEF_TASKS = ['Revise due questions (Prep → Revise)', 'Solve one 20-question daily mini-test', 'Read 10 pages of NCERT', '10 minutes of English practice'];
+  function getPlan() {
+    var p = load(K.plan, null);
+    if (!p) { p = { date: '', tasks: DEF_TASKS.map(function (t, i) { return { id: 't' + i, text: t }; }), done: {} }; save(K.plan, p); }
+    return p;
+  }
+  function rPlan() {
+    var p = getPlan(); var t = ymd(); var done = p.done[t] || {};
+    var left = p.date ? daysBetween(t, p.date) : null;
+    var finished = p.tasks.filter(function (x) { return done[x.id]; }).length;
+    var h = '<div class="space-y-3">' +
+      '<div class="flex flex-wrap items-center gap-2 text-sm"><label for="pl-date">Exam date</label><input id="pl-date" type="date" value="' + esc(p.date) + '" class="px-2 py-1 border border-slate-300 rounded">' +
+      (left !== null ? '<span class="font-bold ' + (left < 0 ? 'text-slate-500' : 'text-amber-800') + '">' + (left < 0 ? 'Exam date passed' : left + ' days left') + '</span>' : '<span class="text-xs text-slate-500">Set your exam date to see the countdown</span>') + '</div>' +
+      card('<div class="text-sm font-bold">Today: ' + finished + ' / ' + p.tasks.length + ' done</div>');
+    h += '<div class="space-y-1">';
+    p.tasks.forEach(function (x) {
+      h += '<label class="flex items-center gap-2 p-2 rounded border border-slate-200 text-sm"><input type="checkbox" data-t="' + x.id + '"' + (done[x.id] ? ' checked' : '') + '><span class="flex-1' + (done[x.id] ? ' line-through text-slate-400' : '') + '">' + esc(x.text) + '</span><button type="button" data-del="' + x.id + '" class="text-rose-600 text-xs font-bold">✕</button></label>';
+    });
+    h += '</div><div class="flex gap-2"><input id="pl-new" type="text" placeholder="Add a daily task" class="flex-1 px-2 py-1.5 border border-slate-300 rounded text-sm"><button id="pl-add" type="button" class="' + btnCls + '">Add</button></div>';
+    h += '<div class="text-xs text-slate-500">Last 7 days</div><div class="flex gap-1 items-end h-16">';
+    for (var i = 6; i >= 0; i--) {
+      var d = addDays(t, -i), dn = p.done[d] || {}; var c = p.tasks.filter(function (x) { return dn[x.id]; }).length; var pc = p.tasks.length ? Math.round(100 * c / p.tasks.length) : 0;
+      h += '<div class="flex-1 text-center text-[10px] text-slate-500"><div class="mx-auto w-full rounded bg-emerald-500" style="height:' + Math.max(pc * 0.5, 2) + 'px"></div>' + d.slice(8) + '</div>';
+    }
+    h += '</div></div>';
+    body.innerHTML = h;
+    $('pl-date').addEventListener('change', function () { p.date = this.value; save(K.plan, p); rPlan(); });
+    $('pl-add').addEventListener('click', function () { var v = $('pl-new').value.trim(); if (!v) return; p.tasks.push({ id: 't' + Date.now(), text: v }); save(K.plan, p); rPlan(); });
+    Array.prototype.forEach.call(body.querySelectorAll('input[data-t]'), function (c) {
+      c.addEventListener('change', function () { p.done[t] = p.done[t] || {}; p.done[t][c.dataset.t] = c.checked; save(K.plan, p); rPlan(); });
+    });
+    Array.prototype.forEach.call(body.querySelectorAll('button[data-del]'), function (b) {
+      b.addEventListener('click', function (e) { e.preventDefault(); p.tasks = p.tasks.filter(function (x) { return x.id !== b.dataset.del; }); save(K.plan, p); rPlan(); });
+    });
+  }
+
+  /* ---------- 5. Study stats ---------- */
+  function rStats() {
+    var S = load(K.study, { log: [], run: null }); var t = ymd();
+    var act = load(K.act, {});
+    function minsOn(d) { return S.log.filter(function (l) { return l.d === d; }).reduce(function (a, b) { return a + b.m; }, 0); }
+    var streak = 0; for (var i = 0; i < 365; i++) { var d = addDays(t, -i); if (minsOn(d) > 0 || (act[d] && act[d].q > 0)) streak++; else if (i > 0) break; else continue; }
+    var week = 0; for (var j = 0; j < 7; j++) week += minsOn(addDays(t, -j));
+    var h = '<div class="space-y-3"><div class="grid grid-cols-3 gap-2 text-center">' +
+      card('<div class="text-xl font-extrabold">' + Math.floor(minsOn(t) / 60) + 'h ' + (minsOn(t) % 60) + 'm</div><div class="text-[11px] text-slate-500">Today</div>') +
+      card('<div class="text-xl font-extrabold">' + Math.round(week / 6) / 10 + 'h</div><div class="text-[11px] text-slate-500">Last 7 days</div>') +
+      card('<div class="text-xl font-extrabold">' + streak + '</div><div class="text-[11px] text-slate-500">Day streak</div>') + '</div>';
+    h += '<div class="flex flex-wrap items-center gap-2"><select id="st-sub" class="px-2 py-1.5 border border-slate-300 rounded text-sm"><option>Physics</option><option>Chemistry</option><option>Biology</option><option>English</option><option>Other</option></select>';
+    if (S.run) {
+      var mins = Math.max(1, Math.round((Date.now() - S.run.t) / 60000));
+      h += '<span class="text-sm">Running: <b>' + esc(S.run.sub) + '</b> · ' + mins + ' min</span><button id="st-stop" type="button" class="' + btnCls + '">Stop &amp; save</button>';
+    } else h += '<button id="st-start" type="button" class="' + btnCls + '">Start study timer</button>';
+    h += '</div><div class="flex items-center gap-2 text-sm"><input id="st-man" type="number" min="1" max="600" placeholder="minutes" class="w-24 px-2 py-1 border border-slate-300 rounded"><button id="st-add" type="button" class="px-3 py-1.5 rounded bg-slate-200 font-bold">Add manually</button></div>';
+    h += '<div class="text-xs text-slate-500">Last 7 days (hours)</div><div class="flex gap-1 items-end h-24">';
+    var mx = 1, arr = []; for (var k = 6; k >= 0; k--) { var dd = addDays(t, -k), m = minsOn(dd); arr.push([dd, m]); if (m > mx) mx = m; }
+    arr.forEach(function (a) { h += '<div class="flex-1 text-center text-[10px] text-slate-500"><div class="text-[10px]">' + (a[1] ? (a[1] / 60).toFixed(1) : '') + '</div><div class="mx-auto w-full rounded bg-amber-500" style="height:' + Math.max(a[1] / mx * 64, 2) + 'px"></div>' + a[0].slice(8) + '</div>'; });
+    h += '</div>';
+    var sub = {}; S.log.forEach(function (l) { sub[l.s] = (sub[l.s] || 0) + l.m; });
+    var keys = Object.keys(sub);
+    if (keys.length) { h += '<div class="text-xs text-slate-500">All-time by subject</div><div class="flex flex-wrap gap-2">'; keys.forEach(function (k) { h += '<span class="px-3 py-1 rounded-full bg-slate-100 text-xs font-semibold">' + esc(k) + ': ' + (sub[k] / 60).toFixed(1) + 'h</span>'; }); h += '</div>'; }
+    var aq = 0, ac = 0; Object.keys(act).forEach(function (d) { aq += act[d].q; ac += act[d].c; });
+    h += '<div class="text-xs text-slate-500">Practice in Prep: ' + aq + ' questions, ' + (aq ? Math.round(100 * ac / aq) : 0) + '% correct. Today: ' + ((act[t] && act[t].q) || 0) + ' questions.</div></div>';
+    body.innerHTML = h;
+    var st = $('st-start'); if (st) st.addEventListener('click', function () { S.run = { t: Date.now(), sub: $('st-sub').value }; save(K.study, S); rStats(); });
+    var sp = $('st-stop'); if (sp) sp.addEventListener('click', function () { var m = Math.max(1, Math.round((Date.now() - S.run.t) / 60000)); S.log.push({ d: ymd(), s: S.run.sub, m: m }); S.run = null; save(K.study, S); rStats(); });
+    $('st-add').addEventListener('click', function () { var m = +$('st-man').value; if (!m) return; S.log.push({ d: ymd(), s: $('st-sub').value, m: m }); save(K.study, S); rStats(); });
+  }
+
+  /* ---------- 6. Formulas ---------- */
+  var F = [
+    ['Physics', 'Kinematics', 'v = u + at; s = ut + ½at²; v² = u² + 2as'],
+    ['Physics', 'Projectile', 'Range R = u² sin2θ / g; max height H = u² sin²θ / 2g; time T = 2u sinθ / g'],
+    ['Physics', 'Newton', 'F = ma; impulse J = FΔt = Δp; p = mv'],
+    ['Physics', 'Friction', 'f(max) = μN; on incline, μ = tanθ at the point of sliding'],
+    ['Physics', 'Circular motion', 'a = v²/r = ω²r; F = mv²/r; banking angle tanθ = v²/(rg)'],
+    ['Physics', 'Work-energy', 'W = F·d cosθ; KE = ½mv²; PE = mgh; P = W/t = F·v'],
+    ['Physics', 'Collisions', 'Elastic: KE and momentum conserved. e = (v₂ − v₁)/(u₁ − u₂)'],
+    ['Physics', 'Rotation', 'τ = Iα; L = Iω; KE = ½Iω²; I(ring) = MR²; I(disc) = ½MR²; I(solid sphere) = (2/5)MR²'],
+    ['Physics', 'Gravitation', 'F = Gm₁m₂/r²; g = GM/R²; v(escape) = √(2gR); v(orbital) = √(gR)'],
+    ['Physics', 'Kepler', 'T² ∝ r³ for planets around the same star'],
+    ['Physics', 'Elasticity', 'Y = (F/A)/(ΔL/L); energy stored per volume = ½ × stress × strain'],
+    ['Physics', 'Fluids', 'P = P₀ + ρgh; continuity: A₁v₁ = A₂v₂; Bernoulli: P + ½ρv² + ρgh = constant'],
+    ['Physics', 'Viscosity', 'Stokes force F = 6πηrv; terminal velocity v = 2r²(ρ − σ)g / 9η'],
+    ['Physics', 'Surface tension', 'Excess pressure in drop = 2T/R; in bubble = 4T/R; capillary rise h = 2T cosθ / (rρg)'],
+    ['Physics', 'Heat', 'Q = mcΔT; Q = mL; thermal expansion ΔL = LαΔT'],
+    ['Physics', 'Thermodynamics', 'ΔU = Q − W; W = PΔV; efficiency η = 1 − T₂/T₁ (Carnot)'],
+    ['Physics', 'Gas laws', 'PV = nRT; P V^γ = constant (adiabatic); γ = Cp/Cv; Cp − Cv = R'],
+    ['Physics', 'KTG', 'v(rms) = √(3RT/M); KE per molecule = (3/2)kT; U = (f/2)nRT'],
+    ['Physics', 'SHM', 'ω = √(k/m); T = 2π√(m/k); pendulum T = 2π√(l/g); v = ω√(A² − x²)'],
+    ['Physics', 'Waves', 'v = fλ; v(string) = √(T/μ); beat frequency = |f₁ − f₂|'],
+    ['Physics', 'Sound', 'Closed pipe: f = (2n−1)v/4L; open pipe: f = nv/2L; Doppler f′ = f(v ± vo)/(v ∓ vs)'],
+    ['Physics', 'Electrostatics', 'F = kq₁q₂/r²; E = kq/r²; V = kq/r; U = kq₁q₂/r'],
+    ['Physics', 'Gauss', 'Φ = q(enclosed)/ε₀; field of infinite sheet = σ/2ε₀'],
+    ['Physics', 'Capacitor', 'C = Q/V; C = ε₀A/d; U = ½CV²; series 1/C = Σ1/Cᵢ; parallel C = ΣCᵢ'],
+    ['Physics', 'Current electricity', 'V = IR; R = ρL/A; P = VI = I²R; series R = ΣR; parallel 1/R = Σ1/R'],
+    ['Physics', 'Kirchhoff', 'Sum of currents at a junction = 0; sum of voltage in a loop = 0'],
+    ['Physics', 'Magnetism', 'F = qvB sinθ; r = mv/qB; force on wire F = BIL sinθ; B(long wire) = μ₀I/2πr'],
+    ['Physics', 'Solenoid', 'B = μ₀nI; loop centre B = μ₀I/2R'],
+    ['Physics', 'EMI', 'emf = −dΦ/dt; motional emf = Blv; self inductance emf = −L dI/dt'],
+    ['Physics', 'AC', 'X(L) = ωL; X(C) = 1/ωC; Z = √(R² + (XL − XC)²); resonance f = 1/(2π√LC)'],
+    ['Physics', 'Ray optics', 'Mirror: 1/v + 1/u = 1/f; lens: 1/v − 1/u = 1/f; lens maker 1/f = (n−1)(1/R₁ − 1/R₂)'],
+    ['Physics', 'Refraction', 'n = c/v; Snell: n₁sinθ₁ = n₂sinθ₂; critical angle sinC = 1/n'],
+    ['Physics', 'Prism', 'n = sin((A + δm)/2) / sin(A/2)'],
+    ['Physics', 'Wave optics', 'Fringe width β = λD/d; single slit minima a sinθ = nλ'],
+    ['Physics', 'Photoelectric', 'E = hν; KEmax = hν − φ; λ = h/p (de Broglie); stopping potential eV₀ = KEmax'],
+    ['Physics', 'Atom', 'Bohr radius rₙ = 0.529n²/Z Å; Eₙ = −13.6Z²/n² eV; 1/λ = R(1/n₁² − 1/n₂²)'],
+    ['Physics', 'Nucleus', 'N = N₀e^(−λt); T½ = 0.693/λ; E = Δm c²'],
+    ['Physics', 'Semiconductor', 'Full-wave rectifier frequency = 2 × input; gain β = Ic/Ib'],
+    ['Physics', 'Units', 'Dimension of force = MLT⁻²; energy = ML²T⁻²; pressure = ML⁻¹T⁻²'],
+    ['Chemistry', 'Mole concept', 'n = m/M; n = V/22.4 L at STP; N = n × 6.022×10²³'],
+    ['Chemistry', 'Concentration', 'Molarity = n/V(L); molality = n/kg solvent; mole fraction x = nᵢ/Σn'],
+    ['Chemistry', 'Gas laws', 'PV = nRT; Graham: r₁/r₂ = √(M₂/M₁); R = 0.0821 L atm/mol K = 8.314 J/mol K'],
+    ['Chemistry', 'Thermodynamics', 'ΔG = ΔH − TΔS; spontaneous if ΔG < 0; ΔG° = −RT ln K'],
+    ['Chemistry', 'Equilibrium', 'Kp = Kc(RT)^Δn; Q < K means the forward reaction proceeds'],
+    ['Chemistry', 'Ionic equilibrium', 'pH = −log[H⁺]; pH + pOH = 14; Ka × Kb = Kw = 10⁻¹⁴'],
+    ['Chemistry', 'Buffer', 'Henderson: pH = pKa + log([salt]/[acid])'],
+    ['Chemistry', 'Solubility', 'Ksp (AB) = s²; Ksp (AB₂) = 4s³'],
+    ['Chemistry', 'Kinetics', 'Rate = k[A]ⁿ; first order t½ = 0.693/k; k = (2.303/t) log(a/(a − x))'],
+    ['Chemistry', 'Arrhenius', 'k = A e^(−Ea/RT); log(k₂/k₁) = (Ea/2.303R)(1/T₁ − 1/T₂)'],
+    ['Chemistry', 'Electrochemistry', 'E°cell = E°cathode − E°anode; Nernst: E = E° − (0.059/n) log Q; ΔG = −nFE'],
+    ['Chemistry', 'Faraday', 'm = ZIt = (M/nF) × It; F = 96500 C'],
+    ['Chemistry', 'Colligative', 'ΔTb = Kb·m; ΔTf = Kf·m; π = CRT; van\'t Hoff factor i = observed/normal'],
+    ['Chemistry', 'Raoult', 'P = x₁P₁° + x₂P₂°; relative lowering = x(solute)'],
+    ['Chemistry', 'Atomic structure', 'rₙ ∝ n²/Z; Eₙ = −13.6 Z²/n² eV; number of radial nodes = n − l − 1; λ = h/mv'],
+    ['Chemistry', 'Quantum numbers', 'l = 0 to n−1; m = −l to +l; s = ±½; orbitals in a shell = n²'],
+    ['Chemistry', 'Bonding', 'Bond order = (Nb − Na)/2; dipole μ = q × d; hybridisation: sp 180°, sp² 120°, sp³ 109.5°'],
+    ['Chemistry', 'Periodic trends', 'Atomic size decreases across a period, increases down a group; ionisation energy trend is the opposite'],
+    ['Chemistry', 'Crystal', 'Z = 1 (sc), 2 (bcc), 4 (fcc); density = ZM/(a³N_A)'],
+    ['Chemistry', 'Coordination', 'EAN = Z − oxidation state + 2 × coordination number; CFSE: Δo for octahedral'],
+    ['Chemistry', 'Organic: SN', 'SN1 favoured by 3° and polar protic solvent; SN2 favoured by 1° and polar aprotic solvent'],
+    ['Chemistry', 'Organic: acidity', 'Carboxylic acid > phenol > water > alcohol; EWG increases acidity'],
+    ['Chemistry', 'Name reactions', 'Wurtz: 2RX + 2Na → R–R; Fittig: aryl halide + Na; Cannizzaro: no α-H aldehyde + conc. NaOH; Aldol: α-H carbonyl + dil. NaOH'],
+    ['Chemistry', 'Tests', 'Tollens and Fehling: aldehyde positive; iodoform: CH₃CO– or CH₃CH(OH)–; Lucas: 3° > 2° > 1° alcohol'],
+    ['Biology', 'Cell', 'Mitochondria: ATP; ER: protein/lipid; Golgi: packaging; lysosome: digestion; ribosome 70S (prokaryote), 80S (eukaryote)'],
+    ['Biology', 'Cell cycle', 'G1 → S (DNA replication) → G2 → M; meiosis I reduces chromosome number to half'],
+    ['Biology', 'Photosynthesis', 'Light reaction in thylakoid (ATP, NADPH); Calvin cycle in stroma; C4 plants: Kranz anatomy, PEP carboxylase'],
+    ['Biology', 'Respiration', 'Glycolysis (cytoplasm): 2 ATP net; Krebs in matrix; ETC on inner mitochondrial membrane: about 30–32 ATP per glucose'],
+    ['Biology', 'Genetics', 'Monohybrid ratio 3:1 (phenotype), 1:2:1 (genotype); dihybrid 9:3:3:1; test cross 1:1'],
+    ['Biology', 'Central dogma', 'DNA → RNA → protein; codon is 3 bases; AUG start; UAA, UAG, UGA stop'],
+    ['Biology', 'DNA', 'Chargaff: A = T, G = C; Hershey–Chase proved DNA is the genetic material; semiconservative replication (Meselson–Stahl)'],
+    ['Biology', 'Human heart', 'SA node is the pacemaker; cardiac output = stroke volume × heart rate; normal BP 120/80 mmHg'],
+    ['Biology', 'Blood', 'ABO: A, B antigens; O universal donor, AB universal recipient; Rh incompatibility in the second pregnancy'],
+    ['Biology', 'Kidney', 'GFR about 125 mL/min; ADH increases water reabsorption; loop of Henle makes the medullary gradient'],
+    ['Biology', 'Neural', 'Resting potential about −70 mV; Na⁺/K⁺ pump moves 3 Na⁺ out, 2 K⁺ in'],
+    ['Biology', 'Hormones', 'Insulin lowers sugar, glucagon raises it; thyroxine raises metabolism; ADH from posterior pituitary'],
+    ['Biology', 'Reproduction', 'Fertilisation in the fallopian tube; implantation about day 7; hCG maintains pregnancy; menstrual cycle about 28 days'],
+    ['Biology', 'Plant hormones', 'Auxin: apical dominance; gibberellin: stem elongation; cytokinin: cell division; ABA: stress; ethylene: ripening'],
+    ['Biology', 'Ecology', '10% law of energy transfer; Pyramid of number can be inverted for a tree; primary productivity: GPP − R = NPP'],
+    ['Biology', 'Biotech', 'EcoRI cuts at GAATTC; PCR: denaturation, annealing, extension; Taq polymerase is heat stable'],
+    ['Biology', 'Evolution', 'Hardy–Weinberg: p² + 2pq + q² = 1; homologous organs show divergent evolution; analogous show convergent'],
+    ['Biology', 'Classification', 'Whittaker five kingdoms: Monera, Protista, Fungi, Plantae, Animalia'],
+    ['Biology', 'Diseases', 'Malaria: Plasmodium (Anopheles); Dengue: Aedes; Typhoid: Salmonella; AIDS: HIV attacks helper T cells']
+  ];
+  function rFormula() {
+    body.innerHTML = '<div class="space-y-3"><div class="flex gap-2"><input id="fm-q" type="text" placeholder="Search (e.g. pH, SHM, kidney)" class="flex-1 px-2 py-1.5 border border-slate-300 rounded text-sm"><select id="fm-s" class="px-2 py-1.5 border border-slate-300 rounded text-sm"><option value="">All</option><option>Physics</option><option>Chemistry</option><option>Biology</option></select></div><div id="fm-list" class="space-y-2"></div><p class="text-[11px] text-slate-400">Quick revision aid written for this app. Always confirm details from NCERT.</p></div>';
+    function draw() {
+      var q = $('fm-q').value.toLowerCase().trim(), s = $('fm-s').value; var h = '';
+      F.forEach(function (f) {
+        if (s && f[0] !== s) return;
+        if (q && (f[1] + ' ' + f[2] + ' ' + f[0]).toLowerCase().indexOf(q) < 0) return;
+        h += '<div class="rounded-lg border border-slate-200 p-2"><div class="text-xs"><b class="text-amber-800">' + esc(f[0]) + '</b> · ' + esc(f[1]) + '</div><div class="text-sm text-slate-900 mt-1">' + esc(f[2]) + '</div></div>';
+      });
+      $('fm-list').innerHTML = h || '<p class="text-sm text-slate-500">Nothing found.</p>';
+    }
+    $('fm-q').addEventListener('input', draw); $('fm-s').addEventListener('change', draw); draw();
+  }
+
+  /* ---------- 7. Speaking history ---------- */
+  window.__spLog = function (p) { var a = load(K.speak, []); a.push({ t: Date.now(), p: p }); if (a.length > 300) a = a.slice(-300); save(K.speak, a); };
+  function rSpeak() {
+    var a = load(K.speak, []);
+    if (!a.length) { body.innerHTML = '<p class="text-sm text-slate-600">No speaking checks yet. Open English → any sentence → "Check speaking". Your match % will be saved here.</p>'; return; }
+    var last = a.slice(-20); var avg = Math.round(a.reduce(function (x, y) { return x + y.p; }, 0) / a.length);
+    var t = ymd(); var today = a.filter(function (x) { return ymd(new Date(x.t)) === t; });
+    var h = '<div class="space-y-3">' + card('<div class="text-2xl font-extrabold">' + avg + '% average</div><div class="text-xs text-slate-500">' + a.length + ' checks · today ' + today.length + ' · best ' + Math.max.apply(null, a.map(function (x) { return x.p; })) + '%</div>') +
+      '<div class="text-xs text-slate-500">Last ' + last.length + ' checks</div><div class="flex gap-1 items-end h-24">';
+    last.forEach(function (x) { h += '<div class="flex-1 rounded ' + (x.p >= 80 ? 'bg-emerald-500' : x.p >= 50 ? 'bg-amber-500' : 'bg-rose-500') + '" style="height:' + Math.max(x.p * 0.9, 3) + 'px" title="' + x.p + '%"></div>'; });
+    h += '</div><button id="sp-clear" type="button" class="px-3 py-1.5 rounded bg-slate-200 text-xs font-bold">Clear history</button></div>';
+    body.innerHTML = h;
+    $('sp-clear').addEventListener('click', function () { if (confirm('Clear speaking history?')) { save(K.speak, []); rSpeak(); } });
+  }
+
+  /* ---------- 8. Backup ---------- */
+  function rBackup() {
+    body.innerHTML = '<div class="space-y-3">' + card('<div class="text-sm text-slate-700">Save all your progress (tests, mistakes, notes, bookmarks, plan, stats) into one file. Open the app on another phone and restore it there.</div>') +
+      '<button id="bk-exp" type="button" class="' + btnCls + '">Download backup file</button>' +
+      '<div><label class="text-sm font-semibold">Restore from a backup file</label><input id="bk-file" type="file" accept=".json,application/json" class="block mt-1 text-sm"></div>' +
+      '<p class="text-[11px] text-slate-400">Restore replaces the progress on this device with the file\'s data.</p><div id="bk-msg" class="text-sm"></div></div>';
+    $('bk-exp').addEventListener('click', function () {
+      var data = {}; for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); data[k] = localStorage.getItem(k); }
+      var blob = new Blob([JSON.stringify({ app: 'sunny-prep', v: 1, saved: new Date().toISOString(), data: data })], { type: 'application/json' });
+      var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'sunny-prep-backup-' + ymd() + '.json';
+      document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+      $('bk-msg').textContent = 'Backup downloaded.';
+    });
+    $('bk-file').addEventListener('change', function () {
+      var f = this.files[0]; if (!f) return; var r = new FileReader();
+      r.onload = function () {
+        try {
+          var j = JSON.parse(r.result); if (!j || j.app !== 'sunny-prep' || !j.data) throw new Error('Not a Sunny Prep backup');
+          if (!confirm('Replace the progress on this device with this backup?')) return;
+          Object.keys(j.data).forEach(function (k) { try { localStorage.setItem(k, j.data[k]); } catch (e) {} });
+          $('bk-msg').textContent = 'Restored. Reloading...'; setTimeout(function () { location.reload(); }, 800);
+        } catch (e) { $('bk-msg').textContent = 'Could not restore: ' + e.message; }
+      };
+      r.readAsText(f);
+    });
+  }
+
+  function init() { try { build(); } catch (e) { console.error('prep tools', e); } }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+})();
