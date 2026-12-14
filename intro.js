@@ -44,11 +44,14 @@
   off.width = W; off.height = H;
   var o = off.getContext('2d');
   o.fillStyle = '#fff'; o.textAlign = 'center'; o.textBaseline = 'middle';
-  var big = Math.min(W * 0.26, H * 0.24);
-  var f1 = 'bold ' + big + 'px Georgia, "Times New Roman", serif';
-  o.font = f1; o.fillText('AFMC', W / 2, H * 0.40);
-  var f2 = 'bold ' + (big * 0.62) + 'px Georgia, "Times New Roman", serif';
-  o.font = f2; o.fillText('PUNE', W / 2, H * 0.40 + big * 0.95);
+  var fam = 'Georgia, "Times New Roman", serif';
+  var big = Math.min(H * 0.2, 200);
+  o.font = 'bold ' + big + 'px ' + fam;
+  var mw = o.measureText('SUNNY PREP').width;
+  if (mw > W * 0.84) { big = big * (W * 0.84) / mw; }
+  o.font = 'bold ' + big + 'px ' + fam;
+  var TY = H * 0.42;
+  o.fillText('SUNNY PREP', W / 2, TY);
   var img = o.getImageData(0, 0, W, H).data;
   var step = Math.max(3, Math.round(Math.sqrt((W * H) / 9000)));
   var pts = [];
@@ -74,13 +77,33 @@
   });
   P.forEach(function (p) { p.sx = p.x; p.sy = p.y; });
 
-  var T0 = performance.now(), TRAVEL = 1500, HOLD = 1300;
+  var Q = [
+    ['Aaj ka ek ghanta, kal ki rank badal deta hai.', 'Today\u2019s one hour changes tomorrow\u2019s rank.'],
+    ['Wardi ka sapna roz ki mehnat se banta hai.', 'The uniform is built one steady day at a time.'],
+    ['Thakna mana hai, rukna bilkul nahi.', 'Rest if you must, but never quit.'],
+    ['Har galat jawab ek seekh hai, har seekh ek number.', 'Every mistake is a lesson, every lesson a mark.'],
+    ['Jo aaj padhega, wahi kal pehchana jayega.', 'The one who studies today is the one remembered tomorrow.'],
+    ['Chhote kadam, roz ke \u2014 yahi manzil tak pahunchate hain.', 'Small steps, every day, reach the destination.'],
+    ['Bheed se alag soch, bheed se zyada mehnat.', 'Think apart from the crowd, work harder than it.'],
+    ['Aaj ka sangharsh, kal ki pehchan.', 'Today\u2019s struggle is tomorrow\u2019s identity.']
+  ];
+  var quote = Q[(Math.random() * Q.length) | 0];
+  var stars = [];
+  for (var k = 0; k < 70; k++) stars.push({ x: Math.random() * W, y: Math.random() * H, r: 0.6 + Math.random() * 1.4, ph: Math.random() * 6.28 });
+  var T0 = performance.now(), TRAVEL = 1500, HOLD = 2600;
   function ease(t) { return 1 - Math.pow(1 - t, 3); }
 
   function frame(now) {
     if (finished && !wrap.parentNode) return;
     var el = now - T0;
     ctx.clearRect(0, 0, W, H);
+    for (var q = 0; q < stars.length; q++) {
+      var st = stars[q];
+      ctx.globalAlpha = 0.15 + 0.35 * (0.5 + 0.5 * Math.sin(el / 700 + st.ph));
+      ctx.fillStyle = '#ffe7b0';
+      ctx.beginPath(); ctx.arc(st.x, st.y, st.r, 0, 6.2832); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
     for (var i = 0; i < P.length; i++) {
       var p = P[i];
       var t = Math.min(1, Math.max(0, (el - p.d) / TRAVEL));
@@ -93,12 +116,24 @@
       ctx.beginPath(); ctx.arc(x, y, p.s, 0, 6.2832); ctx.fill();
     }
     ctx.globalAlpha = 1;
-    // tagline fades in after the dots settle
-    var ta = Math.min(1, Math.max(0, (el - (TRAVEL + 500)) / 500));
+    // gold line sweeps out, then the motivation fades in
+    var la = Math.min(1, Math.max(0, (el - (TRAVEL + 300)) / 600));
+    if (la > 0) {
+      var lw = W * 0.36 * la, ly = TY + big * 0.72;
+      var g = ctx.createLinearGradient(W / 2 - lw, 0, W / 2 + lw, 0);
+      g.addColorStop(0, 'rgba(245,185,66,0)'); g.addColorStop(0.5, 'rgba(255,215,130,0.95)'); g.addColorStop(1, 'rgba(245,185,66,0)');
+      ctx.fillStyle = g; ctx.fillRect(W / 2 - lw, ly, lw * 2, 2);
+    }
+    var ta = Math.min(1, Math.max(0, (el - (TRAVEL + 700)) / 700));
     if (ta > 0) {
-      ctx.globalAlpha = ta * 0.9; ctx.fillStyle = '#ffe7b0';
-      ctx.font = '600 ' + Math.max(13, big * 0.2) + 'px sans-serif'; ctx.textAlign = 'center';
-      ctx.fillText('SUNNY PREP  •  NEET & AFMC CBT', W / 2, H * 0.40 + big * 1.55);
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      var fs = Math.max(15, Math.min(W * 0.034, 30));
+      ctx.globalAlpha = ta; ctx.fillStyle = '#ffe7b0';
+      ctx.font = 'italic 600 ' + fs + 'px ' + fam;
+      ctx.fillText(quote[0], W / 2, TY + big * 1.25, W * 0.9);
+      ctx.globalAlpha = ta * 0.7; ctx.fillStyle = '#f5c97a';
+      ctx.font = '500 ' + (fs * 0.72) + 'px sans-serif';
+      ctx.fillText(quote[1], W / 2, TY + big * 1.25 + fs * 1.6, W * 0.9);
       ctx.globalAlpha = 1;
     }
     if (el > 600 + TRAVEL + HOLD) { finish(); return; }
