@@ -75045,32 +75045,124 @@ if (typeof window.Chart === 'undefined') {
     }
     if (fsProg) fsProg.style.width = `${pct.toFixed(2)}%`;
 
+    if (!pomoInterval) pomoPersist(false);
     document.querySelectorAll('.pomo-preset, .pomo-preset-fs').forEach(b => {
       const pf = parseInt(b.dataset.pf, 10);
       const pb = parseInt(b.dataset.pb, 10);
       b.classList.toggle('is-active', pf === pomoFocusMin && pb === pomoBreakMin);
     });
   }
-  function togglePomoRun() {
-    if (pomoInterval) { stopPomo(); updatePomoUI(); return; }
-    pomoInterval = setInterval(() => {
-      pomoSecLeft--;
-      if (pomoSecLeft <= 0) {
-        playPomoChime();
-        if (pomoPhase === 'focus') {
-          incPomoCount();
-          pomoPhase = 'break';
-          pomoSecLeft = pomoBreakMin * 60;
-          if (typeof showToast === 'function') showToast('Focus session done! Time for a short break.');
-        } else {
-          pomoPhase = 'focus';
-          pomoSecLeft = pomoFocusMin * 60;
-          if (typeof showToast === 'function') showToast('Break over — back to focus!');
+  /* ===== Background-safe Pomodoro: absolute end time + keep-alive audio + loud alarm + notification ===== */
+  const POMO_STATE_KEY = 'afmc_pomo_state_v1';
+  let pomoEndAt = 0, pomoAudio = null, pomoAC = null, pomoAlarmGain = null, pomoWake = null, pomoBanner = null;
+  function pomoDurSec() { return (pomoPhase === 'focus' ? pomoFocusMin : pomoBreakMin) * 60; }
+  function pomoPersist(run) {
+    try { localStorage.setItem(POMO_STATE_KEY, JSON.stringify({ run: !!run, endAt: pomoEndAt, left: pomoSecLeft, phase: pomoPhase, f: pomoFocusMin, b: pomoBreakMin })); } catch (e) {}
+  }
+  function pomoSilentUri() {
+    // ~1s of near-silent (not zero) noise; keeps Android treating the app as "playing audio" so timers are not frozen in the background
+    const n = 8000, bytes = new Uint8Array(44 + n * 2), dv = new DataView(bytes.buffer);
+    const w = (o, t) => { for (let i = 0; i < t.length; i++) dv.setUint8(o + i, t.charCodeAt(i)); };
+    w(0, 'RIFF'); dv.setUint32(4, 36 + n * 2, true); w(8, 'WAVE'); w(12, 'fmt '); dv.setUint32(16, 16, true); dv.setUint16(20, 1, true);
+    dv.setUint16(22, 1, true); dv.setUint32(24, 8000, true); dv.setUint32(28, 16000, true); dv.setUint16(32, 2, true); dv.setUint16(34, 16, true);
+    w(36, 'data'); dv.setUint32(40, n * 2, true);
+    for (let i = 0; i < n; i++) dv.setInt16(44 + i * 2, (i % 2 ? 1 : -1), true);
+    let bin = ''; for (let i = 0; i < bytes.length; i += 4096) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 4096));
+    return 'data:audio/wav;base64,' + btoa(bin);
+  }
+  function pomoEndLabel() { const d = new Date(pomoEndAt); return d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); }
+  function pomoMediaMeta() {
+    try {
+      if (!('mediaSession' in navigator) || typeof MediaMetadata === 'undefined') return;
+      navigator.mediaSession.metadata = new MediaMetadata({
+        title: (pomoPhase === 'focus' ? 'Focus' : 'Break') + ' — ends ' + pomoEndLabel(), artist: 'Sunny Prep Pomodoro', album: 'Study timer',
+        artwork: [{ src: 'icon-192.png', sizes: '192x192', type: 'image/png' }, { src: 'icon-512.png', sizes: '512x512', type: 'image/png' }]
+      });
+      navigator.mediaSession.playbackState = 'playing';
+      navigator.mediaSession.setActionHandler('pause', () => { if (pomoInterval) togglePomoRun(); });
+      navigator.mediaSession.setActionHandler('play', () => { if (!pomoInterval) togglePomoRun(); });
+    } catch (e) {}
+  }
+  function pomoKeepAliveStart() {
+    try { if (!pomoAudio) { pomoAudio = new Audio(pomoSilentUri()); pomoAudio.loop = true; pomoAudio.volume = 1; } const pr = pomoAudio.play(); if (pr && pr.catch) pr.catch(() => {}); } catch (e) {}
+    try { const AC = window.AudioContext || window.webkitAudioContext; if (AC && !pomoAC) pomoAC = new AC(); if (pomoAC && pomoAC.state === 'suspended') pomoAC.resume(); } catch (e) {}
+    pomoWakeAcquire(); pomoMediaMeta();
+  }
+  function pomoKeepAliveStop() {
+    try { if (pomoAudio) pomoAudio.pause(); } catch (e) {}
+    try { if (pomoWake) { pomoWake.release(); pomoWake = null; } } catch (e) {}
+    try { if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'none'; } catch (e) {}
+  }
+  function pomoWakeAcquire() {
+    try { if (navigator.wakeLock && !pomoWake) navigator.wakeLock.request('screen').then(l => { pomoWake = l; l.addEventListener('release', () => { pomoWake = null; }); }).catch(() => {}); } catch (e) {}
+  }
+  function pomoStopAlarm() {
+    try { if (pomoAlarmGain) pomoAlarmGain.gain.value = 0; } catch (e) {}
+    try { if (navigator.vibrate) navigator.vibrate(0); } catch (e) {}
+    if (pomoBanner && pomoBanner.parentNode) pomoBanner.parentNode.removeChild(pomoBanner);
+    pomoBanner = null;
+  }
+  function pomoRingAlarm(msg) {
+    // 1) sound (loud repeating beeps ~18s) 2) vibration 3) system notification 4) tap-to-stop banner
+    let ok = false;
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) {
+        if (!pomoAC) pomoAC = new AC();
+        if (pomoAC.state === 'suspended') pomoAC.resume();
+        pomoAlarmGain = pomoAC.createGain(); pomoAlarmGain.gain.value = 0.6; pomoAlarmGain.connect(pomoAC.destination);
+        const t0 = pomoAC.currentTime + 0.05;
+        for (let r = 0; r < 12; r++) {
+          [880, 1175, 880, 1175].forEach((f, i) => {
+            const o = pomoAC.createOscillator(); o.type = 'square'; o.frequency.value = f;
+            const g = pomoAC.createGain(); g.gain.value = 0.35; o.connect(g); g.connect(pomoAlarmGain);
+            const st = t0 + r * 1.5 + i * 0.28; o.start(st); o.stop(st + 0.2);
+          });
         }
+        ok = true;
       }
-      updatePomoUI();
-    }, 1000);
-    updatePomoUI();
+    } catch (e) {}
+    if (!ok) playPomoChime();
+    try { if (navigator.vibrate) navigator.vibrate([500, 250, 500, 250, 500, 250, 500]); } catch (e) {}
+    try {
+      if ('Notification' in window && Notification.permission === 'granted') {
+        const opts = { body: msg, icon: 'icon-192.png', badge: 'icon-192.png', tag: 'pomo', renotify: true, requireInteraction: true, vibrate: [500, 250, 500] };
+        if (navigator.serviceWorker && navigator.serviceWorker.ready) navigator.serviceWorker.ready.then(reg => reg.showNotification('⏰ Pomodoro', opts)).catch(() => { try { new Notification('⏰ Pomodoro', opts); } catch (e) {} });
+        else new Notification('⏰ Pomodoro', opts);
+      }
+    } catch (e) {}
+    try {
+      pomoStopAlarm();
+      pomoBanner = document.createElement('div');
+      pomoBanner.style.cssText = 'position:fixed;left:12px;right:12px;bottom:18px;z-index:2147482000;background:#b45309;color:#fff;font:700 16px sans-serif;padding:16px;border-radius:14px;text-align:center;box-shadow:0 6px 24px rgba(0,0,0,.4)';
+      pomoBanner.textContent = '⏰ ' + msg + ' — tap to stop alarm';
+      pomoBanner.addEventListener('click', pomoStopAlarm);
+      document.body.appendChild(pomoBanner);
+      setTimeout(pomoStopAlarm, 20000);
+    } catch (e) {}
+  }
+  function pomoTick() {
+    if (!pomoInterval) return;
+    const now = Date.now(); let rang = false, msg = '', guard = 0;
+    while (now >= pomoEndAt && guard++ < 50) {
+      if (pomoPhase === 'focus') { incPomoCount(); pomoPhase = 'break'; msg = 'Focus session done! Time for a short break.'; }
+      else { pomoPhase = 'focus'; msg = 'Break over — back to focus!'; }
+      pomoEndAt += pomoDurSec() * 1000; rang = true;
+    }
+    pomoSecLeft = Math.max(0, Math.ceil((pomoEndAt - now) / 1000));
+    if (rang) { pomoRingAlarm(msg); pomoMediaMeta(); if (typeof showToast === 'function') showToast(msg); }
+    pomoPersist(true); updatePomoUI();
+  }
+  function togglePomoRun() {
+    if (pomoInterval) { // pause
+      pomoSecLeft = Math.max(1, Math.ceil((pomoEndAt - Date.now()) / 1000));
+      stopPomo(); pomoPersist(false); updatePomoUI(); return;
+    }
+    pomoStopAlarm();
+    try { if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission(); } catch (e) {}
+    pomoEndAt = Date.now() + pomoSecLeft * 1000;
+    pomoInterval = setInterval(pomoTick, 500);
+    pomoKeepAliveStart(); pomoPersist(true); updatePomoUI();
   }
   function resetPomo() {
     stopPomo();
@@ -75128,9 +75220,21 @@ if (typeof window.Chart === 'undefined') {
   }
   function stopPomo() {
     if (pomoInterval) { clearInterval(pomoInterval); pomoInterval = null; }
+    pomoKeepAliveStop();
   }
 
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && pomoInterval) { pomoTick(); pomoWakeAcquire(); try { if (pomoAC && pomoAC.state === 'suspended') pomoAC.resume(); } catch (e) {} }
+  });
   document.addEventListener('DOMContentLoaded', () => {
+    try { // restore a timer that was running when the app was closed/killed
+      const st = JSON.parse(localStorage.getItem(POMO_STATE_KEY) || 'null');
+      if (st) {
+        pomoFocusMin = st.f || 25; pomoBreakMin = st.b || 5; pomoPhase = st.phase || 'focus';
+        if (st.run && st.endAt) { pomoEndAt = st.endAt; pomoSecLeft = Math.max(1, Math.ceil((st.endAt - Date.now()) / 1000)); pomoInterval = setInterval(pomoTick, 500); pomoTick(); }
+        else if (st.left) pomoSecLeft = st.left;
+      }
+    } catch (e) {}
     syncConfButtons();
     updatePomoUI();
 

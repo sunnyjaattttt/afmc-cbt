@@ -72,7 +72,7 @@
   }
 
   /* ---------- UI shell ---------- */
-  var SUBS = [['revise', 'Revise'], ['adapt', 'Adaptive'], ['report', 'Report'], ['weak', 'Weak Topics'], ['rank', 'Rank'], ['plan', 'Planner'], ['stats', 'Stats'], ['formula', 'Formulas'], ['speak', 'Speaking'], ['focus', 'Focus'], ['backup', 'Backup']];
+  var SUBS = [['revise', 'Revise'], ['adapt', 'Adaptive'], ['report', 'Report'], ['weak', 'Weak Topics'], ['rank', 'Rank'], ['tplan', 'Test Plan'], ['plan', 'Planner'], ['stats', 'Stats'], ['formula', 'Formulas'], ['speak', 'Speaking'], ['focus', 'Focus'], ['backup', 'Backup']];
   var cur = 'revise';
   var body, subRow;
 
@@ -114,7 +114,7 @@
     Array.prototype.forEach.call(subRow.children, function (b) {
       b.className = 'shrink-0 px-3 py-1.5 rounded-lg text-sm font-semibold border ' + (b.dataset.k === cur ? 'bg-amber-500 text-slate-950 border-amber-500' : 'bg-slate-50 text-slate-700 border-slate-200');
     });
-    var fn = { revise: rRevise, adapt: rAdapt, report: rReport, focus: rFocus, weak: rWeak, rank: rRank, plan: rPlan, stats: rStats, formula: rFormula, speak: rSpeak, backup: rBackup }[cur];
+    var fn = { revise: rRevise, adapt: rAdapt, report: rReport, focus: rFocus, weak: rWeak, rank: rRank, plan: rPlan, tplan: rTplan, stats: rStats, formula: rFormula, speak: rSpeak, backup: rBackup }[cur];
     try { fn(); } catch (e) { body.innerHTML = '<p class="text-sm text-rose-700">Something went wrong: ' + esc(e.message) + '</p>'; }
   }
 
@@ -445,6 +445,105 @@
     });
     Array.prototype.forEach.call(body.querySelectorAll('button[data-del]'), function (b) {
       b.addEventListener('click', function (e) { e.preventDefault(); p.tasks = p.tasks.filter(function (x) { return x.id !== b.dataset.del; }); save(K.plan, p); rPlan(); });
+    });
+  }
+
+  /* ---------- Test plan (user's printed schedule) + catch-up ---------- */
+  var TPK = 'afmc_tplan_v1';
+  var TP = [
+    [1, '2026-12-05', { Physics: ['Dual Nature of Radiation and Matter', 'Atoms', 'Nuclei', 'Semiconductor Electronics', 'Experimental Skills'], Chemistry: ['Some Basic Concepts of Chemistry', 'Structure of Atom', 'Classification of Elements and Periodicity in Properties'], Botany: ['The Living World', 'Biological Classification', 'Plant Kingdom'], Zoology: ['Biotechnology: Principles and Processes', 'Biotechnology and Its Applications'] }],
+    [2, '2026-12-09', { Physics: ['Alternating Current', 'Electromagnetic Waves', 'Ray Optics and Optical Instruments', 'Wave Optics'], Chemistry: ['Chemical Bonding and Molecular Structure', 'Thermodynamics'], Botany: ['Morphology of Flowering Plants', 'Anatomy of Flowering Plants'], Zoology: ['Human Health and Disease'] }],
+    [3, '2026-12-13', { Physics: ['Current Electricity', 'Moving Charges and Magnetism', 'Magnetism and Matter', 'Electromagnetic Induction'], Chemistry: ['Equilibrium', 'Redox Reactions', 'The p-Block Elements (Group 13 & 14)'], Botany: ['Cell: The Unit of Life', 'Cell Cycle and Cell Division'], Zoology: ['Reproductive Health', 'Evolution'] }],
+    [4, '2026-12-17', { Physics: ['Electric Charges and Fields', 'Electrostatic Potential and Capacitance'], Chemistry: ['Organic Chemistry: Some Basic Principles and Techniques', 'Hydrocarbons'], Botany: ['Photosynthesis in Plants', 'Respiration in Plants'], Zoology: ['Chemical Coordination and Integration', 'Human Reproduction'] }],
+    [5, '2026-12-21', { Physics: ['Thermodynamics', 'Kinetic Theory', 'Oscillations', 'Waves'], Chemistry: ['Solutions', 'Electrochemistry', 'Chemical Kinetics'], Botany: ['Plant Growth and Development', 'Sexual Reproduction in Flowering Plants'], Zoology: ['Excretory Products and Their Elimination', 'Locomotion and Movement', 'Neural Control and Coordination'] }],
+    [6, '2026-12-25', { Physics: ['Gravitation', 'Mechanical Properties of Solids', 'Mechanical Properties of Fluids', 'Thermal Properties of Matter'], Chemistry: ['The p-Block Elements (Group 15-18)', 'The d and f-Block Elements', 'Coordination Compounds'], Botany: ['Principles of Inheritance and Variation', 'Molecular Basis of Inheritance'], Zoology: ['Breathing and Exchange of Gases', 'Body Fluids and Circulation'] }],
+    [7, '2026-12-29', { Physics: ['Laws of Motion', 'Work, Energy and Power', 'System of Particles and Rotational Motion'], Chemistry: ['Haloalkanes and Haloarenes', 'Alcohols, Phenols and Ethers', 'Aldehydes, Ketones and Carboxylic Acids'], Botany: ['Microbes in Human Welfare', 'Organisms and Populations'], Zoology: ['Structural Organization in Animals', 'Biomolecules'] }],
+    [8, '2027-01-02', { Physics: ['Units & Measurements', 'Motion in a Straight Line', 'Motion in a Plane'], Chemistry: ['Amines', 'Biomolecules', 'Principles Related to Practical Chemistry'], Botany: ['Ecosystem', 'Biodiversity and Conservation'], Zoology: ['Animal Kingdom'] }],
+    [9, '2027-01-06', 'Mock Test for NEET (complete XI & XII)'],
+    [10, '2027-01-10', 'Mock Test for NEET (complete XI & XII) — both codes A & B'],
+    [11, '2027-01-14', 'Mock Test for NEET (complete XI & XII)'],
+    [12, '2027-01-18', 'Mock Test for NEET (complete XI & XII)'],
+    [13, '2027-01-22', 'Mock Test for NEET (complete XI & XII)'],
+    [14, '2027-01-26', 'Mock Test for NEET (complete XI & XII) — both codes A & B'],
+    [15, '2027-01-30', 'Pre-NEET (complete XI & XII)']
+  ];
+  var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  function pretty(s) { var p = s.split('-'), d = new Date(+p[0], +p[1] - 1, +p[2]); return DOW[d.getDay()] + ' ' + p[2] + ' ' + MON[+p[1] - 1] + (p[0] !== String(new Date().getFullYear()) ? ' ' + p[0] : ''); }
+  function tpStatus(t, S, today) {
+    var m = S.st[t[0]];
+    if (m === 'done') return 'done';
+    if (m === 'skip') return 'skip';
+    if (t[1] < today) return 'missed';
+    if (t[1] === today) return 'today';
+    return 'up';
+  }
+  function chapKeys(t) { var out = []; if (typeof t[2] === 'string') return out; Object.keys(t[2]).forEach(function (s) { t[2][s].forEach(function (c, i) { out.push(t[0] + '|' + s + '|' + i); }); }); return out; }
+  function rTplan() {
+    var S = load(TPK, { st: {}, sc: {}, ch: {} }); S.st = S.st || {}; S.sc = S.sc || {}; S.ch = S.ch || {};
+    var today = ymd(), cnt = { done: 0, missed: 0, up: 0, today: 0, skip: 0 };
+    TP.forEach(function (t) { cnt[tpStatus(t, S, today)]++; });
+    var next = TP.filter(function (t) { var s = tpStatus(t, S, today); return s === 'today' || s === 'up'; })[0];
+    var totalCh = 0, doneCh = 0; TP.forEach(function (t) { chapKeys(t).forEach(function (k) { totalCh++; if (S.ch[k]) doneCh++; }); });
+    var h = '<div class="space-y-3">';
+    h += '<div class="grid grid-cols-4 gap-2 text-center">' +
+      card('<div class="text-xl font-extrabold text-emerald-700">' + cnt.done + '</div><div class="text-[11px] text-slate-500">Done</div>') +
+      card('<div class="text-xl font-extrabold text-rose-700">' + cnt.missed + '</div><div class="text-[11px] text-slate-500">Missed</div>') +
+      card('<div class="text-xl font-extrabold text-amber-700">' + (cnt.up + cnt.today) + '</div><div class="text-[11px] text-slate-500">Upcoming</div>') +
+      card('<div class="text-xl font-extrabold">' + (totalCh ? Math.round(100 * doneCh / totalCh) : 0) + '%</div><div class="text-[11px] text-slate-500">Chapters</div>') + '</div>';
+    if (next) {
+      var dl = daysBetween(today, next[1]);
+      h += '<div class="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm"><b>' + (dl === 0 ? 'Aaj Test ' + next[0] + ' hai!' : 'Agla: Test ' + next[0] + ' — ' + pretty(next[1]) + ' (' + dl + ' din baad)') + '</b></div>';
+    }
+    // ---- catch-up schedule ----
+    var missed = TP.filter(function (t) { return tpStatus(t, S, today) === 'missed'; });
+    var missedSyl = missed.filter(function (t) { return typeof t[2] !== 'string'; });
+    var missedMock = missed.filter(function (t) { return typeof t[2] === 'string'; });
+    var pending = TP.filter(function (t) { var s = tpStatus(t, S, today); return s === 'up' || s === 'today'; });
+    var busy = {}; pending.forEach(function (t) { busy[t[1]] = 1; busy[addDays(t[1], -1)] = 1; /* keep the day before a test for revision */ });
+    var lastSyl = '2027-01-05', day = today, slots = [];
+    for (var g = 0; g < 60 && day <= lastSyl; g++) { if (!busy[day] && !(day === today && new Date().getHours() >= 20)) slots.push(day); day = addDays(day, 1); }
+    h += '<div class="rounded-lg border border-slate-200 p-3 space-y-2"><div class="font-bold text-sm">Catch-up plan (chhute hue tests)</div>';
+    if (!missed.length) h += '<div class="text-sm text-emerald-700">Koi test miss nahi — badhiya!</div>';
+    else {
+      h += '<div class="text-xs text-slate-500">Har catch-up din ek missed test ki chapters padho aur uska test do. Test se pehle wala din revision ke liye khali rakha gaya hai.</div><div class="space-y-1">';
+      missedSyl.forEach(function (t, i) {
+        var d = slots[i];
+        h += '<div class="flex flex-wrap items-center gap-2 text-sm p-2 rounded border border-rose-200 bg-rose-50"><b>' + (d ? pretty(d) : 'Jagah nahi — weekend/extra din chuno') + '</b><span>→ Test ' + t[0] + ' (original ' + pretty(t[1]) + ')</span></div>';
+      });
+      if (missedMock.length) h += '<div class="text-xs text-slate-600 p-2 rounded border border-slate-200">Missed mocks: ' + missedMock.map(function (t) { return 'Test ' + t[0]; }).join(', ') + ' — inhe Prep → Report → full-exam simulator se do.</div>';
+      h += '</div>';
+    }
+    h += '</div>';
+    // ---- test list ----
+    h += '<div class="space-y-2">';
+    var BADGE = { done: ['bg-emerald-100 text-emerald-800', 'Done'], missed: ['bg-rose-100 text-rose-800', 'Missed'], today: ['bg-amber-200 text-amber-900', 'Today'], up: ['bg-slate-100 text-slate-700', 'Upcoming'], skip: ['bg-slate-200 text-slate-600', 'Skipped'] };
+    TP.forEach(function (t) {
+      var s = tpStatus(t, S, today), b = BADGE[s], keys = chapKeys(t), dn = keys.filter(function (k) { return S.ch[k]; }).length;
+      h += '<details class="rounded-lg border border-slate-200 bg-white"><summary class="cursor-pointer p-2.5 flex flex-wrap items-center gap-2 text-sm"><b>Test ' + t[0] + '</b><span class="text-slate-600">' + pretty(t[1]) + '</span><span class="px-2 py-0.5 rounded text-[11px] font-bold ' + b[0] + '">' + b[1] + (S.sc[t[0]] != null && s === 'done' ? ' · ' + esc(S.sc[t[0]]) : '') + '</span>' + (keys.length ? '<span class="text-[11px] text-slate-500">' + dn + '/' + keys.length + ' ch</span>' : '') + '</summary><div class="p-2.5 pt-0 space-y-2">';
+      if (typeof t[2] === 'string') h += '<div class="text-sm text-slate-700">' + esc(t[2]) + '</div>';
+      else Object.keys(t[2]).forEach(function (sub) {
+        h += '<div><div class="text-xs font-bold text-slate-600">' + sub + '</div>';
+        t[2][sub].forEach(function (c, i) { var k = t[0] + '|' + sub + '|' + i; h += '<label class="flex items-start gap-2 text-sm py-0.5"><input type="checkbox" data-ck="' + k + '"' + (S.ch[k] ? ' checked' : '') + '><span class="' + (S.ch[k] ? 'line-through text-slate-400' : '') + '">' + esc(c) + '</span></label>'; });
+        h += '</div>';
+      });
+      h += '<div class="flex flex-wrap gap-2 pt-1">' + (s === 'done' ? '<button type="button" data-tp="undo" data-n="' + t[0] + '" class="px-3 py-1.5 rounded border border-slate-300 text-xs font-semibold">Undo</button>' :
+        '<button type="button" data-tp="done" data-n="' + t[0] + '" class="' + btnCls + '">Mark done</button><button type="button" data-tp="skip" data-n="' + t[0] + '" class="px-3 py-1.5 rounded border border-slate-300 text-xs font-semibold">Skip</button>' + (s === 'skip' ? '<button type="button" data-tp="undo" data-n="' + t[0] + '" class="px-3 py-1.5 rounded border border-slate-300 text-xs font-semibold">Undo skip</button>' : '')) + '</div></div></details>';
+    });
+    h += '</div></div>';
+    var open = {}; Array.prototype.forEach.call(body.querySelectorAll('details'), function (d, i) { if (d.open) open[i] = 1; });
+    body.innerHTML = h;
+    Array.prototype.forEach.call(body.querySelectorAll('details'), function (d, i) { if (open[i]) d.open = true; });
+    Array.prototype.forEach.call(body.querySelectorAll('input[data-ck]'), function (c) {
+      c.addEventListener('change', function () { S.ch[c.dataset.ck] = c.checked; save(TPK, S); rTplan(); });
+    });
+    Array.prototype.forEach.call(body.querySelectorAll('button[data-tp]'), function (b) {
+      b.addEventListener('click', function () {
+        var n = +b.dataset.n, a = b.dataset.tp;
+        if (a === 'done') { var sc = window.prompt('Test ' + n + ' ka score (optional, jaise 520/720):', ''); S.st[n] = 'done'; if (sc) S.sc[n] = sc; }
+        else if (a === 'skip') S.st[n] = 'skip';
+        else { delete S.st[n]; delete S.sc[n]; }
+        save(TPK, S); rTplan();
+      });
     });
   }
 
