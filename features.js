@@ -427,7 +427,7 @@
       ah += '<div class="rounded-lg border border-amber-300 bg-amber-50 p-3 space-y-2"><div class="font-bold text-sm">Aaj ka plan (Test Plan ke hisaab se)</div>';
       A.items.forEach(function (it) {
         ah += '<div class="text-sm"><div class="' + (it.kind === 'test' ? 'font-bold text-rose-700' : it.kind === 'catch' ? 'font-semibold text-rose-700' : 'font-semibold text-slate-800') + '">' + (it.kind === 'test' ? '🧪 ' : it.kind === 'catch' ? '📌 ' : it.kind === 'study' ? '📖 ' : '⏰ ') + esc(it.text) + '</div>';
-        if (it.keys) it.keys.forEach(function (k) { ah += '<label class="flex items-start gap-2 py-0.5 pl-5"><input type="checkbox" data-pk="' + k + '"' + (A.S.ch[k] ? ' checked' : '') + '><span>' + esc(A.chapName(k)) + '</span></label>'; });
+        if (it.keys) it.keys.forEach(function (k) { ah += '<label class="flex items-start gap-2 py-0.5 pl-5"><input type="checkbox" data-pk="' + k + '"' + (A.S.ch[k] ? ' checked' : '') + '><span class="' + (A.S.ch[k] ? 'line-through text-slate-400' : '') + '">' + esc(A.chapName(k)) + '</span></label>'; });
         ah += '</div>';
       });
       ah += '<div class="text-[11px] text-slate-500">Tick karte hi Prep → Test Plan ka chapter progress bhi update ho jata hai.</div></div>';
@@ -448,7 +448,7 @@
     }
     h += '</div></div>';
     body.innerHTML = h;
-    Array.prototype.forEach.call(body.querySelectorAll('input[data-pk]'), function (c) { c.addEventListener('change', function () { A.S.ch[c.dataset.pk] = c.checked; save(TPK, A.S); rPlan(); }); });
+    Array.prototype.forEach.call(body.querySelectorAll('input[data-pk]'), function (c) { c.addEventListener('change', function () { A.S.cd = A.S.cd || {}; A.S.ch[c.dataset.pk] = c.checked; if (c.checked) A.S.cd[c.dataset.pk] = ymd(); else delete A.S.cd[c.dataset.pk]; save(TPK, A.S); rPlan(); }); });
     $('pl-date').addEventListener('change', function () { p.date = this.value; save(K.plan, p); rPlan(); });
     $('pl-add').addEventListener('click', function () { var v = $('pl-new').value.trim(); if (!v) return; p.tasks.push({ id: 't' + Date.now(), text: v }); save(K.plan, p); rPlan(); });
     Array.prototype.forEach.call(body.querySelectorAll('input[data-t]'), function (c) {
@@ -545,7 +545,7 @@
     body.innerHTML = h;
     Array.prototype.forEach.call(body.querySelectorAll('details'), function (d, i) { if (open[i]) d.open = true; });
     Array.prototype.forEach.call(body.querySelectorAll('input[data-ck]'), function (c) {
-      c.addEventListener('change', function () { S.ch[c.dataset.ck] = c.checked; save(TPK, S); rTplan(); });
+      c.addEventListener('change', function () { S.cd = S.cd || {}; S.ch[c.dataset.ck] = c.checked; if (c.checked) S.cd[c.dataset.ck] = ymd(); else delete S.cd[c.dataset.ck]; save(TPK, S); rTplan(); });
     });
     Array.prototype.forEach.call(body.querySelectorAll('button[data-tp]'), function (b) {
       b.addEventListener('click', function () {
@@ -584,13 +584,15 @@
     var ci = slots.indexOf(today);
     if (ci >= 0 && missedSyl[ci]) {
       var mt = missedSyl[ci];
-      items.push({ kind: 'catch', text: 'Catch-up: Test ' + mt[0] + ' (' + pretty(mt[1]) + ' wala) — ye chapters padho, phir test do', keys: uncheckedOf(mt), n: mt[0] });
+      items.push({ kind: 'catch', text: 'Catch-up: Test ' + mt[0] + ' (' + pretty(mt[1]) + ' wala) — ye chapters padho, phir test do', keys: chapKeys(mt), n: mt[0] });
     }
     // daily study target for the next upcoming syllabus test
     var nxt = pending.filter(function (t) { return typeof t[2] !== 'string' && t[1] > today; })[0];
     if (nxt) {
-      var un = roundRobin(uncheckedOf(nxt)), left = Math.max(1, daysBetween(today, nxt[1]) - 1), per = Math.ceil(un.length / left);
-      if (un.length) items.push({ kind: 'study', text: 'Test ' + nxt[0] + ' (' + pretty(nxt[1]) + ') ki taiyari — aaj ' + Math.min(per, un.length) + ' chapter (' + un.length + ' baaki, ' + left + ' din)', keys: un.slice(0, per) });
+      S.cd = S.cd || {};
+      var pool = chapKeys(nxt).filter(function (k) { return !S.ch[k] || S.cd[k] === today; }), rr = roundRobin(pool);
+      var left = Math.max(1, daysBetween(today, nxt[1]) - 1), per = Math.ceil(rr.length / left), unAll = uncheckedOf(nxt).length;
+      if (rr.length) items.push({ kind: 'study', text: 'Test ' + nxt[0] + ' (' + pretty(nxt[1]) + ') ki taiyari — aaj ' + Math.min(per, rr.length) + ' chapter (' + unAll + ' baaki, ' + left + ' din)', keys: rr.slice(0, per) });
       else items.push({ kind: 'info', text: 'Test ' + nxt[0] + ' ke saare chapters ho gaye — ab PYQ/mini-test karo.' });
     }
     return { S: S, items: items, chapName: chapName };
