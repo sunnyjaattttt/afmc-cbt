@@ -6,38 +6,44 @@
   try { if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return; } catch (e) {}
 
   var css = '' +
-  '@keyframes spUp{from{opacity:0;transform:translateY(16px) scale(.985)}to{opacity:1;transform:none}}' +
-  '@keyframes spView{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:none}}' +
-  '@keyframes spPop{0%{transform:scale(1)}40%{transform:scale(1.18)}100%{transform:scale(1)}}' +
-  '@keyframes spShake{0%,100%{transform:translateX(0)}20%{transform:translateX(-7px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}}' +
-  '@keyframes spGlowG{0%{box-shadow:0 0 0 0 rgba(16,185,129,.55)}100%{box-shadow:0 0 0 14px rgba(16,185,129,0)}}' +
-  '@keyframes spGlowR{0%{box-shadow:0 0 0 0 rgba(244,63,94,.5)}100%{box-shadow:0 0 0 14px rgba(244,63,94,0)}}' +
+  '@keyframes spUp{from{opacity:0;transform:translate3d(0,14px,0)}to{opacity:1;transform:none}}' +
+  '@keyframes spView{from{opacity:0;transform:translate3d(0,18px,0)}to{opacity:1;transform:none}}' +
+  '@keyframes spPop{0%{transform:scale(1)}40%{transform:scale(1.14)}100%{transform:scale(1)}}' +
+  '@keyframes spShake{0%,100%{transform:translateX(0)}20%{transform:translateX(-6px)}40%{transform:translateX(5px)}60%{transform:translateX(-3px)}80%{transform:translateX(2px)}}' +
   '@keyframes spGrowY{from{transform:scaleY(0)}to{transform:scaleY(1)}}' +
-  '@keyframes spPulse{0%,100%{transform:scale(1);text-shadow:0 0 0 rgba(245,185,66,0)}50%{transform:scale(1.045);text-shadow:0 0 18px rgba(245,185,66,.7)}}' +
-  '@keyframes spFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}' +
-  '@keyframes spGlowLogo{0%,100%{filter:drop-shadow(0 0 2px rgba(245,185,66,.25))}50%{filter:drop-shadow(0 0 10px rgba(245,185,66,.75))}}' +
-  '@keyframes spFlame{0%,100%{transform:scale(1) rotate(-3deg)}50%{transform:scale(1.18) rotate(4deg)}}' +
-  '@keyframes spStrike{from{color:#0f172a;opacity:1}to{opacity:.85}}' +
-  '@keyframes spSheen{0%{background-position:-200% 0}100%{background-position:200% 0}}' +
-  '@keyframes spKen{from{transform:scale(1)}to{transform:scale(1.07)}}' +
-  '.sp-in{animation:spUp .45s cubic-bezier(.2,.8,.2,1) both}' +
-  '.sp-view{animation:spView .42s cubic-bezier(.2,.8,.2,1) both}' +
-  '.sp-pop{animation:spPop .38s ease-out,spGlowG .7s ease-out}' +
-  '.sp-shake{animation:spShake .42s ease-in-out,spGlowR .7s ease-out}' +
-  'button{transition:transform .12s ease,filter .12s ease,box-shadow .2s ease}' +
-  'button:not(:disabled):active{transform:scale(.94);filter:brightness(1.08)}' +
-  'main button:not(:disabled):hover{box-shadow:0 4px 14px rgba(74,11,21,.18)}' +
-  'input[type=checkbox]:checked{animation:spPop .35s ease-out}' +
-  '.line-through{animation:spStrike .5s ease-out}' +
-  '#prep-body .rounded.bg-emerald-500[style*="height"],#prep-body .rounded.bg-amber-500[style*="height"]{transform-origin:bottom;animation:spGrowY .8s cubic-bezier(.2,.8,.2,1) both}' +
-  '.pomo-running #pomo-display,.pomo-running #pomo-fs-display{animation:spPulse 2s ease-in-out infinite}' +
-  'header img{animation:spFloat 5s ease-in-out infinite,spGlowLogo 3.5s ease-in-out infinite}' +
-  '#sp-streak,[id*=streak]{}' +
+  '@keyframes spPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.04)}}' +
+  '@keyframes spFloat{0%,100%{transform:translate3d(0,0,0)}50%{transform:translate3d(0,-3px,0)}}' +
+  '@keyframes spFlame{0%,100%{transform:scale(1) rotate(-3deg)}50%{transform:scale(1.15) rotate(4deg)}}' +
+  '.sp-in{animation:spUp .38s cubic-bezier(.2,.8,.2,1) both}' +
+  '.sp-view{animation:spView .34s cubic-bezier(.2,.8,.2,1) both}' +
+  '.sp-pop{animation:spPop .32s ease-out;outline:2px solid #10b981;outline-offset:1px}' +
+  '.sp-shake{animation:spShake .36s ease-in-out;outline:2px solid #f43f5e;outline-offset:1px}' +
+  'button{transition:transform .1s ease}' +
+  'button:not(:disabled):active{transform:scale(.95)}' +
+  'input[type=checkbox]:checked{animation:spPop .3s ease-out}' +
+  '#prep-body .rounded.bg-emerald-500[style*="height"],#prep-body .rounded.bg-amber-500[style*="height"]{transform-origin:bottom;animation:spGrowY .6s cubic-bezier(.2,.8,.2,1) both}' +
+  '.pomo-running #pomo-display,.pomo-running #pomo-fs-display{animation:spPulse 2s ease-in-out infinite;will-change:transform}' +
+  'header img{animation:spFloat 5s ease-in-out infinite;will-change:transform}' +
   '.sp-flame{display:inline-block;animation:spFlame .9s ease-in-out infinite}' +
-  'body::before{animation:spKen 45s ease-in-out infinite alternate;will-change:transform}' +
-  'body.sp-exam::before{animation:none;will-change:auto}' +
+  'html.sp-lite .sp-in,html.sp-lite .sp-view,html.sp-lite .sp-pop,html.sp-lite .sp-shake,html.sp-lite header img,html.sp-lite .sp-flame,html.sp-lite input[type=checkbox]:checked,html.sp-lite .pomo-running #pomo-display,html.sp-lite .pomo-running #pomo-fs-display,html.sp-lite #prep-body .rounded[style*="height"]{animation:none!important}' +
   '#sp-confetti{position:fixed;inset:0;z-index:2147481000;pointer-events:none}';
   var st = document.createElement('style'); st.id = 'sp-anim-css'; st.textContent = css; document.head.appendChild(st);
+
+  /* ---------- adaptive: switch animations off by themselves if the device can't keep 40+ fps ---------- */
+  var LITE = false;
+  function goLite(save) { if (LITE) return; LITE = true; document.documentElement.classList.add('sp-lite'); try { if (save) localStorage.setItem('afmc_anim_lite', '1'); } catch (e) {} }
+  try { if (localStorage.getItem('afmc_anim_lite') === '1') goLite(false); } catch (e) {}
+  try { if ((navigator.deviceMemory && navigator.deviceMemory <= 2) || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 2)) goLite(false); } catch (e) {}
+  var slow = 0, frames = 0, lastT = 0, mon = false;
+  function monitor(ms) { // measure frame times for `ms` after something animated
+    if (mon || LITE) return; mon = true; slow = 0; frames = 0; lastT = 0; var end = performance.now() + ms;
+    (function f(now) {
+      if (lastT) { var dt = now - lastT; if (dt < 500) { frames++; if (dt > 34) slow++; } } lastT = now;
+      if (now < end) requestAnimationFrame(f);
+      else { mon = false; if (frames > 12 && slow / frames > 0.35) goLite(true); }
+    })(performance.now());
+  }
+  window.addEventListener('load', function () { setTimeout(function () { monitor(2500); }, 1500); });
 
   var NOANIM = '#view-cbt,#view-omr,#cbt-root,[id^="cbt-"],#sp-intro,#pomo-fullscreen-overlay,#scratch-drawer';
   function skipNode(n) { return !n.closest || !!n.closest(NOANIM); }
@@ -48,7 +54,7 @@
       var old = document.getElementById('sp-confetti'); if (old) old.remove();
       var c = document.createElement('canvas'); c.id = 'sp-confetti'; document.body.appendChild(c);
       var W = c.width = window.innerWidth, H = c.height = window.innerHeight, x = c.getContext('2d');
-      var cols = ['#f5b942', '#ffd27a', '#e11d48', '#10b981', '#3b82f6', '#a855f7', '#fff'], P = [], N = n || 150;
+      if (LITE) n = Math.min(n || 60, 50); var cols = ['#f5b942', '#ffd27a', '#e11d48', '#10b981', '#3b82f6', '#a855f7', '#fff'], P = [], N = Math.min(n || 90, 110);
       for (var i = 0; i < N; i++) {
         var a = -Math.PI / 2 + (Math.random() - .5) * 1.6, v = 8 + Math.random() * 11;
         P.push({ x: W / 2, y: H * .72, vx: Math.cos(a) * v, vy: Math.sin(a) * v, w: 6 + Math.random() * 6, h: 4 + Math.random() * 5, r: Math.random() * 6.28, vr: (Math.random() - .5) * .4, c: cols[(Math.random() * cols.length) | 0] });
@@ -69,11 +75,12 @@
       var r = sv.apply(this, arguments);
       try {
         document.body.classList.toggle('sp-exam', v === 'cbt' || v === 'omr');
-        if (v !== 'cbt' && v !== 'omr') {
+        if (!LITE && v !== 'cbt' && v !== 'omr') {
           var el = document.getElementById('view-' + v);
           if (el) { el.classList.remove('sp-view'); void el.offsetWidth; el.classList.add('sp-view'); setTimeout(function () { el.classList.remove('sp-view'); }, 600); }
         }
       } catch (e) {}
+      monitor(1200);
       return r;
     };
     w.__spAnim = true; window.switchView = w;
@@ -99,6 +106,9 @@
     });
   }
   var mo = new MutationObserver(function (muts) {
+    if (LITE) return;
+    var total = 0; muts.forEach(function (m) { total += m.addedNodes.length; });
+    if (total > 120) return; // big list render: don't animate, keep it fast
     muts.forEach(function (m) {
       m.addedNodes.forEach(function (n) { if (n.nodeType === 1) { queue.push(n); if (n.children && n.children.length < 40) Array.prototype.forEach.call(n.children, function (c) { queue.push(c); if (c.children && c.children.length < 30) Array.prototype.forEach.call(c.children, function (g) { queue.push(g); }); }); } });
     });
@@ -112,24 +122,19 @@
   observe(); window.addEventListener('load', function () { observe(); setTimeout(observe, 800); });
   document.addEventListener('click', function () { setTimeout(observe, 50); }, true);
 
-  /* ---------- right / wrong feedback (class-change watcher) ---------- */
-  var cmo = new MutationObserver(function (muts) {
-    muts.forEach(function (m) {
-      var t = m.target, now = t.className || '', was = m.oldValue || '';
-      if (typeof now !== 'string' || skipNode(t) || !/^(BUTTON|LABEL|DIV)$/.test(t.tagName)) return;
-      var good = /(bg|border)-emerald-(100|200|400|500|600)/.test(now) && !/(bg|border)-emerald-(100|200|400|500|600)/.test(was);
-      var bad = /(bg|border)-rose-(100|200|400|500)/.test(now) && !/(bg|border)-rose-(100|200|400|500)/.test(was);
-      if (good) { t.classList.remove('sp-pop', 'sp-shake'); void t.offsetWidth; t.classList.add('sp-pop'); setTimeout(function () { t.classList.remove('sp-pop'); }, 800); }
-      else if (bad && t.tagName !== 'DIV') { t.classList.remove('sp-pop', 'sp-shake'); void t.offsetWidth; t.classList.add('sp-shake'); setTimeout(function () { t.classList.remove('sp-shake'); }, 800); }
-    });
-  });
-  function observeCls() {
-    ['view-spoken', 'view-prep', 'view-mini', 'view-mistakes'].forEach(function (id) {
-      var el = document.getElementById(id); if (el && !el.__spCls) { el.__spCls = 1; cmo.observe(el, { attributes: true, attributeFilter: ['class'], attributeOldValue: true, subtree: true }); }
-    });
-  }
-  observeCls(); window.addEventListener('load', function () { observeCls(); setTimeout(observeCls, 800); });
-  document.addEventListener('click', function () { setTimeout(observeCls, 50); }, true);
+  /* ---------- right / wrong feedback (checked on tap only: no heavy observers) ---------- */
+  var GOOD = /(bg|border)-emerald-(50|100|200|400|500|600|700)/, BAD = /(bg|border)-rose-(50|100|200|400|500|600|700)/;
+  document.addEventListener('click', function (e) {
+    if (LITE) return;
+    var t = e.target.closest && e.target.closest('#view-spoken button, #view-prep button, #view-mini button, #view-mistakes button, #view-spoken label, #view-prep label');
+    if (!t || skipNode(t)) return;
+    var was = String(t.className || '');
+    setTimeout(function () {
+      var now = String(t.className || '');
+      if (GOOD.test(now) && !GOOD.test(was)) { t.classList.remove('sp-pop', 'sp-shake'); void t.offsetWidth; t.classList.add('sp-pop'); setTimeout(function () { t.classList.remove('sp-pop'); }, 700); }
+      else if (BAD.test(now) && !BAD.test(was)) { t.classList.remove('sp-pop', 'sp-shake'); void t.offsetWidth; t.classList.add('sp-shake'); setTimeout(function () { t.classList.remove('sp-shake'); }, 700); }
+    }, 60);
+  }, true);
 
   /* ---------- celebrations ---------- */
   document.addEventListener('click', function (e) {
