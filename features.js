@@ -429,6 +429,10 @@
       A.items.forEach(function (it) {
         ah += '<div class="text-sm"><div class="' + (it.kind === 'test' ? 'font-bold text-rose-700' : it.kind === 'catch' ? 'font-semibold text-rose-700' : 'font-semibold text-slate-800') + '">' + (it.kind === 'test' ? '🧪 ' : it.kind === 'catch' ? '📌 ' : it.kind === 'study' ? '📖 ' : '⏰ ') + esc(it.text) + '</div>';
         if (it.keys) it.keys.forEach(function (k) { ah += '<label class="flex items-start gap-2 py-0.5 pl-5"><input type="checkbox" data-pk="' + k + '"' + (A.S.ch[k] ? ' checked' : '') + '><span class="' + (A.S.ch[k] ? 'line-through text-slate-400' : '') + '">' + esc(A.chapName(k)) + '</span></label>'; });
+        if (it.keys && it.keys.length && it.keys.every(function (k) { return A.S.ch[k]; })) {
+          var tn = +it.keys[0].split('|')[0], fid = 'FTS-' + ('0' + (9 - tn)).slice(-2), all = chapKeys(TP[tn - 1]).every(function (k) { return A.S.ch[k]; });
+          ah += '<div class="mt-1 ml-5 p-2 rounded bg-emerald-50 border border-emerald-300"><div class="text-xs font-bold text-emerald-800">✅ Aaj ka task complete!' + (all ? ' Test ' + tn + ' ke saare chapters ho gaye.' : ' (Test ' + tn + ' ke kuch chapters baaki hain, phir bhi de sakte ho)') + '</div><div class="flex flex-wrap gap-2 mt-1"><button type="button" data-tgo="' + fid + '|cbt" class="' + btnCls + '">🧪 Test do (CBT) — ' + fid + '</button><button type="button" data-tgo="' + fid + '|omr" class="px-3 py-1.5 rounded bg-slate-200 font-bold text-sm">OMR</button></div></div>';
+        }
         ah += '</div>';
       });
       ah += '<div class="text-[11px] text-slate-500">Tick karte hi Prep → Test Plan ka chapter progress bhi update ho jata hai.</div></div>';
@@ -450,6 +454,8 @@
     h += '</div></div>';
     body.innerHTML = h;
     Array.prototype.forEach.call(body.querySelectorAll('input[data-pk]'), function (c) { c.addEventListener('change', function () { A.S.cd = A.S.cd || {}; A.S.ch[c.dataset.pk] = c.checked; if (c.checked) A.S.cd[c.dataset.pk] = ymd(); else delete A.S.cd[c.dataset.pk]; save(TPK, A.S); rPlan(); }); });
+    Array.prototype.forEach.call(body.querySelectorAll('button[data-tgo]'), function (b) { b.addEventListener('click', function () { var a = b.dataset.tgo.split('|'); if (typeof window.selectTest === 'function') window.selectTest(a[0], a[1]); }); });
+    if (body.querySelector('button[data-tgo]') && window.spConfetti && !window.__tgoShown) { window.__tgoShown = 1; try { window.spConfetti(120); } catch (e) {} }
     $('pl-date').addEventListener('change', function () { p.date = this.value; save(K.plan, p); rPlan(); });
     $('pl-add').addEventListener('click', function () { var v = $('pl-new').value.trim(); if (!v) return; p.tasks.push({ id: 't' + Date.now(), text: v }); save(K.plan, p); rPlan(); });
     Array.prototype.forEach.call(body.querySelectorAll('input[data-t]'), function (c) {
