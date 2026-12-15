@@ -170,6 +170,7 @@
       body.innerHTML = '<div class="space-y-3 text-center"><div class="text-3xl font-extrabold text-slate-900">' + right + ' / ' + items.length + '</div><div class="text-sm text-slate-600">' + pct + '% correct</div>' +
         '<div class="text-xs text-slate-500">Wrong answers will come back sooner in Revise.</div><button id="pq-back" type="button" class="' + btnCls + '">Back</button></div>';
       $('pq-back').addEventListener('click', render);
+      if (pct >= 70 && window.spConfetti) window.spConfetti(150);
     }
     if (!items.length && picker) { var f0 = picker(null); if (f0) items.push(f0); }
     if (!items.length) { body.innerHTML = '<p class="text-sm text-slate-600">No questions to practise yet.</p>'; return; }

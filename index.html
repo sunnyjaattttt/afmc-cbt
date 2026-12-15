@@ -75046,6 +75046,7 @@ if (typeof window.Chart === 'undefined') {
     if (fsProg) fsProg.style.width = `${pct.toFixed(2)}%`;
 
     if (!pomoInterval) pomoPersist(false);
+    document.body.classList.toggle('pomo-running', !!pomoInterval);
     document.querySelectorAll('.pomo-preset, .pomo-preset-fs').forEach(b => {
       const pf = parseInt(b.dataset.pf, 10);
       const pb = parseInt(b.dataset.pb, 10);
@@ -75150,7 +75151,7 @@ if (typeof window.Chart === 'undefined') {
       pomoEndAt += pomoDurSec() * 1000; rang = true;
     }
     pomoSecLeft = Math.max(0, Math.ceil((pomoEndAt - now) / 1000));
-    if (rang) { pomoRingAlarm(msg); pomoMediaMeta(); if (typeof showToast === 'function') showToast(msg); }
+    if (rang) { pomoRingAlarm(msg); pomoMediaMeta(); if (pomoPhase === 'break' && window.spConfetti) window.spConfetti(120); if (typeof showToast === 'function') showToast(msg); }
     pomoPersist(true); updatePomoUI();
   }
   function togglePomoRun() {
@@ -76180,5 +76181,6 @@ if (typeof window.Chart === 'undefined') {
 })();
 </script>
 <script src="features.js"></script>
+<script src="anim.js"></script>
 </body>
 </html>
