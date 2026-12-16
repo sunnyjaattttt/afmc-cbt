@@ -657,25 +657,63 @@
   }
 
   /* ---------- 5. Study stats ---------- */
+  var SUBJ = ['Physics', 'Chemistry', 'Biology'];
+  function stLoad() { var S = load(K.study, { log: [], run: null }); S.log = S.log || []; S.tg = S.tg || { Physics: 180, Chemistry: 180, Biology: 240 }; S.ex = S.ex || {};
+    if (S.run && S.run.acc === undefined) { S.run = { sub: S.run.sub, acc: Math.max(0, (S.run.seen || S.run.t) - S.run.t), t0: Date.now(), seen: Date.now(), d: ymd(new Date(S.run.t)) }; }
+    return S; }
+  function stEl(S) { return S.run ? S.run.acc + (S.run.t0 ? Date.now() - S.run.t0 : 0) : 0; } // elapsed ms of current run
+  function stMins(S, d, sub) { var m = S.log.filter(function (l) { return l.d === d && (!sub || l.s === sub); }).reduce(function (a, b) { return a + b.m; }, 0); if (S.run && d === ymd() && (!sub || S.run.sub === sub)) m += Math.floor(stEl(S) / 60000); return m; }
+  function stTarget(S, sub) { return (S.tg[sub] || 0) + ((S.ex[ymd()] || {})[sub] || 0); }
+  function fmtHMS(ms) { ms = Math.max(0, Math.floor(ms / 1000)); var h = Math.floor(ms / 3600), m = Math.floor(ms % 3600 / 60), s = ms % 60; return (h ? h + ':' : '') + ('0' + m).slice(-2) + ':' + ('0' + s).slice(-2); }
+  function stStop(S) { if (!S.run) return; var m = Math.max(1, Math.round(stEl(S) / 60000)); S.log.push({ d: S.run.d || ymd(), s: S.run.sub, m: m }); S.run = null; save(K.study, S); stHB(false); stFsHide(); }
+  function stStart(S, sub) { if (S.run) stStop(S); S.run = { sub: sub, acc: 0, t0: Date.now(), seen: Date.now(), d: ymd() }; S.auto = 0; save(K.study, S); stHB(true); stFsShow(); }
+
+  /* full-screen timer */
+  var fsWake = null;
+  function stFsHide() { clearInterval(window.__stFs); var e = document.getElementById('st-fs'); if (e) e.remove(); try { if (fsWake) { fsWake.release(); fsWake = null; } } catch (x) {} }
+  function stFsShow() {
+    var S = stLoad(); if (!S.run) return; stFsHide();
+    var e = document.createElement('div'); e.id = 'st-fs';
+    e.style.cssText = 'position:fixed;inset:0;z-index:2147483000;background:#0b1220;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px;text-align:center;font-family:inherit';
+    e.innerHTML = '<div id="fs-sub" style="font-size:20px;font-weight:800;letter-spacing:.1em;opacity:.8"></div><div id="fs-big" style="font-size:min(22vw,120px);font-weight:900;font-variant-numeric:tabular-nums;line-height:1"></div><div id="fs-lbl" style="font-size:14px;opacity:.7"></div><div style="width:min(80vw,420px);height:10px;border-radius:6px;background:#1e293b;overflow:hidden"><div id="fs-bar" style="height:10px;width:0;background:#22c55e"></div></div><div id="fs-tot" style="font-size:13px;opacity:.7"></div><div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:10px"><button id="fs-pause" style="padding:12px 22px;border-radius:12px;background:#f59e0b;color:#000;font-weight:800"></button><button id="fs-add" style="padding:12px 18px;border-radius:12px;background:#334155;color:#fff;font-weight:700">+15 min target</button><button id="fs-min" style="padding:12px 18px;border-radius:12px;background:#334155;color:#fff;font-weight:700">Chhota karo</button><button id="fs-stop" style="padding:12px 22px;border-radius:12px;background:#dc2626;color:#fff;font-weight:800">Stop &amp; save</button></div><div style="font-size:11px;opacity:.5;max-width:340px">Recents me rakho to chalta rahega. App swipe karke band karoge to pause ho jayega, dobara kholne par wahin se resume hoga.</div>';
+    document.body.appendChild(e);
+    try { if ('wakeLock' in navigator) navigator.wakeLock.request('screen').then(function (w) { fsWake = w; }).catch(function () {}); } catch (x) {}
+    var warned = false;
+    function tick() {
+      var S2 = stLoad(); if (!S2.run) { stFsHide(); return; }
+      var sub = S2.run.sub, tgt = stTarget(S2, sub), doneM = stMins(S2, ymd(), sub), el = stEl(S2);
+      var remMs = tgt ? tgt * 60000 - (doneM * 60000 + (el % 60000)) : 0;
+      document.getElementById('fs-sub').textContent = (S2.run.t0 ? '' : '⏸ PAUSED · ') + sub.toUpperCase();
+      document.getElementById('fs-big').textContent = tgt ? (remMs >= 0 ? fmtHMS(remMs) : '+' + fmtHMS(-remMs)) : fmtHMS(el);
+      document.getElementById('fs-lbl').textContent = tgt ? (remMs >= 0 ? 'aaj ka ' + sub + ' target me baaki' : '🎉 ' + sub + ' target complete — overtime') : 'is session ka time';
+      document.getElementById('fs-bar').style.width = (tgt ? Math.min(100, 100 * (tgt * 60000 - remMs) / (tgt * 60000)) : 0) + '%';
+      document.getElementById('fs-tot').textContent = 'Is session: ' + fmtHMS(el) + ' · Aaj total: ' + Math.floor(stMins(S2, ymd()) / 60) + 'h ' + (stMins(S2, ymd()) % 60) + 'm / 10h';
+      document.getElementById('fs-pause').textContent = S2.run.t0 ? '⏸ Pause' : '▶ Resume';
+      if (tgt && remMs < 0 && !warned) { warned = true; if (window.spConfetti) try { window.spConfetti(150); } catch (x) {} try { navigator.vibrate && navigator.vibrate([300, 150, 300]); } catch (x) {} }
+    }
+    tick(); window.__stFs = setInterval(tick, 500);
+    document.getElementById('fs-pause').onclick = function () { var S2 = stLoad(); if (!S2.run) return; if (S2.run.t0) { S2.run.acc = stEl(S2); S2.run.t0 = 0; stHB(false); } else { S2.run.t0 = Date.now(); S2.run.seen = Date.now(); stHB(true); } save(K.study, S2); tick(); };
+    document.getElementById('fs-add').onclick = function () { var S2 = stLoad(); S2.ex[ymd()] = S2.ex[ymd()] || {}; S2.ex[ymd()][S2.run.sub] = (S2.ex[ymd()][S2.run.sub] || 0) + 15; warned = false; save(K.study, S2); tick(); };
+    document.getElementById('fs-min').onclick = function () { var el = document.getElementById('st-fs'); if (el) el.style.display = 'none'; };
+    document.getElementById('fs-stop').onclick = function () { var S2 = stLoad(); stStop(S2); if (body && body.offsetParent !== null) rStats(); };
+  }
+
   function rStats() {
-    var S = load(K.study, { log: [], run: null }); var t = ymd();
+    var S = stLoad(); var t = ymd();
     var act = load(K.act, {});
-    function minsOn(d) { var m = S.log.filter(function (l) { return l.d === d; }).reduce(function (a, b) { return a + b.m; }, 0); if (S.run && d === ymd()) m += Math.floor((Date.now() - S.run.t) / 60000); return m; }
-    var TGT = 600, tm = minsOn(t), avg7 = Math.round(week7() / 7);
-    function week7() { var w = 0; for (var q = 0; q < 7; q++) w += minsOn(addDays(t, -q)); return w; }
+    function minsOn(d) { return stMins(S, d); }
     var streak = 0; for (var i = 0; i < 365; i++) { var d = addDays(t, -i); if (minsOn(d) > 0 || (act[d] && act[d].q > 0)) streak++; else if (i > 0) break; else continue; }
     var week = 0; for (var j = 0; j < 7; j++) week += minsOn(addDays(t, -j));
-    var h = '<div class="space-y-3">' + (S.auto ? '<div class="rounded-lg bg-amber-100 border border-amber-300 p-2 text-xs font-semibold text-amber-900">⏸ App band hua tha, isliye timer pause ho gaya (' + S.auto + ' min save hue). Dobara Start dabao.</div>' : '') +
-      '<div class="rounded-lg border border-slate-200 p-3"><div class="flex justify-between text-sm font-bold"><span>Aaj ka target: 10h</span><span id="st-pct">' + Math.min(100, Math.round(100 * tm / TGT)) + '%</span></div><div class="h-3 rounded bg-slate-200 mt-1 overflow-hidden"><div id="st-bar" class="h-3 bg-emerald-500" style="width:' + Math.min(100, 100 * tm / TGT) + '%"></div></div><div class="text-[11px] text-slate-500 mt-1">7 din ka average: ' + (avg7 / 60).toFixed(1) + 'h/din (target 10h)' + (tm < TGT ? ' · aaj ' + Math.floor((TGT - tm) / 60) + 'h ' + ((TGT - tm) % 60) + 'm baaki' : ' · 🎉 target pura!') + '</div></div><div class="grid grid-cols-3 gap-2 text-center">' +
-      card('<div class="text-xl font-extrabold" id="st-today">' + Math.floor(minsOn(t) / 60) + 'h ' + (minsOn(t) % 60) + 'm</div><div class="text-[11px] text-slate-500">Today</div>') +
-      card('<div class="text-xl font-extrabold">' + Math.round(week / 6) / 10 + 'h</div><div class="text-[11px] text-slate-500">Last 7 days</div>') +
-      card('<div class="text-xl font-extrabold">' + streak + '</div><div class="text-[11px] text-slate-500">Day streak</div>') + '</div>';
-    h += '<div class="flex flex-wrap items-center gap-2"><select id="st-sub" class="px-2 py-1.5 border border-slate-300 rounded text-sm"><option>Physics</option><option>Chemistry</option><option>Biology</option><option>English</option><option>Other</option></select>';
-    if (S.run) {
-      var mins = Math.max(1, Math.round((Date.now() - S.run.t) / 60000));
-      h += '<span class="text-sm">Running: <b>' + esc(S.run.sub) + '</b> · <span id="st-live">' + mins + '</span> min</span><button id="st-stop" type="button" class="' + btnCls + '">Stop &amp; save</button>';
-    } else h += '<button id="st-start" type="button" class="' + btnCls + '">Start study timer</button>';
-    h += '</div><div class="flex items-center gap-2 text-sm"><input id="st-man" type="number" min="1" max="600" placeholder="minutes" class="w-24 px-2 py-1 border border-slate-300 rounded"><button id="st-add" type="button" class="px-3 py-1.5 rounded bg-slate-200 font-bold">Add manually</button></div>';
+    var TGT = SUBJ.reduce(function (a, sb) { return a + stTarget(S, sb); }, 0), tm = SUBJ.reduce(function (a, sb) { return a + Math.min(stMins(S, t, sb), stTarget(S, sb)); }, 0);
+    var h = '<div class="space-y-3">' + (S.auto ? '<div class="rounded-lg bg-amber-100 border border-amber-300 p-2 text-xs font-semibold text-amber-900">⏸ App band hua tha, timer wahin pause hua (' + S.auto + ' min). Wahin se resume ho gaya.</div>' : '') +
+      '<div class="rounded-lg border border-slate-200 p-3"><div class="flex justify-between text-sm font-bold"><span>Aaj ka target: ' + Math.floor(TGT / 60) + 'h ' + (TGT % 60 ? TGT % 60 + 'm' : '') + '</span><span>' + Math.round(100 * tm / Math.max(1, TGT)) + '%</span></div><div class="h-3 rounded bg-slate-200 mt-1 overflow-hidden"><div class="h-3 bg-emerald-500" style="width:' + Math.min(100, 100 * tm / Math.max(1, TGT)) + '%"></div></div><div class="text-[11px] text-slate-500 mt-1">7 din ka average: ' + (week / 7 / 60).toFixed(1) + 'h/din (goal 10h) · streak ' + streak + ' din 🔥</div></div>';
+    h += '<div class="grid sm:grid-cols-3 gap-2">';
+    SUBJ.forEach(function (sb) {
+      var tg = stTarget(S, sb), dn = stMins(S, t, sb), ok = dn >= tg, run = S.run && S.run.sub === sb;
+      h += '<div class="rounded-lg border ' + (ok ? 'border-emerald-400 bg-emerald-50' : 'border-slate-200') + ' p-3 space-y-2"><div class="flex justify-between font-bold text-sm"><span>' + sb + (ok ? ' ✅' : '') + '</span><span>' + Math.floor(dn / 60) + 'h ' + (dn % 60) + 'm / ' + Math.floor(tg / 60) + 'h ' + (tg % 60 ? tg % 60 + 'm' : '') + '</span></div><div class="h-2 rounded bg-slate-200 overflow-hidden"><div class="h-2 bg-amber-500" style="width:' + Math.min(100, 100 * dn / Math.max(1, tg)) + '%"></div></div>' +
+        '<div class="flex flex-wrap gap-1.5"><button type="button" data-st="' + sb + '" class="' + btnCls + '">' + (run ? '⏱ Timer kholo' : '▶ Start') + '</button><button type="button" data-ex="' + sb + '" class="px-2 py-1.5 rounded bg-slate-200 text-xs font-bold">+15m target</button><button type="button" data-man="' + sb + '" class="px-2 py-1.5 rounded bg-slate-200 text-xs font-bold">+ time jodo</button><button type="button" data-tg="' + sb + '" class="px-2 py-1.5 rounded bg-slate-100 text-xs">edit</button></div></div>';
+    });
+    h += '</div><div class="flex flex-wrap items-center gap-2 text-sm"><button type="button" data-st="English" class="px-3 py-1.5 rounded bg-slate-200 font-bold">▶ English/Other timer</button><span class="text-xs text-slate-500">(bina target ke)</span></div>';
     h += '<div class="text-xs text-slate-500">Last 7 days (hours)</div><div class="flex gap-1 items-end h-24">';
     var mx = 1, arr = []; for (var k = 6; k >= 0; k--) { var dd = addDays(t, -k), m = minsOn(dd); arr.push([dd, m]); if (m > mx) mx = m; }
     arr.forEach(function (a) { h += '<div class="flex-1 text-center text-[10px] text-slate-500"><div class="text-[10px]">' + (a[1] ? (a[1] / 60).toFixed(1) : '') + '</div><div class="mx-auto w-full rounded bg-amber-500" style="height:' + Math.max(a[1] / mx * 64, 2) + 'px"></div>' + a[0].slice(8) + '</div>'; });
@@ -686,10 +724,11 @@
     var aq = 0, ac = 0; Object.keys(act).forEach(function (d) { aq += act[d].q; ac += act[d].c; });
     h += '<div class="text-xs text-slate-500">Practice in Prep: ' + aq + ' questions, ' + (aq ? Math.round(100 * ac / aq) : 0) + '% correct. Today: ' + ((act[t] && act[t].q) || 0) + ' questions.</div></div>';
     body.innerHTML = h;
-    var st = $('st-start'); if (st) st.addEventListener('click', function () { S.run = { t: Date.now(), seen: Date.now(), sub: $('st-sub').value }; S.auto = 0; save(K.study, S); stHB(true); rStats(); });
-    var sp = $('st-stop'); if (sp) sp.addEventListener('click', function () { var m = Math.max(1, Math.round((Date.now() - S.run.t) / 60000)); S.log.push({ d: ymd(new Date(S.run.t)), s: S.run.sub, m: m }); S.run = null; save(K.study, S); stHB(false); rStats(); });
-    if (S.run) { clearInterval(window.__stLive); window.__stLive = setInterval(function () { if (!$('st-live')) { clearInterval(window.__stLive); return; } $('st-live').textContent = Math.max(1, Math.round((Date.now() - S.run.t) / 60000)); var m2 = minsOn(ymd()); if ($('st-bar')) { $('st-bar').style.width = Math.min(100, 100 * m2 / TGT) + '%'; $('st-pct').textContent = Math.min(100, Math.round(100 * m2 / TGT)) + '%'; $('st-today').textContent = Math.floor(m2 / 60) + 'h ' + (m2 % 60) + 'm'; } }, 1000); }
-    $('st-add').addEventListener('click', function () { var m = +$('st-man').value; if (!m) return; S.log.push({ d: ymd(), s: $('st-sub').value, m: m }); save(K.study, S); rStats(); });
+    function each(sel, fn) { Array.prototype.forEach.call(body.querySelectorAll(sel), fn); }
+    each('button[data-st]', function (b) { b.addEventListener('click', function () { var S2 = stLoad(); if (S2.run && S2.run.sub === b.dataset.st) stFsShow(); else stStart(S2, b.dataset.st); }); });
+    each('button[data-ex]', function (b) { b.addEventListener('click', function () { var S2 = stLoad(); S2.ex[t] = S2.ex[t] || {}; S2.ex[t][b.dataset.ex] = (S2.ex[t][b.dataset.ex] || 0) + 15; save(K.study, S2); rStats(); }); });
+    each('button[data-man]', function (b) { b.addEventListener('click', function () { var v = +prompt('Kitne minute jodne hain? (' + b.dataset.man + ')', '30'); if (!v) return; var S2 = stLoad(); S2.log.push({ d: t, s: b.dataset.man, m: v }); save(K.study, S2); rStats(); }); });
+    each('button[data-tg]', function (b) { b.addEventListener('click', function () { var v = +prompt(b.dataset.tg + ' ka roz ka target (minute me)', S.tg[b.dataset.tg]); if (!v) return; var S2 = stLoad(); S2.tg[b.dataset.tg] = v; save(K.study, S2); rStats(); }); });
   }
 
   /* ---------- 6. Formulas ---------- */
@@ -833,24 +872,27 @@
     });
   }
 
-  /* ---------- study timer heartbeat: runs in recents, pauses when app is closed ---------- */
+  /* ---------- study timer heartbeat: runs in recents, pauses when app is closed, resumes on reopen ---------- */
   function stHB(on) {
     clearInterval(window.__stHB);
     if (on) {
       try { if (typeof window.pomoKeepAliveStart === 'function') window.pomoKeepAliveStart(); } catch (e) {}
-      window.__stHB = setInterval(stBeat, 5000);
+      window.__stHB = setInterval(stBeat, 4000);
     } else {
       try { if (typeof window.pomoKeepAliveStop === 'function' && !document.body.classList.contains('pomo-running')) window.pomoKeepAliveStop(); } catch (e) {}
     }
   }
-  function stBeat() { var S = load(K.study, { log: [], run: null }); if (!S.run) { stHB(false); return; } S.run.seen = Date.now(); save(K.study, S); }
+  function stBeat() { var S = stLoad(); if (!S.run || !S.run.t0) { stHB(false); return; } S.run.seen = Date.now(); save(K.study, S); }
   function stRecover() {
-    var S = load(K.study, { log: [], run: null }); if (!S.run) return;
-    var seen = S.run.seen || S.run.t;
-    if (Date.now() - seen > 60000) { // app was closed: credit only up to last heartbeat
-      var m = Math.max(0, Math.floor((seen - S.run.t) / 60000)); if (m > 0) S.log.push({ d: ymd(new Date(S.run.t)), s: S.run.sub, m: m });
-      S.run = null; S.auto = m; save(K.study, S);
-    } else stHB(true);
+    var S = stLoad(); if (!S.run) return;
+    if (S.run.t0) {
+      var seen = S.run.seen || S.run.t0;
+      if (Date.now() - seen > 30000) { // app was closed: count only up to last heartbeat, then resume from there
+        var m = Math.floor(Math.max(0, seen - S.run.t0) / 60000); S.run.acc += Math.max(0, seen - S.run.t0); S.run.t0 = Date.now(); S.run.seen = Date.now(); S.auto = Math.round(S.run.acc / 60000); save(K.study, S);
+      }
+      stHB(true);
+    }
+    stFsShow();
   }
   document.addEventListener('visibilitychange', function () { if (!document.hidden) stBeat(); });
 
