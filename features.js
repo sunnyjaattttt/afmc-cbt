@@ -660,17 +660,20 @@
   function rStats() {
     var S = load(K.study, { log: [], run: null }); var t = ymd();
     var act = load(K.act, {});
-    function minsOn(d) { return S.log.filter(function (l) { return l.d === d; }).reduce(function (a, b) { return a + b.m; }, 0); }
+    function minsOn(d) { var m = S.log.filter(function (l) { return l.d === d; }).reduce(function (a, b) { return a + b.m; }, 0); if (S.run && d === ymd()) m += Math.floor((Date.now() - S.run.t) / 60000); return m; }
+    var TGT = 600, tm = minsOn(t), avg7 = Math.round(week7() / 7);
+    function week7() { var w = 0; for (var q = 0; q < 7; q++) w += minsOn(addDays(t, -q)); return w; }
     var streak = 0; for (var i = 0; i < 365; i++) { var d = addDays(t, -i); if (minsOn(d) > 0 || (act[d] && act[d].q > 0)) streak++; else if (i > 0) break; else continue; }
     var week = 0; for (var j = 0; j < 7; j++) week += minsOn(addDays(t, -j));
-    var h = '<div class="space-y-3"><div class="grid grid-cols-3 gap-2 text-center">' +
-      card('<div class="text-xl font-extrabold">' + Math.floor(minsOn(t) / 60) + 'h ' + (minsOn(t) % 60) + 'm</div><div class="text-[11px] text-slate-500">Today</div>') +
+    var h = '<div class="space-y-3">' + (S.auto ? '<div class="rounded-lg bg-amber-100 border border-amber-300 p-2 text-xs font-semibold text-amber-900">⏸ App band hua tha, isliye timer pause ho gaya (' + S.auto + ' min save hue). Dobara Start dabao.</div>' : '') +
+      '<div class="rounded-lg border border-slate-200 p-3"><div class="flex justify-between text-sm font-bold"><span>Aaj ka target: 10h</span><span id="st-pct">' + Math.min(100, Math.round(100 * tm / TGT)) + '%</span></div><div class="h-3 rounded bg-slate-200 mt-1 overflow-hidden"><div id="st-bar" class="h-3 bg-emerald-500" style="width:' + Math.min(100, 100 * tm / TGT) + '%"></div></div><div class="text-[11px] text-slate-500 mt-1">7 din ka average: ' + (avg7 / 60).toFixed(1) + 'h/din (target 10h)' + (tm < TGT ? ' · aaj ' + Math.floor((TGT - tm) / 60) + 'h ' + ((TGT - tm) % 60) + 'm baaki' : ' · 🎉 target pura!') + '</div></div><div class="grid grid-cols-3 gap-2 text-center">' +
+      card('<div class="text-xl font-extrabold" id="st-today">' + Math.floor(minsOn(t) / 60) + 'h ' + (minsOn(t) % 60) + 'm</div><div class="text-[11px] text-slate-500">Today</div>') +
       card('<div class="text-xl font-extrabold">' + Math.round(week / 6) / 10 + 'h</div><div class="text-[11px] text-slate-500">Last 7 days</div>') +
       card('<div class="text-xl font-extrabold">' + streak + '</div><div class="text-[11px] text-slate-500">Day streak</div>') + '</div>';
     h += '<div class="flex flex-wrap items-center gap-2"><select id="st-sub" class="px-2 py-1.5 border border-slate-300 rounded text-sm"><option>Physics</option><option>Chemistry</option><option>Biology</option><option>English</option><option>Other</option></select>';
     if (S.run) {
       var mins = Math.max(1, Math.round((Date.now() - S.run.t) / 60000));
-      h += '<span class="text-sm">Running: <b>' + esc(S.run.sub) + '</b> · ' + mins + ' min</span><button id="st-stop" type="button" class="' + btnCls + '">Stop &amp; save</button>';
+      h += '<span class="text-sm">Running: <b>' + esc(S.run.sub) + '</b> · <span id="st-live">' + mins + '</span> min</span><button id="st-stop" type="button" class="' + btnCls + '">Stop &amp; save</button>';
     } else h += '<button id="st-start" type="button" class="' + btnCls + '">Start study timer</button>';
     h += '</div><div class="flex items-center gap-2 text-sm"><input id="st-man" type="number" min="1" max="600" placeholder="minutes" class="w-24 px-2 py-1 border border-slate-300 rounded"><button id="st-add" type="button" class="px-3 py-1.5 rounded bg-slate-200 font-bold">Add manually</button></div>';
     h += '<div class="text-xs text-slate-500">Last 7 days (hours)</div><div class="flex gap-1 items-end h-24">';
@@ -683,8 +686,9 @@
     var aq = 0, ac = 0; Object.keys(act).forEach(function (d) { aq += act[d].q; ac += act[d].c; });
     h += '<div class="text-xs text-slate-500">Practice in Prep: ' + aq + ' questions, ' + (aq ? Math.round(100 * ac / aq) : 0) + '% correct. Today: ' + ((act[t] && act[t].q) || 0) + ' questions.</div></div>';
     body.innerHTML = h;
-    var st = $('st-start'); if (st) st.addEventListener('click', function () { S.run = { t: Date.now(), sub: $('st-sub').value }; save(K.study, S); rStats(); });
-    var sp = $('st-stop'); if (sp) sp.addEventListener('click', function () { var m = Math.max(1, Math.round((Date.now() - S.run.t) / 60000)); S.log.push({ d: ymd(), s: S.run.sub, m: m }); S.run = null; save(K.study, S); rStats(); });
+    var st = $('st-start'); if (st) st.addEventListener('click', function () { S.run = { t: Date.now(), seen: Date.now(), sub: $('st-sub').value }; S.auto = 0; save(K.study, S); stHB(true); rStats(); });
+    var sp = $('st-stop'); if (sp) sp.addEventListener('click', function () { var m = Math.max(1, Math.round((Date.now() - S.run.t) / 60000)); S.log.push({ d: ymd(new Date(S.run.t)), s: S.run.sub, m: m }); S.run = null; save(K.study, S); stHB(false); rStats(); });
+    if (S.run) { clearInterval(window.__stLive); window.__stLive = setInterval(function () { if (!$('st-live')) { clearInterval(window.__stLive); return; } $('st-live').textContent = Math.max(1, Math.round((Date.now() - S.run.t) / 60000)); var m2 = minsOn(ymd()); if ($('st-bar')) { $('st-bar').style.width = Math.min(100, 100 * m2 / TGT) + '%'; $('st-pct').textContent = Math.min(100, Math.round(100 * m2 / TGT)) + '%'; $('st-today').textContent = Math.floor(m2 / 60) + 'h ' + (m2 % 60) + 'm'; } }, 1000); }
     $('st-add').addEventListener('click', function () { var m = +$('st-man').value; if (!m) return; S.log.push({ d: ymd(), s: $('st-sub').value, m: m }); save(K.study, S); rStats(); });
   }
 
@@ -829,6 +833,27 @@
     });
   }
 
-  function init() { try { build(); } catch (e) { console.error('prep tools', e); } }
+  /* ---------- study timer heartbeat: runs in recents, pauses when app is closed ---------- */
+  function stHB(on) {
+    clearInterval(window.__stHB);
+    if (on) {
+      try { if (typeof window.pomoKeepAliveStart === 'function') window.pomoKeepAliveStart(); } catch (e) {}
+      window.__stHB = setInterval(stBeat, 5000);
+    } else {
+      try { if (typeof window.pomoKeepAliveStop === 'function' && !document.body.classList.contains('pomo-running')) window.pomoKeepAliveStop(); } catch (e) {}
+    }
+  }
+  function stBeat() { var S = load(K.study, { log: [], run: null }); if (!S.run) { stHB(false); return; } S.run.seen = Date.now(); save(K.study, S); }
+  function stRecover() {
+    var S = load(K.study, { log: [], run: null }); if (!S.run) return;
+    var seen = S.run.seen || S.run.t;
+    if (Date.now() - seen > 60000) { // app was closed: credit only up to last heartbeat
+      var m = Math.max(0, Math.floor((seen - S.run.t) / 60000)); if (m > 0) S.log.push({ d: ymd(new Date(S.run.t)), s: S.run.sub, m: m });
+      S.run = null; S.auto = m; save(K.study, S);
+    } else stHB(true);
+  }
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) stBeat(); });
+
+  function init() { try { stRecover(); } catch (e) {} try { build(); } catch (e) { console.error('prep tools', e); } }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
