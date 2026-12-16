@@ -419,6 +419,56 @@
     if (!p) { p = { date: '', tasks: DEF_TASKS.map(function (t, i) { return { id: 't' + i, text: t }; }), done: {} }; save(K.plan, p); }
     return p;
   }
+  /* ---------- Allen re-attempt tracker (schedule only) ---------- */
+  var ALK = 'afmc_allen_v1';
+  var AL = [
+    { id: 'R1', name: 'Review Test', date: '2026-12-07', info: '80 min · Physics 45 Q', chs: [['Physics', 'Circular Motion', []]] },
+    { id: 'M1', name: 'Minor Test', date: '2026-12-13', info: '180 min · P45 C45 B90', chs: [
+      ['Physics', 'Gravitation', ['Gravitation']], ['Physics', 'Current Electricity', ['Current Electricity']], ['Physics', 'Thermal Physics', ['Thermal Properties of Matter']],
+      ['Chemistry', 'Periodic Table', ['Classification of Elements and Periodicity in Properties']],
+      ['Biology', 'Endocrine System', ['Chemical Coordination and Integration']], ['Biology', 'Locomotion & Movement', ['Locomotion and Movement']],
+      ['Biology', 'Plant Physiology', ['Photosynthesis in Plants', 'Respiration in Plants', 'Plant Growth and Development']], ['Biology', 'Biomolecules', ['Biomolecules']]] },
+    { id: 'N1', name: 'Next test (Mon 21 Dec)', date: '2026-12-21', info: 'Dost dega, tum baad me re-attempt karoge', chs: [
+      ['Biology', 'Cell Biology', ['Cell: The Unit of Life', 'Cell Cycle and Cell Division']], ['Biology', 'Human Reproduction', ['Human Reproduction']], ['Biology', 'Reproductive Health', ['Reproductive Health']],
+      ['Chemistry', 'Chemical Kinetics', ['Chemical Kinetics']], ['Chemistry', 'Ek aur Chemistry chapter (naam yaad aaye to batana)', []]] }
+  ];
+  function tpKeysByName(names) {
+    var out = [];
+    names.forEach(function (nm) { TP.forEach(function (t) { if (typeof t[2] === 'string') return; Object.keys(t[2]).forEach(function (sb) { t[2][sb].forEach(function (c, i) { if (c === nm) out.push(t[0] + '|' + sb + '|' + i); }); }); }); });
+    return out;
+  }
+  function allenHtml(TS) {
+    var AS = load(ALK, { done: {}, ch: {}, sc: {} }); AS.done = AS.done || {}; AS.ch = AS.ch || {}; AS.sc = AS.sc || {};
+    var today = ymd(), h = '<div class="rounded-lg border border-indigo-300 bg-indigo-50 p-3 space-y-2"><div class="font-bold text-sm">Allen re-attempts (dost ke tests)</div>';
+    AL.forEach(function (t) {
+      var n = t.chs.length, dn = 0;
+      var rows = t.chs.map(function (c, i) {
+        var lk = tpKeysByName(c[2]), ak = t.id + '|' + i, on = !!AS.ch[ak] || (lk.length > 0 && lk.every(function (k) { return TS.ch[k]; }));
+        if (on) dn++;
+        return '<label class="flex items-start gap-2 py-0.5 pl-3"><input type="checkbox" data-ak="' + ak + '"' + (on ? ' checked' : '') + '><span class="' + (on ? 'line-through text-slate-400' : '') + '">' + esc(c[1]) + ' <span class="text-[10px] text-slate-500">(' + c[0] + (lk.length ? ' · Test Plan se linked' : '') + ')</span></span></label>';
+      }).join('');
+      var isDone = AS.done[t.id], future = t.date > today, all = dn === n;
+      h += '<div class="text-sm border-t border-indigo-200 pt-2"><div class="font-semibold ' + (isDone ? 'line-through text-slate-400' : 'text-indigo-900') + '">' + (isDone ? '✔ ' : '📝 ') + esc(t.name) + ' — ' + pretty(t.date) + ' <span class="text-[11px] font-normal text-slate-500">(' + dn + '/' + n + ' chapters)</span></div><div class="text-[11px] text-slate-500 pl-3">' + esc(t.info) + (future ? ' · abhi test hua nahi' : '') + '</div>' + rows;
+      if (isDone) h += '<div class="pl-3 text-xs text-emerald-700 font-bold">Re-attempt done' + (AS.sc[t.id] ? ' · score ' + esc(AS.sc[t.id]) : '') + ' <button type="button" data-aundo="' + t.id + '" class="underline text-slate-500 font-normal">undo</button></div>';
+      else if (all) h += '<div class="mt-1 ml-3 p-2 rounded bg-emerald-50 border border-emerald-300"><div class="text-xs font-bold text-emerald-800">✅ Saare chapters complete! Ab Allen app me ' + esc(t.name) + ' re-attempt karo' + (future ? ' (test dost ke dene ke baad)' : '') + '.</div><button type="button" data-adone="' + t.id + '" class="mt-1 ' + btnCls + '">Re-attempt kar liya ✔</button></div>';
+      h += '</div>';
+    });
+    return h + '<div class="text-[11px] text-slate-500">Common chapter yahan tick karo to Test Plan me bhi done ho jata hai (aur usi tarah ulta).</div></div>';
+  }
+  function allenBind(TS, redo) {
+    var AS = load(ALK, { done: {}, ch: {}, sc: {} }); AS.done = AS.done || {}; AS.ch = AS.ch || {}; AS.sc = AS.sc || {};
+    Array.prototype.forEach.call(body.querySelectorAll('input[data-ak]'), function (c) {
+      c.addEventListener('change', function () {
+        var a = c.dataset.ak.split('|'), t = AL.filter(function (x) { return x.id === a[0]; })[0], lk = tpKeysByName(t.chs[+a[1]][2]);
+        TS.cd = TS.cd || {}; AS.ch[c.dataset.ak] = c.checked;
+        lk.forEach(function (k) { TS.ch[k] = c.checked; if (c.checked) TS.cd[k] = ymd(); else delete TS.cd[k]; });
+        save(ALK, AS); save(TPK, TS); redo();
+      });
+    });
+    Array.prototype.forEach.call(body.querySelectorAll('button[data-adone]'), function (b) { b.addEventListener('click', function () { var v = prompt('Score kitna aaya? (optional)', ''); AS.done[b.dataset.adone] = 1; if (v) AS.sc[b.dataset.adone] = v; save(ALK, AS); if (window.spConfetti) try { window.spConfetti(150); } catch (e) {} redo(); }); });
+    Array.prototype.forEach.call(body.querySelectorAll('button[data-aundo]'), function (b) { b.addEventListener('click', function () { delete AS.done[b.dataset.aundo]; save(ALK, AS); redo(); }); });
+  }
+
   function rPlan() {
     var p = getPlan(); var t = ymd(); var done = p.done[t] || {};
     var left = p.date ? daysBetween(t, p.date) : null;
@@ -437,7 +487,7 @@
       });
       ah += '<div class="text-[11px] text-slate-500">Tick karte hi Prep → Test Plan ka chapter progress bhi update ho jata hai.</div></div>';
     } else ah = '<div class="rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm text-slate-600">Aaj ke liye Test Plan me koi khaas kaam nahi. Neeche apne daily tasks use karo.</div>';
-    var h = '<div class="space-y-3">' + ah +
+    var h = '<div class="space-y-3">' + ah + allenHtml(A.S) +
       '<div class="flex flex-wrap items-center gap-2 text-sm"><label for="pl-date">Exam date</label><input id="pl-date" type="date" value="' + esc(p.date) + '" class="px-2 py-1 border border-slate-300 rounded">' +
       (left !== null ? '<span class="font-bold ' + (left < 0 ? 'text-slate-500' : 'text-amber-800') + '">' + (left < 0 ? 'Exam date passed' : left + ' days left') + '</span>' : '<span class="text-xs text-slate-500">Set your exam date to see the countdown</span>') + '</div>' +
       card('<div class="text-sm font-bold">Today: ' + finished + ' / ' + p.tasks.length + ' done</div>');
@@ -456,6 +506,7 @@
     Array.prototype.forEach.call(body.querySelectorAll('input[data-pk]'), function (c) { c.addEventListener('change', function () { A.S.cd = A.S.cd || {}; A.S.ch[c.dataset.pk] = c.checked; if (c.checked) A.S.cd[c.dataset.pk] = ymd(); else delete A.S.cd[c.dataset.pk]; save(TPK, A.S); rPlan(); }); });
     Array.prototype.forEach.call(body.querySelectorAll('button[data-tgo]'), function (b) { b.addEventListener('click', function () { var a = b.dataset.tgo.split('|'); if (typeof window.selectTest === 'function') window.selectTest(a[0], a[1]); }); });
     if (body.querySelector('button[data-tgo]') && window.spConfetti && !window.__tgoShown) { window.__tgoShown = 1; try { window.spConfetti(120); } catch (e) {} }
+    allenBind(A.S, rPlan);
     $('pl-date').addEventListener('change', function () { p.date = this.value; save(K.plan, p); rPlan(); });
     $('pl-add').addEventListener('click', function () { var v = $('pl-new').value.trim(); if (!v) return; p.tasks.push({ id: 't' + Date.now(), text: v }); save(K.plan, p); rPlan(); });
     Array.prototype.forEach.call(body.querySelectorAll('input[data-t]'), function (c) {
