@@ -40,30 +40,30 @@
   function $(id) { return document.getElementById(id); }
 
   function loginForm(msg) {
-    showGate('<p>Login karo. Access admin deta hai.</p><input id="ga-e" type="email" placeholder="Email" autocomplete="username"><input id="ga-p" type="password" placeholder="Password (kam se kam 6 akshar)" autocomplete="current-password"><div><button class="sp-p" id="ga-in">Login</button><button class="sp-s" id="ga-up">Naya account</button><button class="sp-s" id="ga-fp">Password bhool gaye</button></div><div class="er" id="ga-er">' + esc(msg || '') + '</div>');
+    showGate('<p>Log in to continue. Access is granted by the admin.</p><input id="ga-e" type="email" placeholder="Email" autocomplete="username"><input id="ga-p" type="password" placeholder="Password (min 6 characters)" autocomplete="current-password"><div><button class="sp-p" id="ga-in">Login</button><button class="sp-s" id="ga-up">Create account</button><button class="sp-s" id="ga-fp">Forgot password</button></div><div class="er" id="ga-er">' + esc(msg || '') + '</div>');
     function creds() { return [$('ga-e').value.trim().toLowerCase(), $('ga-p').value]; }
     function fail(e) { $('ga-er').textContent = nice(e); }
     $('ga-in').onclick = function () { var c = creds(); sdk().then(function () { return firebase.auth().signInWithEmailAndPassword(c[0], c[1]); }).catch(fail); };
     $('ga-up').onclick = function () { var c = creds(); sdk().then(function () { return firebase.auth().createUserWithEmailAndPassword(c[0], c[1]); }).then(function (u) { return u.user.sendEmailVerification(); }).catch(fail); };
-    $('ga-fp').onclick = function () { var c = creds(); if (!c[0]) { $('ga-er').textContent = 'Pehle email likho.'; return; } sdk().then(function () { return firebase.auth().sendPasswordResetEmail(c[0]); }).then(function () { $('ga-er').textContent = 'Reset link email par bhej diya.'; }).catch(fail); };
+    $('ga-fp').onclick = function () { var c = creds(); if (!c[0]) { $('ga-er').textContent = 'Enter your email first.'; return; } sdk().then(function () { return firebase.auth().sendPasswordResetEmail(c[0]); }).then(function () { $('ga-er').textContent = 'Password reset link sent to your email.'; }).catch(fail); };
   }
   function nice(e) {
-    var c = (e && e.code) || ''; if (c.indexOf('wrong-password') >= 0 || c.indexOf('invalid-credential') >= 0 || c.indexOf('user-not-found') >= 0) return 'Email ya password galat hai.';
-    if (c.indexOf('email-already') >= 0) return 'Ye email pehle se hai — Login dabao.'; if (c.indexOf('weak-password') >= 0) return 'Password kam se kam 6 akshar ka rakho.';
-    if (c.indexOf('invalid-email') >= 0) return 'Email sahi likho.'; if (c.indexOf('network') >= 0 || (e && e.message === 'sdk')) return 'Internet chahiye (pehli baar login ke liye).'; if (c.indexOf('too-many') >= 0) return 'Bahut koshish ho gayi, thodi der baad try karo.';
+    var c = (e && e.code) || ''; if (c.indexOf('wrong-password') >= 0 || c.indexOf('invalid-credential') >= 0 || c.indexOf('user-not-found') >= 0) return 'Wrong email or password.';
+    if (c.indexOf('email-already') >= 0) return 'This email already has an account — tap Login.'; if (c.indexOf('weak-password') >= 0) return 'Password must be at least 6 characters.';
+    if (c.indexOf('invalid-email') >= 0) return 'Enter a valid email.'; if (c.indexOf('network') >= 0 || (e && e.message === 'sdk')) return 'Internet is needed for the first login.'; if (c.indexOf('too-many') >= 0) return 'Too many attempts, try again later.';
     return 'Error: ' + (c || (e && e.message) || 'unknown');
   }
   function logout() { clearCache(); try { if (window.firebase && firebase.apps.length) firebase.auth().signOut(); } catch (e) {} location.reload(); }
 
   /* ---------- access check ---------- */
   function verifyPanel(user) {
-    showGate('<p>Email verify karo: <b>' + esc(user.email) + '</b> par link bheja hai. Link dabao, phir niche button dabao.</p><div><button class="sp-p" id="gv-ok">Maine verify kar liya</button><button class="sp-s" id="gv-re">Link dobara bhejo</button><button class="sp-s" id="gv-lo">Logout</button></div><div class="er" id="gv-er"></div>');
-    $('gv-ok').onclick = function () { user.reload().then(function () { if (user.emailVerified) check(user); else $('gv-er').textContent = 'Abhi verify nahi hua. Spam folder bhi dekho.'; }); };
-    $('gv-re').onclick = function () { user.sendEmailVerification().then(function () { $('gv-er').textContent = 'Link bhej diya.'; }).catch(function (e) { $('gv-er').textContent = nice(e); }); };
+    showGate('<p>Please verify your email: <b>' + esc(user.email) + '</b> — a link was sent. Open it, then tap the button below.</p><div><button class="sp-p" id="gv-ok">I have verified</button><button class="sp-s" id="gv-re">Resend link</button><button class="sp-s" id="gv-lo">Logout</button></div><div class="er" id="gv-er"></div>');
+    $('gv-ok').onclick = function () { user.reload().then(function () { if (user.emailVerified) check(user); else $('gv-er').textContent = 'Not verified yet. Check your spam folder too.'; }); };
+    $('gv-re').onclick = function () { user.sendEmailVerification().then(function () { $('gv-er').textContent = 'Link sent.'; }).catch(function (e) { $('gv-er').textContent = nice(e); }); };
     $('gv-lo').onclick = logout;
   }
   function pendingPanel(user, why) {
-    showGate('<p>' + esc(why) + '</p><p><b>' + esc(user.email) + '</b></p><div><button class="sp-p" id="gp-re">Dobara check karo</button><button class="sp-s" id="gp-lo">Logout</button></div>');
+    showGate('<p>' + esc(why) + '</p><p><b>' + esc(user.email) + '</b></p><div><button class="sp-p" id="gp-re">Check again</button><button class="sp-s" id="gp-lo">Logout</button></div>');
     $('gp-re').onclick = function () { check(user); }; $('gp-lo').onclick = logout;
   }
   function allow(email) { setCache(email); isAdmin = email === ADMIN; hideGate(); addPill(); }
@@ -77,8 +77,8 @@
       if (x && x.on !== false && (!x.until || x.until >= today())) return allow(email);
       db.collection('requests').doc(email).set({ email: email, at: Date.now() }).catch(function () {});
       clearCache();
-      pendingPanel(user, x && x.until && x.until < today() ? 'Tumhara access khatam ho gaya. Admin se renew karwao.' : 'Access abhi nahi mila. Admin ko bolo ki is email ko approve kare, phir "Dobara check karo" dabao.');
-    }).catch(function (e) { if (cached()) { hideGate(); } else pendingPanel(user, 'Check nahi ho paya (' + nice(e) + ')'); });
+      pendingPanel(user, x && x.until && x.until < today() ? 'Your access has expired. Ask the admin to renew it.' : 'You do not have access yet. Ask the admin to approve this email, then tap "Check again".');
+    }).catch(function (e) { if (cached()) { hideGate(); } else pendingPanel(user, 'Could not check (' + nice(e) + ')'); });
   }
 
   /* ---------- admin panel ---------- */
@@ -93,13 +93,13 @@
       el = document.createElement('div'); el.id = 'sp-adm'; document.body.appendChild(el);
       function render() {
         Promise.all([db.collection('allowed').get(), db.collection('requests').get()]).then(function (r) {
-          var h = '<div class="w"><h2>Admin — kaun use kar sakta hai</h2><button class="sp-ab sp-s" id="ad-x">✕ Band karo</button>';
-          h += '<h3>Naya user jodo</h3><div class="row"><input id="ad-e" type="email" placeholder="email" style="flex:1;min-width:160px"><input id="ad-d" type="number" placeholder="din (khali = hamesha)" style="width:150px"><button class="sp-ab sp-p" id="ad-add">Add</button></div>';
-          h += '<h3>Access maang rahe (' + r[1].size + ')</h3>';
-          r[1].forEach(function (d) { h += '<div class="row"><b>' + esc(d.id) + '</b><button class="sp-ab sp-p" data-ap="' + esc(d.id) + '">Approve</button><button class="sp-ab sp-s" data-rj="' + esc(d.id) + '">Hatao</button></div>'; });
+          var h = '<div class="w"><h2>Admin — who can use the app</h2><button class="sp-ab sp-s" id="ad-x">✕ Close</button>';
+          h += '<h3>Add a user</h3><div class="row"><input id="ad-e" type="email" placeholder="email" style="flex:1;min-width:160px"><input id="ad-d" type="number" placeholder="days (empty = forever)" style="width:150px"><button class="sp-ab sp-p" id="ad-add">Add</button></div>';
+          h += '<h3>Access requests (' + r[1].size + ')</h3>';
+          r[1].forEach(function (d) { h += '<div class="row"><b>' + esc(d.id) + '</b><button class="sp-ab sp-p" data-ap="' + esc(d.id) + '">Approve</button><button class="sp-ab sp-s" data-rj="' + esc(d.id) + '">Dismiss</button></div>'; });
           h += '<h3>Approved users (' + r[0].size + ')</h3>';
-          r[0].forEach(function (d) { var x = d.data(); h += '<div class="row"><b>' + esc(d.id) + '</b><span>' + (x.until ? 'tak ' + esc(x.until) : 'hamesha') + '</span><button class="sp-ab sp-s" data-ex="' + esc(d.id) + '">+30 din</button><button class="sp-ab sp-r" data-rm="' + esc(d.id) + '">Access band</button></div>'; });
-          h += '<p style="color:#94a3b8;font-size:12px;margin-top:16px">Hatane par user ka access uske agle online khulne par band hota hai (offline me max 3 din).</p></div>';
+          r[0].forEach(function (d) { var x = d.data(); h += '<div class="row"><b>' + esc(d.id) + '</b><span>' + (x.until ? 'until ' + esc(x.until) : 'forever') + '</span><button class="sp-ab sp-s" data-ex="' + esc(d.id) + '">+30 days</button><button class="sp-ab sp-r" data-rm="' + esc(d.id) + '">Remove access</button></div>'; });
+          h += '<p style="color:#94a3b8;font-size:12px;margin-top:16px">A removed user loses access the next time they open the app online (up to 3 days if offline).</p></div>';
           el.innerHTML = h;
           $('ad-x').onclick = function () { el.remove(); };
           function days(n) { if (!n) return ''; var d = new Date(); d.setDate(d.getDate() + n); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
@@ -107,9 +107,9 @@
           $('ad-add').onclick = function () { var e = $('ad-e').value.trim().toLowerCase(); if (!e) return; grant(e, +$('ad-d').value || 0).then(render); };
           Array.prototype.forEach.call(el.querySelectorAll('[data-ap]'), function (b) { b.onclick = function () { grant(b.dataset.ap, 0).then(render); }; });
           Array.prototype.forEach.call(el.querySelectorAll('[data-rj]'), function (b) { b.onclick = function () { db.collection('requests').doc(b.dataset.rj).delete().then(render); }; });
-          Array.prototype.forEach.call(el.querySelectorAll('[data-rm]'), function (b) { b.onclick = function () { if (confirm(b.dataset.rm + ' ka access band karein?')) db.collection('allowed').doc(b.dataset.rm).delete().then(render); }; });
+          Array.prototype.forEach.call(el.querySelectorAll('[data-rm]'), function (b) { b.onclick = function () { if (confirm(b.dataset.rm + ' — remove access?')) db.collection('allowed').doc(b.dataset.rm).delete().then(render); }; });
           Array.prototype.forEach.call(el.querySelectorAll('[data-ex]'), function (b) { b.onclick = function () { db.collection('allowed').doc(b.dataset.ex).get().then(function (d) { var x = d.data() || {}, base = x.until && x.until > today() ? new Date(x.until) : new Date(); base.setDate(base.getDate() + 30); x.until = base.getFullYear() + '-' + ('0' + (base.getMonth() + 1)).slice(-2) + '-' + ('0' + base.getDate()).slice(-2); return db.collection('allowed').doc(b.dataset.ex).set(x); }).then(render); }; });
-        }).catch(function (e) { el.innerHTML = '<div class="w"><h2>Admin</h2><p>Load nahi hua: ' + esc(nice(e)) + '</p><button class="sp-ab sp-s" id="ad-x">Band</button></div>'; $('ad-x').onclick = function () { el.remove(); }; });
+        }).catch(function (e) { el.innerHTML = '<div class="w"><h2>Admin</h2><p>Could not load: ' + esc(nice(e)) + '</p><button class="sp-ab sp-s" id="ad-x">Close</button></div>'; $('ad-x').onclick = function () { el.remove(); }; });
       }
       render();
     }).catch(function (e) { alert(nice(e)); });
@@ -120,12 +120,12 @@
     ensureCss();
     var c = cached();
     if (c) { isAdmin = c.email === ADMIN; addPill(); }
-    else showGate('<p>Check ho raha hai…</p>');
+    else showGate('<p>Checking…</p>');
     sdk().then(function () {
       firebase.auth().onAuthStateChanged(function (u) {
         if (u) check(u); else { clearCache(); if (pill) { pill.remove(); pill = null; } loginForm(); }
       });
-    }).catch(function () { if (!cached()) loginForm('Internet chahiye (pehli baar login ke liye).'); });
+    }).catch(function () { if (!cached()) loginForm('Internet is needed for the first login.'); });
   }
   if (document.body) start(); else document.addEventListener('DOMContentLoaded', start);
 })();
