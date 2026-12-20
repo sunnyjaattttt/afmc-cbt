@@ -46,22 +46,6 @@ delete window.SPScanIndex;
 // =========================================================================
 window.SPText?.prepare(TESTS);
 const SUITE_STORAGE_KEY = 'fts_suite_14_state_v2';
-try {
-  // One-time clean reset of old storage so FTS-01 starts completely fresh
-  if (!localStorage.getItem('fts01_reset_v2_done')) {
-    const oldRaw = localStorage.getItem('fts_suite_15_state_v1');
-    if (oldRaw) {
-      try {
-        const parsed = JSON.parse(oldRaw);
-        if (parsed && parsed.tests && parsed.tests['FTS-01']) {
-          delete parsed.tests['FTS-01'];
-          localStorage.setItem(SUITE_STORAGE_KEY, JSON.stringify(parsed));
-        }
-      } catch(e) {}
-    }
-    localStorage.setItem('fts01_reset_v2_done', '1');
-  }
-} catch(e) {}
 const LEGACY_FTS01_KEY = 'fts01a_cbt_state_v1';
 
 function createDefaultTestState(testId) {
@@ -142,6 +126,7 @@ function saveState() {
 }
 
 function selectTest(tid, targetView) {
+  if (!Platform.allows(tid) || (state.examStarted && !state.submitted)) return;
   if (!TESTS[tid] || !TESTS[tid].ready) {
     showToast(`${tid} is a placeholder slot. Upload its PDF & Answer Key next!`);
     return;
@@ -161,7 +146,6 @@ function updateHeaderMeta() {
   document.getElementById('lockdown-test-subtitle').textContent = `${t.title} • ${t.date} • 180 Min • +4 / −1 Marking`;
   document.getElementById('sub-banner-info').innerHTML =
     `<strong>Active Paper: ${t.title} (${t.date})</strong> • All <strong>180 questions</strong> &amp; official solutions loaded. Answers stay <strong>locked until submission</strong>.`;
-  document.getElementById('omr-title').textContent = `${t.id} Quick OMR Entry — All 180 Questions`;
   document.getElementById('analysis-report-title').textContent = `${t.title} Paper Analysis Report`;
   const scopeSel = document.getElementById('analysis-scope');
   if (t.id !== 'FTS-01') {
@@ -192,25 +176,59 @@ function formatMinSec(sec) {
   return m > 0 ? `${m}m ${s}s` : `${s}s`;
 }
 
-function startTimers() {
-  if (mainTimerInterval) clearInterval(mainTimerInterval);
-  mainTimerInterval = setInterval(() => {
-    if (suiteState.view === 'cbt' && state.examStarted && !state.paused && !state.submitted) {
-      if (state.timerSec > 0) {
-        state.timerSec--;
-        document.dispatchEvent(new Event('sunny-tick'));
-        state.timeSpent[state.currentQ] = (state.timeSpent[state.currentQ] || 0) + 1;
-        document.getElementById('timer-display').textContent = formatHMS(state.timerSec);
-        document.getElementById('q-timer-display').textContent = `${state.timeSpent[state.currentQ]}s`;
-        if (state.timerSec % 5 === 0) saveState();
-      } else {
-        state.submitted = true;
-        saveState();
-        showToast('Time is up! Submitting test for analysis.');
-        switchView('analysis');
-      }
-    }
-  }, 1000);
+function ensureClock(){
+  if (!state.expiresAt) {
+    state.startedAt=Date.now();
+    state.expiresAt=state.startedAt+state.timerSec*1000;
+    saveState();
+  }
+}
+function finishExam(){
+  if (state.submitted || !state.examStarted) return;
+  state.submittedAt=Math.min(Date.now(),state.expiresAt);
+  state.submitted=true;
+  state.examStarted=false;
+  document.getElementById('confirm-modal').classList.add('hidden');
+  document.getElementById('lockdown-violation-overlay').classList.add('hidden');
+  modalAction=null;
+  saveState();
+  exitFullscreenSafe();
+  switchView('analysis');
+}
+function tick(){
+  if (!state.examStarted || state.submitted) return;
+  ensureClock();
+  const remaining=Math.max(0,Math.ceil((state.expiresAt-Date.now())/1000));
+  const elapsed=Math.max(0,state.timerSec-remaining);
+  if (elapsed) {
+    state.timerSec=remaining;
+    const n=state.currentQ;
+    state.timeSpent[n]=(state.timeSpent[n]||0)+elapsed;
+    document.getElementById('timer-display').textContent=formatHMS(remaining);
+    document.getElementById('q-timer-display').textContent=state.timeSpent[n]+'s';
+    document.dispatchEvent(new Event('sunny-tick'));
+    if (remaining%5===0)saveState();
+  }
+  if (!remaining)finishExam();
+}
+function startTimers(){
+  tick();
+  mainTimerInterval=setInterval(tick,500);
+  window.addEventListener('pageshow',tick);
+  document.addEventListener('visibilitychange',tick);
+  document.addEventListener('click',e=>{
+    if (!state.examStarted || state.submitted) return;
+    tick();
+    if (state.submitted) {e.preventDefault();e.stopImmediatePropagation()}
+  },true);
+}
+function handleSubmitPrompt(){
+  tick();
+  if (!state.examStarted || state.submitted) return;
+  const total=activeQuestions().length;
+  const answered=Object.keys(state.responses).length;
+  const marked=Object.values(state.status).filter(v=>v.includes('marked')).length;
+  openConfirm('Submit examination?', `${total} questions · ${answered} answered · ${total-answered} unanswered · ${marked} marked for review · ${formatHMS(state.timerSec)} remaining`, 'Submit examination', finishExam);
 }
 
 function showToast(msg) {
@@ -234,9 +252,11 @@ function updateAnalysisTabLabel() {
 }
 
 function switchView(v) {
+  if (!Platform.can(v)) return;
+  if (v==='cbt' && state.submitted) v='analysis';
   suiteState.view = v;
   updateAnalysisTabLabel();
-  ['tests', 'cbt', 'omr', 'analysis', 'mini', 'mistakes', 'vault', 'progress', 'spoken'].forEach(id => {
+  ['tests', 'cbt', 'analysis', 'mini', 'mistakes', 'vault', 'progress', 'spoken'].forEach(id => {
     const viewEl = document.getElementById(`view-${id}`);
     const btn = document.getElementById(`tab-${id}`);
     if (viewEl) viewEl.classList.toggle('hidden', id !== v);
@@ -255,7 +275,6 @@ function switchView(v) {
     document.dispatchEvent(new Event('sunny-dashboard'));
   }
   if (v === 'cbt') renderCBT();
-  if (v === 'omr') renderOMR();
   if (v === 'analysis') renderAnalysis();
   if (v === 'mistakes' && typeof window.renderMistakesView === 'function') window.renderMistakesView();
   if (v === 'vault' && typeof window.renderVaultView === 'function') window.renderVaultView();
@@ -274,9 +293,10 @@ function switchView(v) {
 // =========================================================================
 function renderTestsDashboard() {
   const grid = document.getElementById('tests-grid');
-  const first = grid.children.length !== TEST_IDS.length;
+  const visible = TEST_IDS.filter(Platform.allows);
+  const first = grid.children.length !== visible.length;
   if (first) grid.replaceChildren();
-  TEST_IDS.forEach((tid, i) => {
+  visible.forEach((tid, i) => {
     const t = TESTS[tid];
     const st = suiteState.tests[tid] || {};
     const attCount = Object.keys(st.responses || {}).length;
@@ -285,9 +305,10 @@ function renderTestsDashboard() {
     const key = [tid, isAct, attCount, st.submitted ? JSON.stringify(st.responses) : ''].join('|');
     if (!first && grid.children[i].dataset.cardKey === key) return;
     const card = document.createElement('div');
+    card.dataset.paper = tid;
     card.dataset.cardKey = key;
     if (t.ready) {
-      let badgeHtml = `<span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-bold">Ready • 180 Qs</span>`;
+      let badgeHtml = `<span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-bold">Ready · ${t.questions.length} questions</span>`;
       if (st.submitted) {
         let corr = 0, inc = 0;
         t.questions.forEach(q => {
@@ -295,9 +316,9 @@ function renderTestsDashboard() {
           if (r) { if (r === q.a) corr++; else inc++; }
         });
         const sc = corr * 4 - inc;
-        badgeHtml = `<span class="px-2 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200 text-[11px] font-bold">Submitted • ${sc}/720</span>`;
+        badgeHtml = `<span class="px-2 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200 text-[11px] font-bold">Submitted • ${sc}/${t.questions.length*4}</span>`;
       } else if (attCount > 0) {
-        badgeHtml = `<span class="px-2 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200 text-[11px] font-bold">In Progress • ${attCount}/180</span>`;
+        badgeHtml = `<span class="px-2 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200 text-[11px] font-bold">In Progress • ${attCount}/${t.questions.length}</span>`;
       }
 
       const chapList = Object.entries(t.chapters).map(([s, chs]) =>
@@ -309,22 +330,20 @@ function renderTestsDashboard() {
         <div>
           <div class="flex items-center justify-between gap-2 mb-1.5">
             <div class="flex items-center gap-2">
-              <span class="px-2 py-0.5 rounded bg-[#4a0b15] text-amber-300 text-xs font-bold">${t.id}</span>
+              <span class="px-2 py-0.5 rounded bg-[#4a0b15] text-amber-300 text-xs font-bold">${Platform.pro(tid)?'Pro':'Plus'}</span>
               <span class="text-xs text-slate-500 font-medium">${t.date}</span>
             </div>
             ${badgeHtml}
           </div>
-          <h3 class="text-sm font-extrabold text-slate-900">${t.title}</h3>
+          <h3 class="text-sm font-extrabold text-slate-900">${Platform.title(tid)}</h3>
           <div class="mt-2 space-y-1 text-[11px] leading-snug">${chapList}</div>
         </div>
         <div class="pt-3 border-t border-slate-100 flex flex-wrap gap-2">
-          <button class="btn-open-cbt flex-1 py-2 px-3 rounded-lg bg-[#4a0b15] hover:bg-[#66111f] text-amber-300 text-xs font-bold transition">${st.submitted ? 'Review CBT' : 'Open CBT Exam'}</button>
-          <button class="btn-open-omr py-2 px-3 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold transition">OMR</button>
+          <button class="btn-open-cbt flex-1 py-2 px-3 rounded-lg bg-[#4a0b15] hover:bg-[#66111f] text-amber-300 text-xs font-bold transition">${st.submitted ? 'Review result' : 'Open CBT Exam'}</button>
           ${st.submitted ? '<button class="btn-open-ana py-2 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition">Analysis</button>' : ''}
         </div>
       `;
       card.querySelector('.btn-open-cbt').addEventListener('click', () => selectTest(tid, 'cbt'));
-      card.querySelector('.btn-open-omr').addEventListener('click', () => selectTest(tid, 'omr'));
       const anaBtn = card.querySelector('.btn-open-ana');
       if (anaBtn) anaBtn.addEventListener('click', () => selectTest(tid, 'analysis'));
     } else {
@@ -332,11 +351,11 @@ function renderTestsDashboard() {
       card.innerHTML = `
         <div>
           <div class="flex items-center justify-between gap-2 mb-1.5">
-            <span class="px-2 py-0.5 rounded bg-slate-200 text-slate-700 text-xs font-bold">${t.id}</span>
+            <span class="px-2 py-0.5 rounded bg-slate-200 text-slate-700 text-xs font-bold">${Platform.pro(tid)?'Pro':'Plus'}</span>
             <span class="px-2 py-0.5 rounded bg-slate-200 text-slate-600 text-[11px] font-semibold">Slot Ready</span>
           </div>
-          <h3 class="text-sm font-bold text-slate-700">${t.title}</h3>
-          <p class="text-[11px] text-slate-500 mt-1.5">Upload <strong>${t.id}.pdf</strong>, <strong>${t.id} ANSWER KEY.pdf</strong>, and <strong>MASK ${t.id}.pdf</strong> in chat to populate all 180 questions into this slot.</p>
+          <h3 class="text-sm font-bold text-slate-700">${Platform.title(tid)}</h3>
+          <p class="text-[11px] text-slate-500 mt-1.5">Upload <strong>${Platform.pro(tid)?'Pro':'Plus'}.pdf</strong>, <strong>${Platform.pro(tid)?'Pro':'Plus'} ANSWER KEY.pdf</strong>, and <strong>MASK ${Platform.pro(tid)?'Pro':'Plus'}.pdf</strong> in chat to populate all 180 questions into this slot.</p>
         </div>
       `;
     }
@@ -489,80 +508,6 @@ function moveRelative(delta) {
   const idx = qs.findIndex(q => q.n === state.currentQ);
   const nextIdx = (idx + delta + qs.length) % qs.length;
   goToQuestion(qs[nextIdx].n);
-}
-
-// =========================================================================
-// QUICK OMR RENDERING (ALL 180 QUESTIONS)
-// =========================================================================
-function syncOMR(buttons, selected) {
-  for (const button of buttons.children) {
-    const on = Number(button.textContent) === selected;
-    if (button.getAttribute('aria-pressed') === String(on)) continue;
-    button.setAttribute('aria-pressed', String(on));
-    button.className = 'w-7 h-7 rounded-full text-xs font-bold border transition ' +
-      (on ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-slate-600 border-slate-300 hover:border-blue-400');
-  }
-}
-function renderOMR() {
-  const container = document.getElementById('omr-grid-container');
-  const total = document.getElementById('omr-attempted-cnt');
-  total.textContent = Object.keys(state.responses).length;
-  if (container.dataset.paper === activeTest().id) {
-    for (const group of container.querySelectorAll('[data-number]')) {
-      syncOMR(group, state.responses[group.dataset.number]);
-    }
-    return;
-  }
-  container.dataset.paper = activeTest().id;
-  container.replaceChildren();
-  container.onclick = event => {
-    const button = event.target.closest('button');
-    if (!button) return;
-    const buttons = button.parentElement;
-    const n = buttons.dataset.number, opt = Number(button.textContent);
-    if (state.responses[n] === opt) {
-      delete state.responses[n];
-      state.status[n] = 'not-answered';
-    } else {
-      state.responses[n] = opt;
-      state.status[n] = 'answered';
-    }
-    syncOMR(buttons,state.responses[n]);
-    total.textContent = Object.keys(state.responses).length;
-    saveState();
-  };
-  const qs = activeQuestions();
-  const subjects = [...new Set(qs.map(q => q.s))];
-  for (const sub of subjects) {
-    const rows = qs.filter(q => q.s === sub);
-    const card = document.createElement('div');
-    card.className = 'bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden';
-    card.innerHTML = '<div class="px-4 py-2.5 bg-slate-900 text-white text-xs font-bold flex justify-between"><span></span><span>' +
-      rows.length + ' Qs</span></div><div class="divide-y divide-slate-100 max-h-[540px] overflow-y-auto p-2 space-y-1"></div>';
-    card.querySelector('span').textContent = sub;
-    const list = card.lastElementChild;
-    container.appendChild(card);
-    // Fill the visible rows first. Remaining rows do not block first paint.
-    let cursor = 0;
-    function addRows() {
-      if (!card.isConnected) return;
-      const batch = document.createDocumentFragment();
-      for (const q of rows.slice(cursor, cursor + 16)) {
-        const row = document.createElement('div');
-        row.className = 'flex items-center justify-between py-1 px-2 rounded hover:bg-slate-50';
-        row.innerHTML = '<div class="text-xs font-semibold text-slate-700 w-16 shrink-0">Q.' + Number(q.n) +
-          '</div><div class="flex gap-1.5"><button type="button">1</button><button type="button">2</button><button type="button">3</button><button type="button">4</button></div>';
-        const buttons = row.lastElementChild;
-        buttons.dataset.number = q.n;
-        syncOMR(buttons,state.responses[q.n]);
-        batch.appendChild(row);
-      }
-      list.appendChild(batch);
-      cursor += 16;
-      if (cursor < rows.length) requestAnimationFrame(addRows);
-    }
-    addRows();
-  }
 }
 
 // =========================================================================
@@ -917,13 +862,6 @@ document.getElementById('tab-tests').addEventListener('click', () => {
   switchView('tests');
 });
 document.getElementById('tab-cbt').addEventListener('click', () => switchView('cbt'));
-document.getElementById('tab-omr').addEventListener('click', () => {
-  if (state.examStarted && !state.submitted && suiteState.view === 'cbt') {
-    showToast('Exam Lockdown active! Submit the test before opening Quick OMR.');
-    return;
-  }
-  switchView('omr');
-});
 document.getElementById('tab-analysis').addEventListener('click', () => {
   if (state.examStarted && !state.submitted && suiteState.view === 'cbt') {
     showToast('Analysis is locked during the CBT exam. Submit your test first.');
@@ -966,80 +904,8 @@ document.getElementById('btn-save-next').addEventListener('click', () => {
 
 document.getElementById('toggle-show-tags').addEventListener('change', () => renderCBT());
 
-document.getElementById('btn-pause').addEventListener('click', (e) => {
-  state.paused = !state.paused;
-  e.target.textContent = state.paused ? 'Resume' : 'Pause';
-  saveState();
-  showToast(state.paused ? 'Exam timer paused.' : 'Exam timer resumed.');
-});
-
-function handleSubmitPrompt() {
-  const total = activeQuestions().length;
-  const att = Object.keys(state.responses).length;
-  const miss = total - att;
-  openConfirm(
-    `Submit ${activeTest().id} & Unlock Analysis?`,
-    `You have attempted ${att} out of ${total} questions (${miss} missed). Submitting will unlock the official answer key, solutions, and weak-area report.`,
-    'Yes, Submit & Analyze',
-    () => {
-      state.submitted = true;
-      state.examStarted = false;
-      exitFullscreenSafe();
-      saveState();
-      switchView('analysis');
-      showToast('Exam submitted! Analysis & Answer Key unlocked.');
-    }
-  );
-}
-
 document.getElementById('btn-submit-top').addEventListener('click', handleSubmitPrompt);
 document.getElementById('btn-submit-side').addEventListener('click', handleSubmitPrompt);
-document.getElementById('btn-omr-analyze').addEventListener('click', () => {
-  const att = Object.keys(state.responses).length;
-  openConfirm(
-    `Submit ${activeTest().id} OMR & Unlock Analysis?`,
-    `You have marked ${att} / 180 OMR bubbles. Submitting will lock in your responses and unlock the official answer key and weak-area report.`,
-    'Submit & Unlock Analysis',
-    () => {
-      state.submitted = true;
-      state.examStarted = false;
-      saveState();
-      switchView('analysis');
-      showToast('OMR submitted! Analysis unlocked.');
-    }
-  );
-});
-
-document.getElementById('btn-omr-demo').addEventListener('click', () => {
-  activeQuestions().forEach((q, idx) => {
-    const r = idx % 10;
-    if (r < 6) { state.responses[q.n] = q.a; state.status[q.n] = 'answered'; }
-    else if (r < 8) { state.responses[q.n] = (q.a % 4) + 1; state.status[q.n] = 'answered'; }
-    else { delete state.responses[q.n]; state.status[q.n] = 'not-answered'; }
-  });
-  saveState();
-  renderOMR();
-  showToast(`Loaded demo attempt for ${activeTest().id} (144 attempted, 36 missed).`);
-});
-
-document.getElementById('btn-reset-all').addEventListener('click', () => {
-  if (state.examStarted && !state.submitted && suiteState.view === 'cbt') {
-    showToast('Reset is locked during active CBT exam.');
-    return;
-  }
-  openConfirm(
-    `Reset ${activeTest().id} Progress?`,
-    `This will clear all saved answers, OMR entries, and timers for ${activeTest().id} only.`,
-    'Reset Test',
-    () => {
-      state = createDefaultTestState(activeTest().id);
-      saveState();
-      switchView('cbt');
-      showToast(`${activeTest().id} progress cleared.`);
-    }
-  );
-});
-
 document.getElementById('analysis-scope').addEventListener('change', () => renderAnalysis());
 document.getElementById('rev-filter-status').addEventListener('change', () => renderReviewList());
 document.getElementById('rev-filter-sub').addEventListener('change', () => renderReviewList());
@@ -1074,7 +940,7 @@ function updateLockUI() {
   document.body.classList.toggle('exam-locked', activeLock);
   document.getElementById('hdr-violations').textContent = `${state.violations || 0}/3`;
   document.getElementById('lockdown-start-overlay').classList.toggle('hidden', state.examStarted || state.submitted || suiteState.view !== 'cbt');
-  ['tab-tests', 'tab-omr', 'tab-analysis'].forEach(id => {
+  ['tab-tests'].forEach(id => {
     const b = document.getElementById(id);
     if (activeLock) b.classList.add('opacity-50', 'cursor-not-allowed');
     else b.classList.remove('opacity-50', 'cursor-not-allowed');
@@ -1095,11 +961,7 @@ function recordViolation(reason) {
 
   if (state.autoSubmitViolations && state.violations >= 3) {
     document.getElementById('lockdown-violation-overlay').classList.add('hidden');
-    state.submitted = true;
-    state.examStarted = false;
-    exitFullscreenSafe();
-    saveState();
-    switchView('analysis');
+    finishExam();
     showToast('Exam auto-submitted after 3 window/tab violations.');
     return;
   }
@@ -1111,7 +973,9 @@ function recordViolation(reason) {
 
 document.getElementById('btn-start-lockdown').addEventListener('click', () => {
   state.autoSubmitViolations = document.getElementById('chk-auto-submit-violations').checked;
+  if(state.examStarted||state.submitted)return;
   state.examStarted = true;
+  ensureClock();
   state.paused = false;
   saveState();
   enterFullscreen();
@@ -1121,11 +985,6 @@ document.getElementById('btn-start-lockdown').addEventListener('click', () => {
 document.getElementById('btn-start-tests-instead').addEventListener('click', () => {
   document.getElementById('lockdown-start-overlay').classList.add('hidden');
   switchView('tests');
-});
-
-document.getElementById('btn-start-omr-instead').addEventListener('click', () => {
-  document.getElementById('lockdown-start-overlay').classList.add('hidden');
-  switchView('omr');
 });
 
 document.getElementById('btn-resume-fullscreen').addEventListener('click', () => {
@@ -1173,6 +1032,12 @@ document.addEventListener('keydown', (e) => {
 
 // All extension hooks are registered before the single initial render.
 window.startStudy = function () {
+  if (state.examStarted && !state.submitted) {
+    suiteState.view='cbt';
+    state.paused=false;
+    ensureClock();
+  }
+  Platform.setup();
   updateHeaderMeta();
   document.dispatchEvent(new Event('sunny-ready'));
   switchView(suiteState.view || 'tests');
@@ -1282,7 +1147,7 @@ if (typeof window.Chart === 'undefined') {
       const tmap = suiteState.tests;
       let completed = 0;
       let best = null;
-      TEST_IDS.forEach(tid => {
+      TEST_IDS.filter(Platform.allows).forEach(tid => {
         const st = tmap[tid];
         const t = TESTS[tid];
         if (st && st.submitted && t && t.questions) {
@@ -1382,23 +1247,6 @@ if (typeof window.Chart === 'undefined') {
       });
     }
 
-    // One-tap Reset Test 01
-    const r1Btn = document.getElementById('btn-reset-t1');
-    if (r1Btn) {
-      r1Btn.addEventListener('click', () => {
-        try {
-          const raw = localStorage.getItem(SUITE_STORAGE_KEY);
-          const parsed = raw ? JSON.parse(raw) : { tests: {} };
-          if (parsed && parsed.tests && parsed.tests['FTS-01']) {
-            delete parsed.tests['FTS-01'];
-            localStorage.setItem(SUITE_STORAGE_KEY, JSON.stringify(parsed));
-          }
-          if (typeof showToast === 'function') showToast('Test 01 reset! Reloading...');
-          setTimeout(() => location.reload(), 500);
-        } catch (e) {}
-      });
-    }
-
     // Keep screen awake during active CBT
     document.addEventListener('click', () => {
       const cbtSec = document.getElementById('view-cbt');
@@ -1460,7 +1308,7 @@ if (typeof window.Chart === 'undefined') {
   function collectMistakes() {
     const mastered = loadJsonSet(MASTERED_KEY);
     const items = [];
-    TEST_IDS.forEach(tid => {
+    TEST_IDS.filter(Platform.allows).forEach(tid => {
       const st = suiteState.tests[tid];
       const t = TESTS[tid];
       if (!st || !st.submitted || !t || !t.questions) return;
@@ -1493,7 +1341,7 @@ if (typeof window.Chart === 'undefined') {
     // Populate test dropdown preserving selection
     if (testSel) {
       const prev = testSel.value || 'ALL';
-      const subTids = TEST_IDS.filter(tid => suiteState.tests[tid] && suiteState.tests[tid].submitted);
+      const subTids = TEST_IDS.filter(Platform.allows).filter(tid => suiteState.tests[tid] && suiteState.tests[tid].submitted);
       testSel.innerHTML = '<option value="ALL">All Submitted Tests (' + subTids.length + ')</option>' +
         subTids.map(tid => `<option value="${tid}">${tid}</option>`).join('');
       if (Array.from(testSel.options).some(o => o.value === prev)) testSel.value = prev;
@@ -1685,7 +1533,7 @@ if (typeof window.Chart === 'undefined') {
     };
     let totTime = 0, totTimeQs = 0;
 
-    TEST_IDS.forEach(tid => {
+    TEST_IDS.filter(Platform.allows).forEach(tid => {
       const st = suiteState.tests[tid];
       const t = TESTS[tid];
       if (!st || !st.submitted || !t || !t.questions) return;
@@ -1903,7 +1751,7 @@ if (typeof window.Chart === 'undefined') {
   function applyDarkMode(on) {
     document.body.classList.toggle('dark-mode', !!on);
     const btn = document.getElementById('btn-dark-mode');
-    if (btn) btn.textContent = on ? '☀️' : '🌙';
+    if (btn) btn.textContent = on ? 'Light theme' : 'Dark theme';
     try { localStorage.setItem(DARK_KEY, on ? '1' : '0'); } catch (e) {}
   }
 
@@ -2504,74 +2352,6 @@ if (typeof window.Chart === 'undefined') {
   const SR_KEY = 'afmc_cbt_sr_cards_v1';
 
   // ---- 1. NEET Countdown, Streak & Target Meter ----
-  function updateStreak() {
-    try {
-      const today = new Date().toISOString().slice(0, 10);
-      const raw = JSON.parse(localStorage.getItem(STREAK_KEY) || '{}');
-      if (raw.lastDate === today) return raw.count || 1;
-      const y = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
-      const next = (raw.lastDate === y) ? ((raw.count || 1) + 1) : 1;
-      localStorage.setItem(STREAK_KEY, JSON.stringify({ lastDate: today, count: next }));
-      return next;
-    } catch (e) { return 1; }
-  }
-
-  function refreshGoalBar() {
-    const dStr = localStorage.getItem(EXAM_DATE_KEY) || '2026-05-03';
-    const dIn = document.getElementById('v4-exam-date-in');
-    const dLbl = document.getElementById('v4-exam-date-lbl');
-    const cdVal = document.getElementById('v4-countdown-val');
-    if (dIn && !dIn.value) dIn.value = dStr;
-    if (dLbl) dLbl.textContent = dStr;
-    if (cdVal) {
-      const targetMs = new Date(dStr + 'T00:00:00').getTime();
-      const days = Math.ceil((targetMs - Date.now()) / 86400000);
-      cdVal.textContent = days > 0 ? `${days} Days` : (days === 0 ? 'Exam Day!' : `${Math.abs(days)}d ago`);
-    }
-
-    const stVal = document.getElementById('v4-streak-val');
-    if (stVal) {
-      const s = updateStreak();
-      stVal.textContent = `${s} ${s === 1 ? 'Day' : 'Days'} 🔥`;
-    }
-
-    const tgt = Math.max(100, Math.min(720, parseInt(localStorage.getItem(TARGET_KEY) || '650', 10) || 650));
-    const tIn = document.getElementById('v4-target-in');
-    if (tIn && document.activeElement !== tIn) tIn.value = String(tgt);
-
-    let best = null;
-    try {
-      TEST_IDS.forEach(tid => {
-        const st = suiteState.tests[tid];
-        const t = TESTS[tid];
-        if (!st || !st.submitted || !t || !t.questions) return;
-        let score = 0;
-        t.questions.forEach(q => {
-          const r = st.responses ? st.responses[q.n] : undefined;
-          if (r !== undefined && r !== null) score += (Number(r) === Number(q.a)) ? 4 : -1;
-        });
-        if (best === null || score > best) best = score;
-      });
-    } catch (e) {}
-
-    const fill = document.getElementById('v4-target-fill');
-    const msg = document.getElementById('v4-target-msg');
-    if (fill && msg) {
-      if (best === null) {
-        fill.style.width = '0%';
-        msg.textContent = `Target: ${tgt}/720 — submit a test to track your gap.`;
-      } else {
-        const pct = Math.max(0, Math.min(100, (best / tgt) * 100));
-        fill.style.width = pct.toFixed(1) + '%';
-        const diff = tgt - best;
-        msg.textContent = diff <= 0
-          ? `Best ${best}/720 — AFMC Target Achieved! (+${Math.abs(diff)})`
-          : `Best ${best}/720 — ${diff} marks away from target (${tgt})`;
-      }
-    }
-  }
-
-  // ---- 2. Exam-Day Audio Beep Alerts (Web Audio API, 100% offline) ----
   let alertFired = {};
   function playChime(beeps) {
     try {
@@ -2633,7 +2413,7 @@ if (typeof window.Chart === 'undefined') {
     if (!grid) return;
     const subFilter = (document.getElementById('hm-sub-filter') || {}).value || 'ALL';
     const map = {};
-    TEST_IDS.forEach(tid => {
+    TEST_IDS.filter(Platform.allows).forEach(tid => {
       const st = suiteState.tests[tid];
       const t = TESTS[tid];
       if (!st || !st.submitted || !t || !t.questions) return;
@@ -2739,20 +2519,6 @@ if (typeof window.Chart === 'undefined') {
     updateAlertsBtn();
     updateDueBadge();
 
-    const dIn = document.getElementById('v4-exam-date-in');
-    if (dIn) dIn.addEventListener('change', () => {
-      if (dIn.value) localStorage.setItem(EXAM_DATE_KEY, dIn.value);
-      refreshGoalBar();
-    });
-    const tIn = document.getElementById('v4-target-in');
-    if (tIn) tIn.addEventListener('input', () => {
-      const v = parseInt(tIn.value, 10);
-      if (v >= 100 && v <= 720) {
-        localStorage.setItem(TARGET_KEY, String(v));
-        refreshGoalBar();
-      }
-    });
-
     const ab = document.getElementById('btn-audio-alerts');
     if (ab) ab.addEventListener('click', () => {
       const next = !isAlertsOn();
@@ -2762,11 +2528,6 @@ if (typeof window.Chart === 'undefined') {
     });
 
     document.addEventListener('sunny-tick',checkTimerAlerts);
-    document.addEventListener('sunny-dashboard', refreshGoalBar);
-    document.addEventListener('visibilitychange', () => {
-      if (!document.hidden && suiteState.view === 'tests') refreshGoalBar();
-    });
-
     // Hook heatmap into renderProgressView
     const origProg = window.renderProgressView;
     if (typeof origProg === 'function') {
@@ -2872,7 +2633,7 @@ if (typeof window.Chart === 'undefined') {
       fifty: { label: '~ 50-50', c: 0, w: 0, cls: 'bg-amber-50 border-amber-200 text-amber-900' },
       guess: { label: '? Guess', c: 0, w: 0, cls: 'bg-rose-50 border-rose-200 text-rose-900' }
     };
-    TEST_IDS.forEach(tid => {
+    TEST_IDS.filter(Platform.allows).forEach(tid => {
       const st = suiteState.tests[tid];
       const t = TESTS[tid];
       if (!st || !st.submitted || !t || !t.questions) return;
@@ -3771,7 +3532,7 @@ if (typeof window.Chart === 'undefined') {
   const box = document.createElement('div'); box.id = 'sp-x'; box.className = 'hidden space-y-2';
   list.insertAdjacentElement('afterend', box);
 
-  const tabs = [['quiz', 'Word Quiz'], ['gram', 'Grammar Quiz'], ['phr', 'Phrasal Verbs'], ['fill', 'Listen & Fill'], ['topic', 'Speaking Topics'], ['iv', 'Interview'], ['diary', 'My Diary']];
+  const tabs = [['quiz', 'Word Quiz'], ['gram', 'Grammar Quiz'], ['phr', 'Phrasal Verbs'], ['fill', 'Listen & Fill'], ['topic', 'Speaking Topics'], ['iv', 'Interview']];
   tabs.forEach(([id, label]) => {
     const b = document.createElement('button');
     b.type = 'button'; b.id = 'sp-tab-' + id; b.textContent = label;
@@ -3866,35 +3627,12 @@ if (typeof window.Chart === 'undefined') {
         d.appendChild(qd); d.appendChild(b); d.appendChild(ad); return d;
       });
     }
-    if (id === 'sp-tab-diary') renderDiary();
+
   }
 
   function markToday() {
     const days = load(K_DAYS, []); const t = new Date().toLocaleDateString('en-CA');
     if (days.indexOf(t) < 0) { days.push(t); save(K_DAYS, days); }
-  }
-
-  function renderDiary() {
-    box.innerHTML = '';
-    const form = document.createElement('div'); form.className = 'flex flex-wrap gap-2';
-    form.innerHTML = '<input id="dy-w" type="text" placeholder="New word (English)" class="flex-1 min-w-[120px] px-2.5 py-2 rounded-lg border border-slate-300 text-xs" style="min-width:120px" /><input id="dy-m" type="text" placeholder="Meaning (optional)" style="min-width:120px" class="flex-1 px-2.5 py-2 rounded-lg border border-slate-300 text-xs" /><button id="dy-add" type="button" class="px-3 py-2 rounded-lg bg-emerald-600 text-white text-xs font-semibold">Add</button>';
-    box.appendChild(form);
-    const items = load(K_DIARY, []);
-    if (!items.length) { const e = document.createElement('div'); e.className = 'text-xs text-slate-500'; e.textContent = 'No words yet. Add a new word above.'; box.appendChild(e); }
-    items.forEach((it, i) => {
-      const d = document.createElement('div'); d.className = 'p-2.5 rounded-lg border border-slate-200 bg-white flex items-center justify-between gap-2';
-      const t = document.createElement('div'); t.className = 'text-xs text-slate-800'; t.textContent = `${it.w} — ${it.m}`;
-      const bs = document.createElement('div'); bs.className = 'flex gap-1.5';
-      const pl = document.createElement('button'); pl.type = 'button'; pl.textContent = '▶'; pl.className = 'px-2 py-1 rounded-md bg-slate-900 text-white text-xs';
-      pl.addEventListener('click', () => speak(it.w));
-      const del = document.createElement('button'); del.type = 'button'; del.textContent = '✕'; del.className = 'px-2 py-1 rounded-md bg-rose-100 text-rose-700 text-xs';
-      del.addEventListener('click', () => { const all = load(K_DIARY, []); all.splice(i, 1); save(K_DIARY, all); renderDiary(); });
-      bs.appendChild(pl); bs.appendChild(del); d.appendChild(t); d.appendChild(bs); box.appendChild(d);
-    });
-    $('dy-add').addEventListener('click', () => {
-      const w = $('dy-w').value.trim(), m = $('dy-m').value.trim(); if (!w) return;
-      const all = load(K_DIARY, []); all.push({ w, m }); save(K_DIARY, all); renderDiary();
-    });
   }
 
   tabRow.addEventListener('click', e => {
@@ -3923,150 +3661,6 @@ if (typeof window.Chart === 'undefined') {
   }
 })();
 ;
-// ===== English Chat Practice (offline scripted conversations with keyword replies and grammar hints) =====
-(function () {
-  const $ = id => document.getElementById(id);
-  const tabRow = $('sp-tab-days') && $('sp-tab-days').parentElement;
-  const box = $('sp-x'), list = $('sp-list');
-  if (!tabRow || !box || !list) return;
-  const K_DAYS = 'afmc_eng_days_v1';
-  const speak = t => { if (!('speechSynthesis' in window)) { alert('Voice is not supported in this browser.'); return; } speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = 'en-IN'; u.rate = 0.9; speechSynthesis.speak(u); };
-
-  const SCENES = {
-    'Friends (daily talk)': [
-      { bot: 'Hi! I am your English friend. How are you today?', hi: 'नमस्ते! मैं आपका English दोस्त हूँ। आज आप कैसे हैं?', expect: ['fine', 'good', 'well', 'okay', 'ok', 'great', 'tired', 'bad', 'happy', 'sad'], sample: 'I am fine, thank you. And you?' },
-      { bot: 'That is nice! What did you do today?', hi: 'बढ़िया! आपने आज क्या किया?', expect: ['study', 'studied', 'played', 'went', 'ate', 'slept', 'watched', 'read', 'did', 'met'], sample: 'I studied English and went for a walk.' },
-      { bot: 'Great! What is your favourite food?', hi: 'बहुत अच्छा! आपका पसंदीदा खाना क्या है?', expect: ['like', 'love', 'favourite', 'favorite', 'prefer', 'is', 'am'], sample: 'My favourite food is pizza.' },
-      { bot: 'Nice choice! Do you like to travel?', hi: 'अच्छी पसंद! क्या आपको घूमना पसंद है?', expect: ['yes', 'no', 'like', 'love', 'do', 'not', "don't"], sample: 'Yes, I like to travel with my family.' },
-      { bot: 'Where would you like to travel one day?', hi: 'आप किसी दिन कहाँ घूमने जाना चाहेंगे?', expect: ['want', 'like', 'go', 'visit', 'to', 'would'], sample: 'I would like to visit Goa one day.' }
-    ],
-    'School': [
-      { bot: 'Good morning! Are you ready for class today?', hi: 'सुप्रभात! क्या आप आज की क्लास के लिए तैयार हैं?', expect: ['yes', 'no', 'ready', 'not', 'sure', 'okay'], sample: 'Yes, I am ready.' },
-      { bot: 'What subject do you like the most?', hi: 'आपको कौन सा विषय सबसे ज़्यादा पसंद है?', expect: ['like', 'love', 'favourite', 'favorite', 'maths', 'physics', 'chemistry', 'biology', 'english'], sample: 'I like biology the most.' },
-      { bot: 'Why do you like it?', hi: 'आपको वह क्यों पसंद है?', expect: ['because', 'easy', 'interesting', 'fun', 'good', 'useful'], sample: 'I like it because it is interesting.' },
-      { bot: 'Do you have any exam soon?', hi: 'क्या आपकी जल्दी कोई परीक्षा है?', expect: ['yes', 'no', 'next', 'soon', 'week', 'month', 'exam'], sample: 'Yes, my exam is next month.' }
-    ],
-    'Café': [
-      { bot: 'Hello! Welcome to our café. What would you like?', hi: 'नमस्ते! हमारे कैफ़े में स्वागत है। आप क्या लेंगे?', expect: ['tea', 'coffee', 'juice', 'water', 'sandwich', 'please', 'like', 'have'], sample: 'I would like a cup of tea, please.' },
-      { bot: 'Would you like something to eat with it?', hi: 'क्या आप इसके साथ कुछ खाना चाहेंगे?', expect: ['yes', 'no', 'sandwich', 'biscuit', 'samosa', 'thanks', 'thank'], sample: 'Yes, one sandwich, please.' },
-      { bot: 'That will be fifty rupees. Will you pay now?', hi: 'कुल पचास रुपये हुए। क्या आप अभी पेमेंट करेंगे?', expect: ['yes', 'pay', 'here', 'card', 'cash', 'sure', 'okay'], sample: 'Yes, here you are.' }
-    ],
-    'Travel': [
-      { bot: 'Hi! Where are you going?', hi: 'नमस्ते! आप कहाँ जा रहे हैं?', expect: ['going', 'go', 'to', 'pune', 'delhi', 'city', 'home', 'station'], sample: 'I am going to Pune.' },
-      { bot: 'How will you travel?', hi: 'आप कैसे जाएँगे?', expect: ['train', 'bus', 'car', 'bike', 'flight', 'taxi', 'walk'], sample: 'I will travel by train.' },
-      { bot: 'How long will you stay there?', hi: 'आप वहाँ कितने दिन रुकेंगे?', expect: ['day', 'days', 'week', 'weekend', 'hour', 'hours', 'night', 'nights'], sample: 'I will stay there for three days.' }
-    ]
-  };
-  // common mistakes -> better form
-  const FIXES = [
-    [/\bi am go\b/i, 'I am going'], [/\bi is\b/i, 'I am'], [/\bhe go\b/i, 'he goes'], [/\bshe go\b/i, 'she goes'],
-    [/\bdidn'?t went\b/i, "didn't go"], [/\bi have went\b/i, 'I have gone'], [/\bmore better\b/i, 'better'],
-    [/\bi am agree\b/i, 'I agree'], [/\bi am having\b.*\bsince\b/i, 'I have been having'], [/\bfor the first time i am\b/i, 'this is the first time I am']
-  ];
-
-  let scene = null, idx = 0, misses = 0, msgs = [], lastBot = '';
-  const tabBtn = document.createElement('button');
-  tabBtn.id = 'sp-tab-chat'; tabBtn.type = 'button'; tabBtn.textContent = 'Chat Practice';
-  tabBtn.className = 'px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 font-semibold text-xs';
-  tabRow.appendChild(tabBtn);
-
-  function setTabs() {
-    tabRow.querySelectorAll('button').forEach(b => {
-      b.className = 'px-3 py-1.5 rounded-lg font-semibold text-xs ' + (b === tabBtn ? 'bg-amber-500 text-slate-950' : 'bg-slate-100 text-slate-700');
-    });
-  }
-  function markToday() {
-    const days = JSON.parse(localStorage.getItem(K_DAYS) || '[]'); const t = new Date().toLocaleDateString('en-CA');
-    if (days.indexOf(t) < 0) { days.push(t); localStorage.setItem(K_DAYS, JSON.stringify(days)); }
-  }
-  function openChat() {
-    setTabs(); list.classList.add('hidden'); box.classList.remove('hidden');
-    const se = $('sp-search'); if (se) se.classList.add('hidden');
-    const st = $('sp-streak'); if (st) st.classList.add('hidden');
-    menu();
-  }
-  function menu() {
-    scene = null; box.innerHTML = '';
-    const h = document.createElement('div'); h.className = 'text-sm font-semibold text-slate-900'; h.textContent = 'Choose a topic to chat (works offline):';
-    box.appendChild(h);
-    Object.keys(SCENES).forEach(name => {
-      const b = document.createElement('button'); b.type = 'button'; b.textContent = name;
-      b.className = 'w-full text-left px-3 py-3 rounded-lg border border-slate-200 bg-white text-sm font-semibold text-slate-800';
-      b.addEventListener('click', () => start(name));
-      box.appendChild(b);
-    });
-  }
-  function start(name) {
-    scene = SCENES[name]; idx = 0; misses = 0; msgs = [];
-    markToday(); build();
-    addBot(scene[0]);
-  }
-  let feed, input, hint;
-  function build() {
-    box.innerHTML = '';
-    const top = document.createElement('div'); top.className = 'flex items-center justify-between';
-    const back = document.createElement('button'); back.type = 'button'; back.textContent = '← Topics';
-    back.className = 'px-2.5 py-1 rounded-md bg-slate-100 text-slate-700 text-xs font-semibold';
-    back.addEventListener('click', menu);
-    const again = document.createElement('button'); again.type = 'button'; again.textContent = '↺ Restart';
-    again.className = 'px-2.5 py-1 rounded-md bg-slate-100 text-slate-700 text-xs font-semibold';
-    again.addEventListener('click', () => { const n = Object.keys(SCENES).find(k => SCENES[k] === scene); start(n); });
-    top.appendChild(back); top.appendChild(again); box.appendChild(top);
-    feed = document.createElement('div'); feed.className = 'space-y-2 max-h-96 overflow-y-auto p-2 rounded-lg bg-slate-50 border border-slate-200';
-    box.appendChild(feed);
-    hint = document.createElement('div'); hint.className = 'text-xs text-amber-700 min-h-[1rem]'; box.appendChild(hint);
-    const row = document.createElement('div'); row.className = 'flex gap-2';
-    input = document.createElement('input'); input.type = 'text'; input.placeholder = 'Type your English reply…';
-    input.className = 'flex-1 px-3 py-2 rounded-lg border border-slate-300 text-sm';
-    input.addEventListener('keydown', e => { if (e.key === 'Enter') send(); });
-    const send_ = document.createElement('button'); send_.type = 'button'; send_.textContent = 'Send';
-    send_.className = 'px-4 py-2 rounded-lg bg-emerald-600 text-white text-sm font-semibold';
-    send_.addEventListener('click', send);
-    row.appendChild(input); row.appendChild(send_); box.appendChild(row);
-  }
-  function bubble(who, en, sub) {
-    const d = document.createElement('div');
-    d.className = who === 'me' ? 'ml-auto max-w-[85%] px-3 py-2 rounded-xl bg-amber-100 text-slate-900 text-sm' : (who === 'fix' ? 'max-w-[90%] px-3 py-2 rounded-xl bg-rose-50 text-rose-800 text-xs border border-rose-200' : 'max-w-[85%] px-3 py-2 rounded-xl bg-white border border-slate-200 text-sm text-slate-900');
-    const t = document.createElement('div'); t.textContent = en; d.appendChild(t);
-    if (sub) { const s2 = document.createElement('div'); s2.className = 'text-[11px] text-slate-500 mt-0.5'; s2.textContent = sub; d.appendChild(s2); }
-    if (who === 'bot') {
-      const pl = document.createElement('button'); pl.type = 'button'; pl.textContent = '▶';
-      pl.className = 'mt-1 px-2 py-0.5 rounded bg-slate-900 text-white text-[11px]';
-      pl.addEventListener('click', () => speak(en)); d.appendChild(pl);
-    }
-    feed.appendChild(d); feed.scrollTop = feed.scrollHeight;
-  }
-  function addBot(n) { lastBot = n.bot; bubble('bot', n.bot, n.hi); }
-  function send() {
-    if (!scene) return;
-    const text = input.value.trim(); if (!text) return;
-    input.value = ''; hint.textContent = '';
-    bubble('me', text);
-    FIXES.forEach(([re, fix]) => { if (re.test(text)) bubble('fix', `Better: "${fix}"`, 'आम गलती: सही रूप ऊपर है।'); });
-    const words = (text.toLowerCase().match(/[a-z']+/g) || []);
-    const node = scene[idx];
-    const hit = node.expect.some(k => words.indexOf(k) >= 0 || (k.indexOf(' ') > 0 && text.toLowerCase().indexOf(k) >= 0));
-    if (!hit && misses < 1) {
-      misses++;
-      hint.textContent = `Try something like: "${node.sample}"`;
-      return;
-    }
-    misses = 0;
-    idx++;
-    if (idx < scene.length) {
-      setTimeout(() => addBot(scene[idx]), 250);
-    } else {
-      setTimeout(() => { bubble('bot', 'Great job! That was a lovely chat. Restart to practice again.', 'बहुत बढ़िया! फिर से अभ्यास के लिए Restart दबाएँ।'); input.disabled = true; }, 250);
-    }
-  }
-
-  tabRow.addEventListener('click', e => {
-    const b = e.target.closest && e.target.closest('button');
-    if (b === tabBtn) { openChat(); return; }
-    if (b && b !== tabBtn && b.id && b.id.indexOf('sp-tab-') === 0) { scene = null; tabBtn.className = 'px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 font-semibold text-xs'; }
-  });
-})();
-
 // English exercises include several thousand examples. Keep a short initial
 // list, then extend it as the user scrolls or activates the accessible button.
 function renderBatches(list, items, make) {

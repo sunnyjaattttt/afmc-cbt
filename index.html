@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>NEET 2026 FTS &amp; Pre-NEET CBT Suite (16 Tests) — AFMC Edition</title>
+  <title>Sunny Prep | AFMC &amp; NEET</title>
   <meta name="theme-color" content="#060819" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -14,8 +14,6 @@
   <link rel="manifest" href="manifest.json" />
   <style>html{background:#060819}</style>
   <link rel="stylesheet" href="utilities.css" />
-  <link rel="stylesheet" href="studio.css" />
-  <link rel="preload" as="image" href="halo.webp" />
   <style>
     body {
       font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
@@ -371,10 +369,8 @@
     }
 
   </style>
-</head>
+<link rel="stylesheet" href="platform.css"></head>
 <body data-starting class="bg-slate-100 text-slate-900 min-h-screen flex flex-col">
-<script src="intro.js"></script>
-<script src="auth.js"></script>
 <div id="study-opening" role="status"><span>Opening Sunny Prep…</span></div>
 
   <!-- Strict Exam Lockdown Start Overlay -->
@@ -389,17 +385,16 @@
       </div>
       <ul class="text-xs text-slate-700 space-y-1.5 bg-slate-50 border border-slate-200 rounded-xl p-3.5 mb-4">
         <li>• Opens in <strong>Fullscreen Mode</strong> (hides browser tabs &amp; address bar).</li>
-        <li>• Locks <strong>Tests</strong>, <strong>Quick OMR</strong>, <strong>Answer Key</strong>, copy/paste, and right-click during the test.</li>
+        <li>• Locks <strong>Tests</strong>,  <strong>Answer Key</strong>, copy/paste, and right-click during the test.</li>
         <li>• Detects <strong>tab/window switching</strong> or exiting fullscreen and logs violations.</li>
         <li>• <strong>Android tip:</strong> Enable <em>App Pinning</em> in Android Settings → Security and pin Chrome before tapping Start so Home/Back buttons stay locked too.</li>
       </ul>
       <label class="flex items-center gap-2 text-xs font-medium text-slate-700 mb-4 cursor-pointer">
-        <input id="chk-auto-submit-violations" type="checkbox" checked class="rounded border-slate-300 text-rose-600" />
+        <input id="chk-auto-submit-violations" type="checkbox" class="rounded border-slate-300 text-rose-600" />
         <span>Auto-submit exam after <strong>3 window/tab switch violations</strong></span>
       </label>
       <div class="flex flex-wrap gap-2 justify-end">
         <button id="btn-start-tests-instead" class="px-3.5 py-2.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700">Switch Test</button>
-        <button id="btn-start-omr-instead" class="px-4 py-2.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700">Use Quick OMR</button>
         <button id="btn-start-lockdown" class="px-5 py-2.5 rounded-lg bg-[#4a0b15] hover:bg-[#66111f] text-amber-300 text-xs font-bold shadow">Start CBT Exam (Fullscreen Lock)</button>
       </div>
     </div>
@@ -439,7 +434,6 @@
         <div class="nav-scroll inline-flex rounded-lg bg-[#36070f] p-1 text-[11px] sm:text-xs font-medium border border-amber-500/25 gap-0.5">
           <button id="tab-tests" class="px-2 py-1.5 rounded-md text-amber-100 hover:text-white transition whitespace-nowrap">Tests (14)</button>
           <button id="tab-cbt" class="px-2 py-1.5 rounded-md bg-amber-500 text-slate-950 font-semibold transition whitespace-nowrap">CBT Exam</button>
-          <button id="tab-omr" class="px-2 py-1.5 rounded-md text-amber-100 hover:text-white transition whitespace-nowrap">OMR</button>
           <button id="tab-analysis" class="px-2 py-1.5 rounded-md text-amber-100 hover:text-white transition whitespace-nowrap">🔒 Analysis</button>
           <button id="tab-mini" class="px-2 py-1.5 rounded-md text-amber-100 hover:text-white transition whitespace-nowrap">Mini-Test</button>
           <button id="tab-mistakes" class="px-2 py-1.5 rounded-md text-amber-100 hover:text-white transition whitespace-nowrap">Mistakes</button>
@@ -460,7 +454,6 @@
             <div id="hdr-violations" class="text-xs font-mono font-bold text-emerald-300 leading-tight">0/3</div>
           </div>
           <button id="btn-fullscreen-toggle" class="px-2.5 py-1.5 rounded-lg bg-[#66111f] hover:bg-[#7d1728] text-xs font-medium text-amber-100 transition border border-amber-500/30" title="Toggle Fullscreen">⛶</button>
-          <button id="btn-pause" class="px-2.5 py-1.5 rounded-lg bg-[#66111f] hover:bg-[#7d1728] text-xs font-medium text-amber-100 transition border border-amber-500/30">Pause</button>
           <button id="btn-submit-top" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold text-white shadow transition">Submit</button>
         </div>
       </div>
@@ -482,7 +475,6 @@
           <input id="toggle-show-qimg" type="checkbox" class="rounded border-amber-400 text-blue-600" />
           <span>Show original scans</span>
         </label>
-        <button id="btn-reset-all" class="text-rose-700 hover:underline font-medium">Reset Current Test</button>
       </div>
     </div>
   </div>
@@ -520,7 +512,6 @@
             Restore
             <input id="input-import-backup" type="file" accept=".json,application/json" class="hidden" />
           </label>
-          <button id="btn-reset-t1" type="button" class="px-2.5 py-1.5 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 font-semibold">Reset Test 01</button>
         </div>
       </div>
 
@@ -532,39 +523,7 @@
         <button id="btn-cancel-name" type="button" class="px-3 py-1 rounded-lg border border-slate-300 bg-white text-slate-600 font-semibold">Cancel</button>
       </div>
 
-      <!-- v4: NEET 2026 Countdown, Daily Streak & AFMC Target Score Meter -->
-      <div id="v4-goal-bar" class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
-        <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-3.5 flex items-center justify-between gap-2">
-          <div>
-            <div class="text-[10px] uppercase tracking-wider font-bold text-slate-500">NEET Exam Countdown</div>
-            <div id="v4-countdown-val" class="text-xl font-extrabold text-[#4a0b15] mt-0.5">—</div>
-            <div class="text-[10px] text-slate-500">Target: <span id="v4-exam-date-lbl">2026-05-03</span></div>
-          </div>
-          <input id="v4-exam-date-in" type="date" class="px-2 py-1 rounded-lg border border-slate-300 bg-white text-[11px]" title="Set Exam Date" />
-        </div>
-        <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-3.5 flex items-center justify-between gap-2">
-          <div>
-            <div class="text-[10px] uppercase tracking-wider font-bold text-slate-500">Daily Study Streak</div>
-            <div id="v4-streak-val" class="text-xl font-extrabold text-amber-600 mt-0.5">1 Day 🔥</div>
-            <div class="text-[10px] text-slate-500">Keep opening daily to grow streak</div>
-          </div>
-          <span class="px-2.5 py-1 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 font-bold text-[11px]">Active</span>
-        </div>
-        <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-3.5 space-y-1.5">
-          <div class="flex items-center justify-between gap-2">
-            <span class="text-[10px] uppercase tracking-wider font-bold text-slate-500">AFMC Target Score</span>
-            <div class="flex items-center gap-1">
-              <input id="v4-target-in" type="number" min="100" max="720" step="5" value="650" class="w-16 px-1.5 py-0.5 rounded border border-slate-300 text-[11px] font-bold text-center" />
-              <span class="text-[10px] text-slate-500">/ 720</span>
-            </div>
-          </div>
-          <div class="w-full h-2.5 rounded-full bg-slate-100 overflow-hidden">
-            <div id="v4-target-fill" style="width:0%;height:100%;background:linear-gradient(90deg,#4a0b15,#d4af37);border-radius:9999px;transition:width 0.35s;"></div>
-          </div>
-          <div id="v4-target-msg" class="text-[10px] text-slate-600 font-medium">Submit a test to track progress toward target.</div>
-        </div>
-      </div>
-
+      <section id="countdown"><label>NEET · Personal target (IST) <input type="datetime-local" id="target-date"></label><strong id="digits"></strong><span id="milestone"></span></section>
       <div id="tests-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
     </section>
 
@@ -722,25 +681,6 @@
     </section>
 
     <!-- ===================== VIEW 2: QUICK OMR (ALL 180 Qs) ===================== -->
-    <section id="view-omr" class="hidden space-y-4">
-      <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 id="omr-title" class="text-base font-bold text-slate-900">Quick OMR Entry — All 180 Questions</h2>
-          <p class="text-xs text-slate-500">Already attempted offline? Mark your choices (1–4) for all 180 questions and analyze immediately against the official Aakash Answer Key.</p>
-        </div>
-        <div class="flex flex-wrap items-center gap-2">
-          <div class="text-xs bg-slate-100 px-3 py-1.5 rounded-lg font-medium">
-            Attempted: <strong id="omr-attempted-cnt">0</strong> / 180
-          </div>
-          <button id="btn-omr-demo" class="px-3 py-1.5 rounded-lg border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-800 text-xs font-semibold transition">Load Demo Attempt</button>
-          <button id="btn-omr-analyze" class="px-4 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition">Submit &amp; Unlock Analysis →</button>
-        </div>
-      </div>
-
-      <div id="omr-grid-container" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4"></div>
-    </section>
-
-    <!-- ===================== VIEW 3: ANALYSIS REPORT ===================== -->
     <section id="view-analysis" class="hidden space-y-5">
       <!-- Locked Gate -->
       <div id="analysis-locked-gate" class="hidden bg-white rounded-2xl border border-amber-200 shadow-sm p-8 sm:p-12 text-center max-w-2xl mx-auto my-6">
@@ -1316,11 +1256,5 @@
 }
 </style>
 
-<script src="anim.js"></script>
-<script src="fx2.js"></script>
-<script src="fx3.js"></script>
-<script src="fx4.js"></script>
-<script src="bgdots.js"></script>
-<script src="boot.js"></script>
-</body>
+<script src="platform.js"></script></body>
 </html>

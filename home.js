@@ -225,7 +225,7 @@
 
 
   /* Khajana mode: Tests tab shows only FTS / Pre-NEET full tests, with a banner. */
-  function kMode() { try { return sessionStorage.getItem('sp_mode') !== 'n'; } catch (e) { return false; } }
+  function kMode() { if(Platform.plan!=='commander')return Platform.plan==='warrior'; try { return sessionStorage.getItem('sp_mode') !== 'n'; } catch (e) { return false; } }
   function setK(v) { try { sessionStorage.setItem('sp_mode', v ? 'k' : 'n'); } catch (e) {} }
   var kcss = '#sp-kban{margin:0 0 14px;border-radius:18px;padding:18px 18px 16px;color:#fff;background:radial-gradient(120% 140% at 0% 0%,#7a1530 0%,#3a0812 55%,#1b0408 100%);border:1px solid #fcd34d55;box-shadow:0 10px 30px #4a0b1566,inset 0 1px 0 #ffffff22;position:relative;overflow:hidden}' +
     '#sp-kban:before{content:"";position:absolute;right:-40px;top:-40px;width:160px;height:160px;border-radius:50%;background:radial-gradient(circle,#fcd34d55,transparent 70%)}' +
@@ -244,7 +244,7 @@
     '.nav-scroll{flex-wrap:nowrap!important;max-width:100%}.nav-scroll button{flex:0 0 auto;padding-left:7px!important;padding-right:7px!important}' +
     'body{padding-bottom:84px}';
   function kStyle() { if (document.getElementById('sp-k-css')) return; var st = document.createElement('style'); st.id = 'sp-k-css'; st.textContent = kcss; document.head.appendChild(st); }
-  function isFts(c) { var m = c.querySelector('span'); return m && /^(FTS|PRENEET)-/i.test((m.textContent || '').trim()); }
+  function isFts(c){return Platform.pro(c.dataset.paper)}
   function testFinder(grid, pro, total) {
     var bar = document.getElementById('test-finder');
     if (!bar) {
@@ -295,17 +295,15 @@
     g.classList.toggle('kg', on);
     var full = on ? n : g.children.length - n;
     var summary = document.querySelector('#view-tests > div:first-child');
-    if (summary && full) {
-      document.title = 'Sunny Prep | NEET 2026 • ' + full + ' full tests';
-      summary.querySelector('h2').textContent = 'NEET 2026 • Test library';
-      summary.querySelector('p').textContent = 'Full tests include 180 questions each. Switch to Plus for chapter-wise PYQs.';
-      summary.querySelector('span').textContent = full + ' full tests • ' + (g.children.length - full) + ' practice tests';
+    if(summary){
+      summary.querySelector('h2').textContent='Test library';
+      summary.querySelector('p').textContent='Choose a paper to start or review your results.';
+      summary.querySelector('span').textContent=n+' papers';
     }
     var b = document.getElementById('sp-kban');
     if (!b) { b = document.createElement('div'); b.id = 'sp-kban'; g.parentNode.insertBefore(b, g); }
-    b.innerHTML = '<div class="kseg"><button data-k="1" class="' + (on ? 'on' : '') + '">💎 Pro <small>FTS</small></button><button data-k="0" class="' + (on ? '' : 'on') + '">📘 Plus <small>PYQ</small></button></div>' +
-      (on ? '<h2>💎 PRO TESTS</h2><p>Sirf full-length FTS & Pre-NEET tests — asli NTA CBT exam mode, +4 / −1.</p><div class="kr"><span class="kp">' + n + ' Full Tests</span><span class="kp">180 Qs each</span><span class="kp">Official solutions</span></div>'
-        : '<h2>📘 PLUS TESTS</h2><p>Chapter-wise PYQ practice tests.</p><div class="kr"><span class="kp">' + n + ' Tests</span></div>');
+    b.innerHTML = Platform.plan==='commander' ? '<div class="kseg"><button data-k="1" class="'+(on?'on':'')+'">Pro Tests</button><button data-k="0" class="'+(!on?'on':'')+'">Plus Tests</button></div>' : '';
+    b.hidden=Platform.plan!=='commander';
     testFinder(g, on, n);
     Array.prototype.forEach.call(b.querySelectorAll('[data-k]'), function (x) { x.onclick = function () { setK(x.getAttribute('data-k') === '1'); applyK(); }; });
   }
@@ -394,7 +392,7 @@
     }
   }
 
-  function open() { css(); seed(); close(); ov = document.createElement('div'); ov.id = 'sp-home'; document.body.appendChild(ov); notesView(); }
+  function open() { if(!Platform.can('notes'))return; css(); seed(); close(); ov = document.createElement('div'); ov.id = 'sp-home'; document.body.appendChild(ov); notesView(); }
   window.spOpenHome = open;
   function addTab() {
     if (document.getElementById('tab-notes')) return true;

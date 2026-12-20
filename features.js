@@ -72,7 +72,7 @@
   }
 
   /* ---------- UI shell ---------- */
-  var SUBS = [['revise', 'Revise'], ['adapt', 'Adaptive'], ['report', 'Report'], ['weak', 'Weak Topics'], ['rank', 'Rank'], ['tplan', 'Test Plan'], ['plan', 'Planner'], ['stats', 'Stats'], ['formula', 'Formulas'], ['speak', 'Speaking'], ['focus', 'Focus'], ['backup', 'Backup']];
+  var SUBS = [['revise', 'Revise'], ['adapt', 'Adaptive'], ['report', 'Report'], ['weak', 'Weak Topics'], ['tplan', 'Test Plan'], ['plan', 'Planner'], ['stats', 'Stats'], ['formula', 'Formulas'], ['focus', 'Focus']];
   var cur = 'revise';
   var body, subRow;
 
@@ -101,6 +101,7 @@
 
     var _sv = window.switchView;
     window.switchView = function (v) {
+      if(!Platform.can(v))return;
       _sv.apply(this, arguments);
       var on = v === 'prep';
       sec.classList.toggle('hidden', !on);

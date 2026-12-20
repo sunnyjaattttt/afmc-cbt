@@ -1,0 +1,44 @@
+# AFMC CBT platform transformation
+
+Base 8dcb224 on main. This is an incremental preview. No production reset.
+
+## 0 · Inspection complete
+
+- Static app served by Cloudflare Workers assets from the repository root. Preview builds use wrangler.jsonc. GitHub Pages also builds on main. No server API or dependency build. Manifest, icons, Android asset links, offline service worker and compiled utilities ship directly.
+- index.html hosts the page sections. auth.js checks Firebase Auth and Firestore allowed/requests and caches approval locally. boot.js loads ordered classic scripts. study.js owns the suite, state, navigation, timers, CBT palette, OMR, result review, mini, errors, vault, spoken English and progress. features.js wraps navigation for Prep. home.js wraps dashboard rendering and manages notes. readmark.js tracks English list cards.
+- papers.js defines 16 papers and 66 chapter banks. Each question has n/s/c/t/q/o/a and solution fields. question-text.js normalizes text. scan-index.js and scans.js address byte slices in four original files. Rebuild the index if those bytes change. 7,485 questions and 2,834 scan references at baseline. Some source OCR is incomplete.
+- No shared attempt database. Device and origin localStorage includes fts_suite_14_state_v2, pcb_mini_tracker_v1, confidence, mastered errors, user notes, saved resources, planner, English, focus, Pomodoro and personal preferences. Session storage holds library mode. Backups may include multiple users of a shared browser. Never clear the entire store. Cache Storage contains static files.
+- Problems found include tick-based CBT time, unguarded view switching, two separate study timers, unverified score guidance, hard-coded paper lengths, legacy automatic reset logic and old animation workers no longer loaded. tests-chem-pyq.js is outside the current boot path.
+
+## Delivery checklist
+
+1. Design system and accessible controls — in progress
+2. Plan entry, navigation and recovery — pending
+3. Exam isolation, timestamps, submission and results — pending
+4. IST countdown — pending official verification
+5. English content, flashcards, quizzes and interviews — pending
+6. Real performance calculations, filters and charts — pending
+7. Prep scheduling, revision and resources — pending
+8. Focus recovery and reports — pending
+9. Shared Pomodoro engine and Vault — pending
+10. Mistake history, practice and scheduling — pending
+11. Backup, preview, explicit reset and recovery — pending. Do not execute on production.
+12. Responsive testing at 320, 360, 375, 390, 412, 430, 768, 1024 and 1440 px — pending
+
+### 1 · Foundation implemented
+
+platform.css adds tokens, two palettes, responsive comparison cards, focus outlines, reduced motion, skeleton and entry transitions. Existing views still need individual contrast, icon and layout review.
+
+### 2 · Plan selection implemented
+
+Fresh entry shows three plan cards and remembers the selection. Active attempts take precedence. Navigation, paper selection and report filters use Platform. This is client-side feature selection, not server authorization. Audit legacy secondary actions before release.
+
+### 3 · Exam work in progress
+
+Removed OMR, pause and old reset controls. Added persistent expiry, recovery, guarded submission, counts and navigation isolation. Pending cross-tab coordination, configurable scoring, expression formatting, palette accessibility and final review of results.
+
+### 4 · Personal countdown implemented
+
+IST date and time, milestones and completed state. No upcoming official date verified. Pending mobile verification and digit transition review.
+
+Local DOM checks passed for Commander, Warrior and Cadet. Checked paper counts 82, 16 and 66 respectively, navigation restriction, answer selection and expiry. No production attempts modified.
