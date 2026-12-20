@@ -1,71 +1,3 @@
-// Interactive deck on the library only. No background drawing over exam controls.
-(() => {
-  const library=document.getElementById('view-tests');
-  if(!library || !window.sunnyStage)return;
-  const css=document.createElement('style');
-  css.textContent=`
-    #orbit-library{border-radius:21px;padding:22px;display:grid;grid-template-columns:1fr 1.6fr;align-items:center;gap:16px;touch-action:pan-y pinch-zoom}
-    #orbit-library .orbit-deck{min-width:0;cursor:pointer;user-select:none;padding:22px 0}
-    #orbit-library .orbit-tile{width:clamp(145px,20vw,245px)}
-    #orbit-library .orbit-tile b{font-size:clamp(19px,2.3vw,30px)}
-    #orbit-library .orbit-copy{z-index:3}
-    #orbit-library .orbit-open{background:#eff4ff;color:#14132b}
-    #orbit-library .orbit-nav{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
-    #orbit-library .orbit-nav button:not(.orbit-open){width:44px;padding:0;font-size:20px}
-    #orbit-library .orbit-head{font:850 clamp(30px,4vw,48px)/1 system-ui;letter-spacing:-.055em;margin:16px 0 22px;color:white}
-    @media(max-width:740px){
-      #orbit-library{grid-template-columns:100%;text-align:center;padding:20px 10px;gap:0}
-      #orbit-library .orbit-deck{grid-row:1;padding:14px 0 22px}
-      #orbit-library .orbit-nav{justify-content:center}
-      #orbit-library .orbit-head{display:none}
-      #orbit-library .orbit-meta{display:block;margin-bottom:12px}
-    }`;
-  document.head.append(css);
-  const host=document.createElement('div');
-  host.className='orbit-stage';
-  host.id='orbit-library';
-  host.innerHTML='<div class="orbit-copy"><span class="orbit-meta">SUNNY PREP / 01</span><div class="orbit-head">Full tests</div><div class="orbit-nav"><button type="button" aria-label="Previous section">←</button><button type="button" class="orbit-open" aria-live="polite"></button><button type="button" aria-label="Next section">→</button></div></div>';
-  library.firstElementChild.after(host);
-  const motion=window.sunnyStage(host,false);
-  const [prev,open,next]=host.querySelectorAll('button');
-  let current=0, start=null, swipe=false;
-  function show(i){
-    current=(i+3)%3;
-    motion.select(current);
-    const name=['Full tests','Mini test','Analytics'][current];
-    host.querySelector('.orbit-meta').textContent='SUNNY PREP / 0'+(current+1);
-    host.querySelector('.orbit-head').textContent=name;
-    open.textContent='Open '+name.toLowerCase();
-  }
-  show(0);
-  prev.onclick=()=>show(current-1);
-  next.onclick=()=>show(current+1);
-  open.onclick=()=>{
-    if(current)document.getElementById(current===1?'tab-mini':'tab-progress').click();
-    else {
-      document.querySelector('#sp-kban [data-k="1"]')?.click();
-      document.getElementById('test-finder')?.querySelector('button')?.click();
-      document.getElementById('sp-kban')?.scrollIntoView({block:'start'});
-    }
-  };
-  const deck=host.querySelector('.orbit-deck');
-  deck.onpointerdown=e=>{start=e.clientX;swipe=false;deck.setPointerCapture(e.pointerId)};
-  deck.onpointercancel=()=>{start=null};
-  deck.onpointerup=e=>{
-    if(start===null)return;
-    const dx=e.clientX-start;
-    start=null;
-    if(Math.abs(dx)>35){swipe=true;show(current-Math.sign(dx))}
-  };
-  deck.onclick=e=>{
-    if(swipe)return;
-    const rect=deck.getBoundingClientRect();
-    const x=e.clientX-rect.left-rect.width/2;
-    if(Math.abs(x)>deck.children[current].offsetWidth/2)show(current+Math.sign(x));
-    else open.click();
-  };
-  new MutationObserver(motion.sync).observe(document.body,{childList:true});
-})();
 /* Motion shared across the library, navigation and study views. */
 (() => {
   const root = document.documentElement;
@@ -108,7 +40,7 @@
     .sunny-sky:before{content:"";position:absolute;inset:0 -680px 0 0;background:${wave} left center/680px 170px repeat-x;animation:sunnyFlow 17s linear infinite;opacity:.76}
     header .sunny-sky{mask-image:linear-gradient(90deg,#0003,#000 58%)}
     #sp-resume .sunny-sky:before,#sp-kban .sunny-sky:before{opacity:.3;animation-duration:24s;animation-direction:reverse}
-    #sp-resume .sunny-sky:after,#view-tests>div:first-child .sunny-sky:after,#sp-home .sunny-sky:after,#sp-gate .sunny-sky:after{
+    #sp-resume .sunny-sky:after,#view-tests>div:first-child .sunny-sky:after{
       content:"";position:absolute;width:clamp(170px,31vw,340px);aspect-ratio:1;right:-3%;top:50%;translate:0 -50%;background:${orbit} center/contain no-repeat;animation:sunnySpin 24s linear infinite;opacity:.74}
     #sp-resume .sunny-sky{mask-image:linear-gradient(90deg,#0002,#0003 46%,black 86%)}
     #sp-resume progress::-webkit-progress-value{background:linear-gradient(90deg,#70ecff,#c4abff)}
@@ -159,13 +91,8 @@
     el.append(sky);
   }
   function refresh(){
-    document.querySelectorAll('body>header,#view-tests>div:first-child,#sp-resume,#device-app-bar,#sp-kban,#sp-gate,#sp-home,#sp-route,#sp-revision,.sun-daily').forEach(decorate);
+    document.querySelectorAll('body>header,#view-tests>div:first-child,#sp-resume,#device-app-bar,#sp-kban,#sp-route,#sp-revision,.sun-daily').forEach(decorate);
     const exam=document.querySelector('#view-cbt:not(.hidden),#view-omr:not(.hidden)');
-    const notes=document.getElementById('sp-home');
-    if(notes && !notes.dataset.watchSky){
-      notes.dataset.watchSky='1';
-      new MutationObserver(()=>decorate(notes)).observe(notes,{childList:true});
-    }
     const banner=document.getElementById('sp-kban');
     if(banner && !banner.dataset.skyWatch){banner.dataset.skyWatch='1';watch.observe(banner,{childList:true})}
     root.toggleAttribute('data-study-still',!!exam || document.hidden || root.hasAttribute("data-motion-off"));
@@ -179,3 +106,417 @@
   refresh();
 })();
 
+
+// The section picker uses the same navigation handlers as the header. The
+// active face stays readable while adjacent panels move around a cylinder.
+(() => {
+  const $ = selector => document.querySelector(selector);
+  const root=document.documentElement;
+  const still=()=>root.hasAttribute('data-motion-off');
+  const items=[
+    ['Full tests','FTS & Pre-NEET','fts','#82ceff','#4564ff','M5 3h10l4 4v14H5ZM14 3v5h5M8 12h8M8 16h6'],
+    ['Chapter PYQs','Practice by topic','pyq','#ffb6de','#df337d','M12 6Q8 2 2 4v15q6-2 10 2 4-4 10-2V4q-6-2-10 2v15'],
+    ['Mini-Test','Quick practice','mini','#69fbea','#008bb2','M14 2 4 14h7l-1 8 10-13h-7Z'],
+    ['Short Notes','Chapter revision','notes','#ffd58f','#f14d65','M5 4h14v17H5ZM8 2v4m8-4v4M9 11h6m-6 4h4'],
+    ['Analytics','Scores & accuracy','progress','#d4acff','#6e42e4','M3 20h18M5 16v-5m7 5V7m7 9V3'],
+    ['Mistakes','Review & retry','mistakes','#ffae99','#d64375','M4 10a8 8 0 1 1 1 7M3 5v6h6m3-4v6m0 3v.4'],
+    ['Revision Vault','Formulas & facts','vault','#8affdf','#116dd3','M12 2 2 7l10 5 10-5Zm-10 10 10 5 10-5M2 17l10 5 10-5'],
+    ['English','Speaking practice','spoken','#f9abff','#792fcb','M5 10v4m4-9v14m4-16v18m4-14v10m4-7v4'],
+    ['Prep Tools','Plan & revise','prep','#ffda8d','#c14223','M3 12a9 9 0 1 0 18 0 9 9 0 1 0-18 0M16 8l-2 6-6 2 2-6Z'],
+    ['Quick OMR','Answer sheet','omr','#a9cdff','#5652dc','M3 4h18v16H3ZM6 9h2m3 0h2m3 0h2M6 15h2m3 0h2m3 0h2']
+  ];
+  const library=$('#view-tests');
+  const host=document.createElement('section');
+  host.id='orbit-library';
+  host.setAttribute('aria-label','Study sections');
+  host.setAttribute('aria-roledescription','carousel');
+  host.innerHTML=`<div class="orbit-info"><span>Sunny Prep</span><span class="orbit-index" role="status" aria-live="polite"></span></div>
+    <div class="orbit-deck" aria-hidden="true"></div>
+    <div class="orbit-nav">
+      <button type="button" aria-label="Previous section">←</button>
+      <button class="orbit-open" type="button" aria-live="polite"></button>
+      <button type="button" aria-label="Next section">→</button>
+    </div>`;
+  library.firstElementChild.after(host);
+  const deck=host.querySelector('.orbit-deck');
+  const [prev,open,next]=host.querySelectorAll('button');
+  // A full-window viewer uses the same deck and gestures. In the signed-out
+  // preview it contains only public section names, never study content.
+  const viewer=document.createElement('dialog');
+  viewer.id='orbit-viewer';
+  viewer.setAttribute('aria-label','Explore Sunny Prep');
+  const expand=document.createElement('button');
+  expand.type='button';
+  expand.className='orbit-expand';
+  expand.textContent='Expand ↗';
+  host.querySelector('.orbit-info').append(expand);
+  const explore=document.createElement('button');
+  explore.type='button';
+  explore.id='orbit-explore';
+  explore.textContent='Explore sections ↗';
+  const anchor=document.createComment('Study carousel');
+  host.before(anchor);
+  document.body.append(viewer);
+  let preview=false;
+  function gateButton(){
+    const gate=$('#sp-gate');
+    if(!gate && preview && viewer.open)viewer.close();
+    if(gate&&!gate.contains(explore))gate.append(explore);
+  }
+  const gateWatch=new MutationObserver(gateButton);
+  function watchGate(){
+    gateWatch.disconnect();
+    if($('#sp-gate'))gateWatch.observe($('#sp-gate'),{childList:true});
+    gateButton();
+  }
+  new MutationObserver(watchGate).observe(document.body,{childList:true});
+  watchGate();
+  function present(publicOnly){
+    preview=publicOnly;
+    viewer.append(host);
+    expand.textContent='Close ×';
+    expand.setAttribute('aria-label','Close');
+    viewer.showModal();
+    select(position);
+    next.focus({preventScroll:true});
+    document.dispatchEvent(new Event('orbit-viewer'));
+  }
+  function restore(){
+    if(host.parentNode!==viewer)return;
+    anchor.after(host);
+    expand.textContent='Expand ↗';
+    expand.setAttribute('aria-label','Expand');
+    preview=false;
+    select(position);
+    document.dispatchEvent(new Event('orbit-viewer'));
+  }
+  function closeViewer(){
+    viewer.close();
+    restore();
+  }
+  viewer.addEventListener('close',()=>{ if(!viewer.open)restore() });
+  explore.onclick=()=>present(true);
+  expand.onclick=()=>viewer.open?closeViewer():present(false);
+  const number=n=>String(n+1).padStart(2,'0');
+  const faces=items.map(([title,sub,key,a,b,path],i)=>{
+    const card=document.createElement('div');
+    card.className='orbit-face';
+    card.style.setProperty('--ink',a);
+    card.style.setProperty('--tint',b);
+    card.innerHTML=`<div class="orbit-glass"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.45"><path d="${path}"/></svg><b>${title}</b><small>${sub}</small></div>`;
+    deck.append(card);
+    return card;
+  });
+  let position=0, current=0, drag=null, lastWheel=-500;
+  const wrap=n=>(n%items.length+items.length)%items.length;
+  function pose(at){
+    faces.forEach((card,i)=>{
+      // Choose the shortest arc, including across the last/first boundary.
+      const delta=wrap(i-at+items.length/2)-items.length/2;
+      const dist=Math.abs(delta);
+      card.style.visibility=dist>2.6?'hidden':'visible';
+      card.style.transform='translateZ(calc(-1 * var(--radius))) rotateY('+(delta*46)+'deg) translateZ(var(--radius)) translateY('+(delta*5)+'%)';
+      card.style.opacity=String(Math.max(0,Math.min(1,1.64-dist*.86)));
+      card.style.zIndex=String(Math.round(100-20*dist));
+    });
+  }
+  function select(n) {
+    position=n;
+    current=wrap(n);
+    pose(position);
+    host.style.setProperty('--accent',items[current][3]);
+    host.style.setProperty('--edge',items[current][4]);
+    host.querySelector('.orbit-index').textContent=number(current)+' / '+items.length;
+    open.textContent=preview?'Back to login':'Open '+items[current][0];
+    open.setAttribute('aria-label',open.textContent);
+    host.querySelector('.orbit-index').setAttribute('aria-label',items[current][0]+', '+(current+1)+' of '+items.length);
+    host.dispatchEvent(new CustomEvent('orbit-change',{detail:{tone:current,step:position}}));
+  }
+  select(0);
+  prev.onclick=()=>select(position-1);
+  next.onclick=()=>select(position+1);
+  host.onkeydown=e=>{
+    if(e.altKey||e.ctrlKey||e.metaKey)return;
+    e.stopPropagation();
+    if(e.key==='ArrowRight'||e.key==='ArrowLeft'){
+      e.preventDefault();select(position+(e.key==='ArrowRight'?1:-1));
+    }
+  };
+  open.onclick=()=>{
+    if(preview){closeViewer();return}
+    if(viewer.open)closeViewer();
+    const key=items[current][2];
+    if(key==='fts'||key==='pyq'){
+      const banner=$('#sp-kban');
+      banner?.querySelector('[data-k="'+(key==='fts'?1:0)+'"]')?.click();
+      $('#test-finder button')?.click();
+      (banner||$('#tests-grid'))?.scrollIntoView({block:'start',behavior:still()?'instant':'smooth'});
+    }else{
+      const tab=$('#tab-'+key);
+      if(tab)tab.click();
+      else if(key==='notes')window.spOpenHome?.();
+    }
+  };
+  deck.onpointerdown=e=>{
+    if(!e.isPrimary||e.button!==0)return;
+    drag={x:e.clientX,y:e.clientY,id:e.pointerId,width:faces[current].offsetWidth};
+    deck.setPointerCapture(e.pointerId);
+  };
+  function distance(e){
+    const x=e.clientX-drag.x,y=e.clientY-drag.y;
+    return viewer.open&&Math.abs(y)>Math.abs(x)?y:x;
+  }
+  deck.onpointermove=e=>{
+    if(!drag||drag.id!==e.pointerId||still())return;
+    const dx=distance(e);
+    if(Math.abs(dx)<5)return;
+    deck.classList.add('orbit-drag');
+    pose(position-Math.max(-1,Math.min(1,dx/drag.width)));
+  };
+  function release(e){
+    if(!drag||drag.id!==e.pointerId)return;
+    const {x,y,width}=drag;
+    const dx=distance(e);
+    drag=null;
+    deck.classList.remove('orbit-drag');
+    if(e.type!=='pointerup'||Math.abs(e.clientY-y)>Math.max(15,Math.abs(dx)))return pose(position);
+    if(Math.abs(dx)>Math.min(width*.2,42))return select(position-Math.sign(dx));
+    pose(position);
+    if(Math.abs(dx)>9)return;
+    const r=faces[current].getBoundingClientRect();
+    if(x<r.left||x>r.right)select(position+(x<r.left?-1:1));
+    else if(y>=r.top && y<=r.bottom) open.click();
+  }
+  deck.onpointercancel=deck.onpointerup=deck.onlostpointercapture=release;
+  host.addEventListener('wheel',e=>{
+    const delta=e.shiftKey||(viewer.open&&Math.abs(e.deltaY)>Math.abs(e.deltaX))?e.deltaY:e.deltaX;
+    if(e.ctrlKey||Math.abs(delta)<6||(!viewer.open&&!e.shiftKey&&Math.abs(delta)<Math.abs(e.deltaY)))return;
+    e.preventDefault();
+    if(e.timeStamp-lastWheel>530){
+      select(position+Math.sign(delta));
+      lastWheel=e.timeStamp;
+    }
+  },{passive:false});
+})();
+
+// Move the same offscreen surface between the foreground scene, the sticky
+// header and full-screen overlays. Only one particle simulation runs at a time.
+(() => {
+  const root=document.documentElement, main=document.querySelector('main');
+  const $=s=>document.querySelector(s);
+  const header=$('body>header'), deck=$('#orbit-library');
+  const still=()=>root.hasAttribute('data-motion-off');
+  const calm=matchMedia('(prefers-reduced-motion: reduce)');
+  const tones={tests:0,mini:2,notes:3,progress:4,mistakes:5,vault:6,spoken:7,prep:8,omr:9,analysis:10,cbt:0};
+  const ink=['#85cfff','#ff94cd','#67eede','#ffbf8b','#c5a2ff','#ff99a6','#65e6ff','#e48cff','#ffbd70','#99b4ff','#ffa3eb'];
+  const canvas=document.createElement('canvas');
+  canvas.className='sun-cloud';
+  canvas.setAttribute('aria-hidden','true');
+  let worker, target, mode, tone, step=0, deckTone=0, deckStep=0, lastView;
+  let timer=0, lastRect, previous='', frozen;
+  function send(message){worker?.postMessage(message)}
+  function fallback(){
+    worker?.terminate();worker=null;
+    canvas.remove();root.classList.remove('sun-canvas');
+  }
+  if(window.Worker && canvas.transferControlToOffscreen){
+    try{
+      worker=new Worker('bg-worker.js');
+      worker.onerror=fallback;
+      const off=canvas.transferControlToOffscreen();
+      worker.postMessage({canvas:off},[off]);
+      root.classList.add('sun-canvas');
+    } catch {fallback()}
+  }
+  const animations=new Set();
+  function play(el,keyframes,duration,delay=0){
+    if(!el?.animate || still() || document.hidden)return;
+    const motion=el.animate(keyframes,{duration,delay,easing:'cubic-bezier(.2,.79,.19,1)',fill:'backwards'});
+    animations.add(motion);
+    motion.onfinish=motion.oncancel=()=>animations.delete(motion);
+  }
+  function schedule(){
+    if(!timer)timer=requestAnimationFrame(update);
+  }
+  const sizeWatch=new ResizeObserver(schedule);
+  new ResizeObserver(()=>root.style.setProperty('--sun-header',header.offsetHeight+'px')).observe(header);
+  const overlays=new MutationObserver(schedule);
+  function syncOverlays(){
+    overlays.disconnect();
+    for(const el of document.querySelectorAll('#sp-gate,#sp-home'))
+      overlays.observe(el,{childList:true});
+    schedule();
+  }
+  const pause=document.createElement('button');
+  pause.type='button';
+  pause.className='sun-still';
+  pause.onclick=()=>$('#sun-pause')?.click();
+  function pauseLabel(){
+    pause.hidden=calm.matches;
+    pause.textContent=still()?'▶':'Ⅱ';
+    pause.setAttribute('aria-label',still()?'Enable animations':'Pause animations');
+    pause.title=pause.getAttribute('aria-label');
+  }
+  pauseLabel();
+  function visible(el){
+    if(!el)return false;
+    const r=el.getBoundingClientRect();
+    return r.bottom>header.offsetHeight+20 && r.top<innerHeight-18 && r.width>0;
+  }
+  function update(){
+    timer=0;
+    if(document.hidden || $('#sp-intro')){
+      send({run:false});frozen=true;
+      return;
+    }
+    const gate=$('#sp-gate'),notes=$('#sp-home');
+    const view=main.querySelector(':scope>section[id^="view-"]:not(.hidden)');
+    const fullscreen=$('#orbit-viewer[open]');
+    const key=fullscreen?'orbit':gate?'gate':notes?'notes':view?.id.slice(5)||'tests';
+    const exam=key==='cbt'||key==='omr';
+    const scene=view?.querySelector('.sun-scene');
+    let next=header, shape='sky', hue=tones[key]??10;
+    if(fullscreen){next=deck;shape='deck';hue=deckTone}
+    else if(gate||notes){
+      next=gate||notes;
+      shape=key;
+      if(!next.contains(pause))next.append(pause);
+      if(notes){
+        const subject=notes.querySelector('.ch.on')?.dataset.f;
+        hue=({Physics:0,Chemistry:3,Zoology:1,Botany:2})[subject]??10;
+      }
+    }else if(key==='tests' && visible(deck)){
+      next=deck;shape='deck';hue=deckTone;
+    }else if(visible(scene)){
+      next=scene;shape=['mini','mistakes','analysis','prep'].includes(key)?'ring':'plume';
+    }else{
+      const region=view?.querySelector('#sp-route,#sp-revision,.sun-daily,#sp-resume');
+      const banner=key==='tests'?$('#sp-kban'):null;
+      if(visible(banner)){ next=banner;shape='strip';hue=banner.querySelector('[data-k="0"].on')?1:0; }
+      else if(visible(region)){next=region;shape='strip'}
+    }
+    const changed=key!==lastView;
+    if(changed && !['gate','orbit','notes'].includes(key) && !exam && view){
+      const cards=Array.from(view.children).filter(el=>!el.matches('.hidden,.fixed,.sun-scene,#orbit-library')&&!el.querySelector('.sun-scene'));
+      cards.slice(0,4).forEach((card,i)=>play(card,[
+        {transform:'perspective(1100px) rotateY(-5deg) translateZ(-45px)',opacity:.64},
+        {transform:'none',opacity:1}
+      ],430,i*48));
+    }
+    if(changed){
+      if(!exam){
+        const surface=fullscreen?deck:gate?.querySelector('.bx')||notes?.querySelector('.w')||scene||deck;
+        if(surface&&surface.offsetWidth)play(surface,[
+          {transform:'perspective(1200px) translate3d(0,12px,-95px) rotateX(7deg) rotateY(-7deg)',opacity:.45},
+          {transform:'none',opacity:1}
+        ],610);
+      }
+      lastView=key;
+      step++;
+    }
+    const replace=next!==target||mode!==shape||tone!==hue||changed;
+    if(replace) {
+      mode=shape;tone=hue;
+      root.style.setProperty('--sun-tone',ink[hue]);
+      if(next!==target){
+        sizeWatch.disconnect();
+        target=next;
+        sizeWatch.observe(target);
+      }
+    }
+    if(!worker)return;
+    const reattach=canvas.parentNode!==target;
+    if(reattach)target.append(canvas);
+    const width=canvas.clientWidth, height=canvas.clientHeight;
+    if(!width||!height){send({run:false});frozen=true;return}
+    const d=Math.min(devicePixelRatio||1,1.55,1430/Math.max(width,height),Math.sqrt(1100000/(width*height)));
+    const size=[Math.max(1,Math.round(width*d)),Math.max(1,Math.round(height*d))];
+    const run=!still() && !(exam&&shape==='sky'&&document.body.classList.contains('exam-locked'));
+    const compact=innerWidth<=760;
+    const signature=[size,compact,run,mode,tone,mode==='deck'?deckStep:step].join('/');
+    if(signature!==previous || reattach || frozen || replace){
+      previous=signature;frozen=false;
+      send({size,compact,mode,tone,step:mode==='deck'?deckStep:step,run,still:!run});
+    }
+    lastRect=canvas.getBoundingClientRect();
+    if(run)send({scroll:(mode==='notes'?target.scrollTop:scrollY)/Math.max(1,innerHeight)});
+  }
+  document.addEventListener('orbit-viewer',schedule);
+  deck.addEventListener('orbit-change',({detail})=>{
+    deckTone=detail.tone;deckStep=detail.step;schedule();
+  });
+  const watchViews=new MutationObserver(schedule);
+  function sections(){
+    watchViews.disconnect();
+    main.querySelectorAll(':scope>section[id^="view-"],#analysis-locked-gate,#mini-active-area,#sp-kban').forEach(el=>
+      watchViews.observe(el,{attributes:true,attributeFilter:['class'],childList:true}));
+    watchViews.observe(document.body,{attributes:true,attributeFilter:['class']});
+    schedule();
+  }
+  new MutationObserver(sections).observe(main,{childList:true});
+  new MutationObserver(syncOverlays).observe(document.body,{childList:true});
+  syncOverlays();sections();
+  document.addEventListener('DOMContentLoaded',sections);
+  document.addEventListener('sunny-motion',()=>{
+    if(still())animations.forEach(a=>a.cancel());
+    pauseLabel();schedule();
+  });
+  document.addEventListener('visibilitychange',()=>{
+    if(document.hidden){send({run:false});frozen=true}
+    else schedule();
+  });
+  addEventListener('pageshow',schedule);
+  addEventListener('resize',schedule,{passive:true});
+  document.addEventListener('scroll',schedule,{passive:true,capture:true});
+  let pointerTime=-100;
+  document.addEventListener('pointermove',e=>{
+    if(!worker||still()||!lastRect||e.timeStamp-pointerTime<30)return;
+    pointerTime=e.timeStamp;
+    const x=Math.max(-1,Math.min(1,(e.clientX-lastRect.left)/lastRect.width*2-1));
+    const y=Math.max(-1,Math.min(1,(e.clientY-lastRect.top)/lastRect.height*2-1));
+    send({pointer:[x,y]});
+    if(mode==='deck'&&e.pointerType==='mouse'){
+      deck.style.setProperty('--yaw',x*7+'deg');
+      deck.style.setProperty('--pitch',y*-5+'deg');
+    }
+  },{passive:true});
+  deck.addEventListener('pointerleave',()=>{
+    deck.style.removeProperty('--yaw');deck.style.removeProperty('--pitch');
+    send({pointer:[0,0]});
+  });
+  // Reveal individual cards on approach; never mask content that hasn't
+  // intersected and never animate the question/answer controls while scrolling.
+  if('IntersectionObserver' in window){
+    const arrivals=new IntersectionObserver(entries=>{
+      for(const {target:el,isIntersecting} of entries){
+        if(!isIntersecting)continue;
+        arrivals.unobserve(el);
+        if(!el.isConnected||$('#sp-gate,#sp-intro'))continue;
+        play(el,[{transform:'perspective(960px) translateY(15px) rotateX(-9deg) scale(.975)',opacity:.68},
+          {transform:'none',opacity:1}],470);
+      }
+    },{rootMargin:'0px 0px 15px'});
+    const lists=new MutationObserver(changes=>{
+      for(const {target,addedNodes,removedNodes} of changes){
+        for(const el of removedNodes)if(el.nodeType===1)arrivals.unobserve(el);
+        for(const el of addedNodes)if(el.nodeType===1&&el.matches('div:not(.hidden)'))arrivals.observe(el);
+      }
+    });
+    for(const list of document.querySelectorAll('#tests-grid,#vault-grid,#mistakes-list,#sp-list,#prep-body,#progress-kpis,#v4-goal-bar')){
+      lists.observe(list,{childList:true});
+      for(const el of list.children)arrivals.observe(el);
+    }
+    for(const el of document.querySelectorAll('#sp-resume,#device-app-bar,#sp-kban,#orbit-library'))arrivals.observe(el);
+  }
+  document.addEventListener('click',e=>{
+    const el=e.target.closest('button,summary,.nh');
+    if(!el||still()||el.disabled)return;
+    if(el.matches('#sp-home .ch,#sp-kban button,#prep-sub button,#sp-home .nh,.sun-daily button')){
+      send({step:++step});
+      schedule();
+    }
+    if(el.matches('.cbt-sub-tab,#btn-save-next,#btn-save-mark,#btn-mark-next,.mini-opt')){
+      play($('#sp-route progress')||el,[{filter:'brightness(1.6)'},{filter:'none'}],330);
+    }
+  },true);
+})();

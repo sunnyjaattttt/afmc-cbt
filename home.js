@@ -27,11 +27,11 @@
   }
   // Keep built-in revision text in the bundled data. Existing empty rows are
   // resolved at read time, including when a device's storage quota is full.
-  const physics = new Map((window.SP_NOTES_SEED || [])
-    .filter(n => n.s === 'Physics' && n.check && n.b)
+  const guides = new Map((window.SP_NOTES_SEED || [])
+    .filter(n => n.check && n.b)
     .map(n => [n.id,n]));
   function withGuide(n) {
-    const guide = physics.get(n.id);
+    const guide = guides.get(n.id);
     if (!guide || n.s !== guide.s || n.t !== guide.t) return n;
     if ((n.b || '').trim() && n.b !== guide.b) return n;
     return Object.assign({},n,{b:guide.b, practice:guide.check});
@@ -74,7 +74,7 @@
       '</svg><figcaption>'+esc(caption)+'</figcaption></figure>';
   }
   function revisionHtml(n, mindMap) {
-    const guide=physics.get(n.id);
+    const guide=guides.get(n.id);
     if (!guide || n.s!==guide.s || n.t!==guide.t || n.b!==guide.b) return mindMap ? mmHtml(n) : md(n.b);
     const blocks = n.b.split('\n### ');
     let out = '<div class="phy-sheet">';
@@ -97,7 +97,7 @@
       var S = window.SP_NOTES_SEED || [], a = loadN(), have = {}, add = [];
       a.forEach(function (n) { have[n.id] = 1; });
       var done = {}; try { done = JSON.parse(localStorage.getItem('afmc_snotes_seeded') || '{}'); } catch (e) {}
-      S.forEach(function (n) { if (!have[n.id] && !done[n.id]) { add.push(physics.has(n.id) ? {at:0, id:n.id, t:n.t, s:n.s, b:""} : Object.assign({ at: 0 }, n)); done[n.id] = 1; } });
+      S.forEach(function (n) { if (!have[n.id] && !done[n.id]) { add.push(guides.has(n.id) ? {at:0, id:n.id, t:n.t, s:n.s, b:""} : Object.assign({ at: 0 }, n)); done[n.id] = 1; } });
       if (add.length) { saveN(add.concat(a)); localStorage.setItem('afmc_snotes_seeded', JSON.stringify(done)); }
     } catch (e) {}
   }

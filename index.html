@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>NEET 2026 FTS &amp; Pre-NEET CBT Suite (16 Tests) — AFMC Edition</title>
-  <meta name="theme-color" content="#5c0f1c" />
+  <meta name="theme-color" content="#060819" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -12,7 +12,7 @@
   <link rel="icon" type="image/png" href="icon-192.png" />
   <link rel="apple-touch-icon" href="icon-192.png" />
   <link rel="manifest" href="manifest.json" />
-  <style>html{background:#2a0610}</style>
+  <style>html{background:#060819}</style>
   <!-- async: remote CDN scripts must not block the first paint (that kept the Android logo splash on screen) -->
   <script async src="https://cdn.tailwindcss.com"></script>
   <script async src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
@@ -492,9 +492,9 @@
           <input id="toggle-show-tags" type="checkbox" class="rounded border-amber-400 text-blue-600" />
           <span>Show Ch./Topic during exam</span>
         </label>
-        <label class="inline-flex items-center gap-1.5 cursor-pointer select-none" title="Keep unchecked for pure text questions &amp; options">
+        <label class="inline-flex items-center gap-1.5 cursor-pointer select-none" title="Questions always appear as text">
           <input id="toggle-show-qimg" type="checkbox" class="rounded border-amber-400 text-blue-600" />
-          <span>Show Q. Images</span>
+          <span>Show original scans</span>
         </label>
         <button id="btn-reset-all" class="text-rose-700 hover:underline font-medium">Reset Current Test</button>
       </div>
@@ -1275,6 +1275,7 @@
   <!-- Toast -->
   <div id="toast" class="hidden fixed bottom-4 right-4 z-50 bg-slate-900 text-white text-xs font-medium px-4 py-2.5 rounded-lg shadow-lg"></div>
 
+<script src="question-text.js"></script>
 <script src="english-data.js"></script>
 <script>
 // NEET 39 Years PCB Combined PYQs (1988-2026) — Pure Text Edition
@@ -71386,7 +71387,17 @@ window.EXTRA_TESTS_2["BIO-PYQ-XII-13"] = {
 
 </script>
   <script>
-  // Load heavy image bundles & optional extras asynchronously so the app opens instantly!
+  // Don't download the scan bundles and their offline copies under the login
+  // screen. Cached offline sessions have no gate and can begin immediately.
+  const whenStudyVisible = callback => {
+    if (!document.getElementById('sp-gate')) return callback();
+    const observer = new MutationObserver(() => {
+      if (document.getElementById('sp-gate')) return;
+      observer.disconnect();
+      callback();
+    });
+    observer.observe(document.body, {childList:true});
+  };
   window.__attachLazyAssets = function() {
     if (typeof TESTS === 'undefined') return;
     [window.Q_IMAGES_1, window.Q_IMAGES_2].forEach(map => {
@@ -71411,21 +71422,27 @@ window.EXTRA_TESTS_2["BIO-PYQ-XII-13"] = {
         TEST_IDS.push(tid);
       });
     }
+    window.SPText?.prepare(TESTS);
+    if (typeof suiteState !== 'undefined' && suiteState.view === 'cbt') updateScan(getQuestion(state.currentQ));
     try { if (typeof renderQuestion === 'function' && typeof appState !== 'undefined' && appState.view === 'exam') renderQuestion(); } catch(e) {}
     try { if (typeof renderHome === 'function' && typeof appState !== 'undefined' && appState.view === 'home') renderHome(); } catch(e) {}
   };
-  window.addEventListener('DOMContentLoaded', function() {
+  window.addEventListener('DOMContentLoaded', () => whenStudyVisible(() => {
     setTimeout(function() {
-      ['./q-images-1.js', './q-images-2.js', './tests-extra.js', './sol-images.js'].forEach(function(src) {
+      ['./tests-extra.js', './q-images-1.js', './q-images-2.js', './sol-images.js'].forEach(function(src) {
         var s = document.createElement('script');
         s.src = src;
         s.async = true;
-        s.onload = function() { if (window.__attachLazyAssets) window.__attachLazyAssets(); };
+        s.onload = function() {
+          const count = TEST_IDS.length;
+          window.__attachLazyAssets();
+          if (count !== TEST_IDS.length && suiteState.view === 'tests') renderTestsDashboard();
+        };
         s.onerror = function() {};
         document.body.appendChild(s);
       });
     }, 150);
-  });
+  }));
   </script>
 <script>
 // =========================================================================
@@ -72128,6 +72145,7 @@ Object.keys(window.SOL_IMAGES || {}).forEach(tid => {
 // =========================================================================
 // STATE MANAGEMENT (PER-TEST PERSISTENCE)
 // =========================================================================
+window.SPText?.prepare(TESTS);
 const SUITE_STORAGE_KEY = 'fts_suite_14_state_v2';
 try {
   // One-time clean reset of old storage so FTS-01 starts completely fresh
@@ -72421,6 +72439,25 @@ function renderTestsDashboard() {
 // =========================================================================
 // CBT MODE RENDERING
 // =========================================================================
+function updateScan(q) {
+  if (!q) return;
+  const img = document.getElementById('cbt-q-img');
+  const row = document.getElementById('cbt-q-img-toggle-row');
+  const wrap = document.getElementById('cbt-q-img-wrap');
+  const btn = document.getElementById('btn-peek-qimg');
+  const key = activeTest().id + ':' + q.n;
+  const visible = !!q.img && (document.getElementById('toggle-show-qimg').checked ||
+    (wrap.dataset.key === key && !wrap.classList.contains('hidden')));
+  wrap.dataset.key = key;
+  if (q.img) {
+    if (img.getAttribute('src') !== q.img) img.src = q.img;
+  } else img.removeAttribute('src');
+  row.classList.toggle('hidden', !q.img);
+  wrap.classList.toggle('hidden', !visible);
+  btn.textContent = visible ? 'Hide original scan' : 'View original scan';
+  btn.setAttribute('aria-expanded', String(visible));
+  btn.setAttribute('aria-controls', wrap.id);
+}
 function renderCBT() {
   const qs = activeQuestions();
   let q = getQuestion(state.currentQ);
@@ -72444,33 +72481,8 @@ function renderCBT() {
   document.getElementById('cbt-q-text').textContent = isUnscanned
     ? `Question ${activeQ.n} (${activeQ.s}) — Page not present in uploaded FTS-01.pdf scan.\nRefer to your paper/PDF for the full question text and select your option (1–4) below.`
     : activeQ.q;
-  // When the question image is available it already shows the full question, so hide the duplicate text
-  document.getElementById('cbt-q-text').classList.toggle('hidden', !!activeQ.img && !isUnscanned);
-
-  const imgWrap = document.getElementById('cbt-q-img-wrap');
-  const imgEl = document.getElementById('cbt-q-img');
-  const imgToggleRow = document.getElementById('cbt-q-img-toggle-row');
-  const imgToggleBtn = document.getElementById('btn-peek-qimg');
-  const showQImgPref = !!(document.getElementById('toggle-show-qimg') && document.getElementById('toggle-show-qimg').checked);
-  const hasQuestionText = !!(activeQ.q && String(activeQ.q).trim() && !isUnscanned);
-  const shouldAutoShowImg = !!activeQ.img && (showQImgPref || !hasQuestionText);
-  if (activeQ.img) {
-    imgEl.src = activeQ.img;
-    if (shouldAutoShowImg) {
-      imgWrap.classList.remove('hidden');
-      if (imgToggleRow) imgToggleRow.classList.add('hidden');
-    } else {
-      imgWrap.classList.add('hidden');
-      if (imgToggleRow) {
-        imgToggleRow.classList.remove('hidden');
-        if (imgToggleBtn) imgToggleBtn.textContent = 'Show Question Image / Diagram';
-      }
-    }
-  } else {
-    imgEl.src = '';
-    imgWrap.classList.add('hidden');
-    if (imgToggleRow) imgToggleRow.classList.add('hidden');
-  }
+  document.getElementById('cbt-q-text').classList.remove('hidden');
+  updateScan(activeQ);
 
   document.getElementById('q-timer-display').textContent = `${state.timeSpent[activeQ.n] || 0}s`;
   document.getElementById('timer-display').textContent = formatHMS(state.timerSec);
@@ -72503,8 +72515,9 @@ function renderCBT() {
     btn.className = `option-card w-full text-left flex items-start gap-3 p-3.5 rounded-xl border ${isSel ? 'option-selected border-blue-600' : 'border-slate-200 bg-white'}`;
     btn.innerHTML = `
       <span class="w-6 h-6 rounded-full border flex items-center justify-center text-xs font-bold shrink-0 mt-0.5 ${isSel ? 'bg-blue-600 text-white border-blue-600' : 'border-slate-300 text-slate-600'}">${val}</span>
-      <span class="text-sm text-slate-800 leading-snug">${optText}</span>
+      <span class="text-sm text-slate-800 leading-snug"></span>
     `;
+    btn.lastElementChild.textContent = optText;
     btn.addEventListener('click', () => {
       state.responses[activeQ.n] = val;
       if (state.status[activeQ.n] === 'marked' || state.status[activeQ.n] === 'answered-marked') {
@@ -72903,8 +72916,8 @@ function renderReviewList(qsInput) {
           <span class="px-2 py-0.5 rounded font-bold ${pillCls}">${res.toUpperCase()} (${markTxt})</span>
         </div>
       </div>
-      <div class="text-xs text-slate-800 whitespace-pre-line font-medium">${q.sc === false ? '[Not in PDF scan] Refer to offline paper for question stem.' : q.q}</div>
-      ${(q.img && (document.getElementById('toggle-show-qimg')?.checked || !q.q)) ? `<img src="${q.img}" alt="Question diagram" class="max-w-full max-h-64 rounded border border-slate-200 bg-white p-1" />` : ''}
+      <div class="text-xs text-slate-800 whitespace-pre-line font-medium">${q.sc === false ? '[Not in PDF scan] Refer to offline paper for question stem.' : String(q.q).replace(/</g,'&lt;')}</div>
+      ${(q.img && (document.getElementById('toggle-show-qimg')?.checked || !q.q)) ? `<img src="${q.img}" alt="Question diagram" class="max-w-full max-h-64 rounded border border-slate-200 bg-white p-1" />` : (window.SPText?.scan(q) || '')}
       <div class="text-xs bg-slate-50 border border-slate-200 rounded-lg p-2.5 text-slate-700">
         <strong class="text-slate-900">Official Solution:</strong> ${q.simg ? `<img src="${q.simg}" alt="Solution" class="max-w-full mt-1 rounded border border-slate-200 bg-white" />` : q.sol}
       </div>
@@ -73472,7 +73485,7 @@ if (typeof window.Chart === 'undefined') {
 
     // Register Service Worker if opened via http/https localhost
     if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.protocol === 'http:')) {
-      navigator.serviceWorker.register('./sw.js').catch(() => {});
+      whenStudyVisible(() => navigator.serviceWorker.register('./sw.js').catch(() => {}));
     }
   });
 })();
@@ -73605,7 +73618,7 @@ if (typeof window.Chart === 'undefined') {
         </button>`;
       }).join('');
 
-      const imgHtml = (q.img && (document.getElementById('toggle-show-qimg')?.checked || !q.q)) ? `<img src="${q.img}" class="max-h-56 rounded-lg border border-slate-200 bg-white p-1 my-2" />` : '';
+      const imgHtml = q.img && !document.getElementById('toggle-show-qimg')?.checked ? window.SPText?.scan(q) || '' : (q.img) ? `<img src="${q.img}" class="max-h-56 rounded-lg border border-slate-200 bg-white p-1 my-2" />` : '';
       const solHtml = (!mistakePracticeMode && (q.sol || q.simg))
         ? `<div class="mt-2 p-2.5 rounded-lg bg-blue-50 border border-blue-200 text-[11px] text-blue-950 whitespace-pre-line"><strong>Solution:</strong> ${q.simg ? `<img src="${q.simg}" alt="Solution" class="max-w-full mt-1 rounded border border-slate-200 bg-white" />` : String(q.sol).replace(/</g,'&lt;')}</div>`
         : '';
@@ -74213,7 +74226,7 @@ if (typeof window.Chart === 'undefined') {
       const noKeyBadge = !hasKey && reveal
         ? `<span class="px-2 py-0.5 rounded bg-slate-100 text-slate-600 border border-slate-300 font-semibold">No Key in PDF</span>`
         : '';
-      const imgHtml = (q.img && (document.getElementById('toggle-show-qimg')?.checked || !q.q)) ? `<img src="${q.img}" class="mini-q-img max-h-64 rounded-lg border border-slate-200 bg-white p-1 my-2" />` : '';
+      const imgHtml = q.img && !document.getElementById('toggle-show-qimg')?.checked ? window.SPText?.scan(q) || '' : (q.img) ? `<img src="${q.img}" class="mini-q-img max-h-64 rounded-lg border border-slate-200 bg-white p-1 my-2" />` : '';
       const solHtml = (reveal && hasKey && (q.sol || q.simg))
         ? `<div class="mt-2 p-2.5 rounded-lg bg-blue-50 border border-blue-200 text-[11px] text-blue-950 whitespace-pre-line"><strong>Solution:</strong> ${q.simg ? `<img src="${q.simg}" alt="Solution" class="max-w-full mt-1 rounded border border-slate-200 bg-white" />` : String(q.sol).replace(/</g,'&lt;')}</div>`
         : '';
@@ -75323,13 +75336,14 @@ if (typeof window.Chart === 'undefined') {
     });
 
     // Show/Hide Question Images toggle (default OFF for clean text Q + options)
-    const QIMG_PREF_KEY = 'afmc_cbt_show_qimg_v1';
+    const QIMG_PREF_KEY = 'afmc_optional_scans_v2';
     const qImgToggle = document.getElementById('toggle-show-qimg');
     if (qImgToggle) {
       try {
         qImgToggle.checked = localStorage.getItem(QIMG_PREF_KEY) === '1';
       } catch (e) { qImgToggle.checked = false; }
       qImgToggle.addEventListener('change', () => {
+        document.getElementById('cbt-q-img-wrap').dataset.key = '';
         try { localStorage.setItem(QIMG_PREF_KEY, qImgToggle.checked ? '1' : '0'); } catch (e) {}
         if (typeof renderCBT === 'function') renderCBT();
       });
@@ -75341,7 +75355,8 @@ if (typeof window.Chart === 'undefined') {
         if (!wrap) return;
         const willShow = wrap.classList.contains('hidden');
         wrap.classList.toggle('hidden', !willShow);
-        peekBtn.textContent = willShow ? 'Hide Question Image / Diagram' : 'Show Question Image / Diagram';
+        peekBtn.textContent = willShow ? 'Hide original scan' : 'View original scan';
+        peekBtn.setAttribute('aria-expanded', String(willShow));
       });
     }
   });
