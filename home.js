@@ -178,6 +178,36 @@
     'body{padding-bottom:84px}';
   function kStyle() { if (document.getElementById('sp-k-css')) return; var st = document.createElement('style'); st.id = 'sp-k-css'; st.textContent = kcss; document.head.appendChild(st); }
   function isFts(c) { var m = c.querySelector('span'); return m && /^(FTS|PRENEET)-/i.test((m.textContent || '').trim()); }
+  function testFinder(grid, pro, total) {
+    var bar = document.getElementById('test-finder');
+    if (!bar) {
+      bar = document.createElement('div');
+      bar.id = 'test-finder';
+      bar.style.cssText = 'display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:16px';
+      bar.innerHTML = '<input type="search" aria-label="Search tests by paper or topic" placeholder="Search paper or topic…" style="flex:1 1 200px;min-width:0;padding:12px;border:1px solid #94a3b8;border-radius:12px;background:white;color:#24121a;font-size:16px">' +
+        '<output aria-live="polite" style="font-size:14px;font-weight:600"></output>' +
+        '<button type="button" style="padding:12px;color:white;background:#721932;border-radius:12px">Clear</button>';
+      grid.parentNode.insertBefore(bar, grid);
+    }
+    var input = bar.querySelector('input');
+    if (bar.dataset.mode !== String(pro)) input.value = '';
+    bar.dataset.mode = String(pro);
+    function normalize(value) {
+      return value.toLowerCase().replace(/[\s-]+/g, '');
+    }
+    function filter() {
+      var term = normalize(input.value), count = 0;
+      Array.prototype.forEach.call(grid.children, function (card) {
+        var match = !!isFts(card) === pro && normalize(card.textContent).includes(term);
+        card.style.display = match ? '' : 'none';
+        if (match) count++;
+      });
+      bar.querySelector('output').textContent = count ? count + ' of ' + total : 'No matching tests';
+    }
+    input.oninput = filter;
+    bar.querySelector('button').onclick = function () { input.value = ''; filter(); input.focus(); };
+    filter();
+  }
   function applyK() {
     var g = document.getElementById('tests-grid'); if (!g) return;
     kStyle();
@@ -188,11 +218,20 @@
       var ok = on ? isFts(c) : !isFts(c); c.style.display = ok ? '' : 'none'; if (ok) n++;
     });
     g.classList.toggle('kg', on);
+    var full = on ? n : g.children.length - n;
+    var summary = document.querySelector('#view-tests > div:first-child');
+    if (summary && full) {
+      document.title = 'Sunny Prep | NEET 2026 • ' + full + ' full tests';
+      summary.querySelector('h2').textContent = 'NEET 2026 • Test library';
+      summary.querySelector('p').textContent = 'Full tests include 180 questions each. Switch to Plus for chapter-wise PYQs.';
+      summary.querySelector('span').textContent = full + ' full tests • ' + (g.children.length - full) + ' practice tests';
+    }
     var b = document.getElementById('sp-kban');
     if (!b) { b = document.createElement('div'); b.id = 'sp-kban'; g.parentNode.insertBefore(b, g); }
     b.innerHTML = '<div class="kseg"><button data-k="1" class="' + (on ? 'on' : '') + '">💎 Pro <small>FTS</small></button><button data-k="0" class="' + (on ? '' : 'on') + '">📘 Plus <small>PYQ</small></button></div>' +
       (on ? '<h2>💎 PRO TESTS</h2><p>Sirf full-length FTS & Pre-NEET tests — asli NTA CBT exam mode, +4 / −1.</p><div class="kr"><span class="kp">' + n + ' Full Tests</span><span class="kp">180 Qs each</span><span class="kp">Official solutions</span></div>'
         : '<h2>📘 PLUS TESTS</h2><p>Chapter-wise PYQ practice tests.</p><div class="kr"><span class="kp">' + n + ' Tests</span></div>');
+    testFinder(g, on, n);
     Array.prototype.forEach.call(b.querySelectorAll('[data-k]'), function (x) { x.onclick = function () { setK(x.getAttribute('data-k') === '1'); applyK(); }; });
   }
   function hookRender() {
