@@ -133,7 +133,7 @@
       var h = '<div class="space-y-3"><div class="flex items-center justify-between text-xs font-semibold text-slate-500"><span>' + esc(title) + '</span><span>' + (idx + 1) + ' / ' + N + '</span></div>';
       h += '<div class="text-[11px] text-slate-400">' + esc(it.tid) + ' · Q' + q.n + ' · ' + esc(q.s || '') + (q.c ? ' · ' + esc(q.c) : '') + '</div>';
       h += '<div class="text-sm text-slate-900 whitespace-pre-line">' + esc(q.q) + '</div>';
-      if (q.img) h += '<img src="' + q.img + '" class="max-w-full rounded border border-slate-200" alt="">';
+      if (q.img) h += window.SPText?.scan(q) || '';
       h += '<div class="space-y-2" id="pq-opts">';
       (q.o || []).forEach(function (o, i) {
         h += '<button type="button" data-i="' + (i + 1) + '" class="pq-o w-full text-left px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm">' + (i + 1) + '. ' + esc(optLabel(o, i)) + '</button>';

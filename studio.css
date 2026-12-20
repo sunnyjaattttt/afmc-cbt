@@ -271,3 +271,9 @@ html body #sp-revision .sp-row:nth-child(6){animation-delay:.2s}
 #sp-home .phy-graph figcaption{border-top:1px solid #8faffd35;padding-top:9px;margin:5px 0 0;color:#bbd8fa;font-size:13px}
 #sp-home .phy-sheet .mm,#sp-home .phy-sheet .mmt{min-width:0;max-width:100%;box-sizing:border-box}
 @media(max-width:480px){#sp-home .phy-sheet{font-size:14px}#sp-home .phy-sheet .mmk0,#sp-home .phy-sheet .mmk{margin-left:4px;padding-left:8px}#sp-home .phy-sheet .mmt:before{left:-9px;width:8px}#sp-home .phy-sheet .mmt{font-size:13px}}
+
+#cbt-q-text, #cbt-options button span:last-child,.mini-opt,.mistake-opt-btn,.pq-o{overflow-wrap:anywhere;white-space:pre-line;line-height:1.6}
+#cbt-options .option-card>span:last-child{font-size:inherit;min-width:0}
+#cbt-q-img{max-height:none;max-width:100%}
+#btn-peek-qimg,.sp-source summary{cursor:pointer;font-size:12px;font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.sp-source img{max-width:100%;height:auto;border-radius:8px;background:white}

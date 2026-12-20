@@ -285,258 +285,430 @@ window.SP_NOTES_SEED=(window.SP_NOTES_SEED||[]).concat([
     "id": "che01",
     "s": "Chemistry",
     "t": "1. Physical: Some Basic Concepts (Mole Concept)",
-    "b": ""
+    "b": "Mass se particles tak pehle moles nikalo.\n### Core concepts\n- n = m/M = N/Nₐ. Nₐ ≈ 6.022 × 10²³ mol⁻¹. Balanced equation ke coefficients mole ratios dete hain.\n### Revision tip\n- Limiting reagent ke liye har reactant ke moles ko uske coefficient se divide karo. Sabse chhota ratio reaction ki limit hai.\n### Common mistake\nSmallest mass zaroori nahi limiting ho.",
+    "check": [
+      "2H₂ + O₂ → 2H₂O. 3 mol H₂ aur 2 mol O₂ se kitna water?",
+      "3 mol. H₂ ka ratio 3/2 hai aur O₂ ka 2, so H₂ limits."
+    ]
   },
   {
     "id": "che02",
     "s": "Chemistry",
     "t": "2. Physical: Atomic Structure",
-    "b": ""
+    "b": "Quantum numbers electron ka address batate hain.\n### Core concepts\n- n = shell, ℓ = 0 to n−1, mℓ = −ℓ to +ℓ. Spin projection ±½. A subshell has 2ℓ+1 orbitals.\n### Revision tip\n- Hydrogen-like ion ke liye Eₙ = −13.6 Z²/n² eV. Emission mein electron lower level par aata hai.\n### Common mistake\nEk orbital mein maximum 2 opposite-spin electrons hote hain.",
+    "check": [
+      "3d subshell mein maximum electrons?",
+      "ℓ = 2 gives five orbitals, so 10 electrons."
+    ]
   },
   {
     "id": "che03",
     "s": "Chemistry",
     "t": "3. Physical: States of Matter (Gaseous State)",
-    "b": ""
+    "b": "Gas law mein absolute temperature use karo.\n### Core concepts\n- PV = nRT. At fixed T and n, PV constant. At fixed P and n, V/T constant.\n### Revision tip\n- Dalton law gives total pressure as sum of partial pressures. For an ideal mixture pᵢ = xᵢP.\n### Common mistake\nR ki units pressure aur volume se match karo.",
+    "check": [
+      "Fixed volume par gas 300 K se 450 K ho toh pressure?",
+      "P₂/P₁ = 450/300 = 1.5 for fixed amount of ideal gas."
+    ]
   },
   {
     "id": "che04",
     "s": "Chemistry",
     "t": "4. Physical: Thermodynamics",
-    "b": ""
+    "b": "Chemistry mein work done on system positive hota hai.\n### Core concepts\n- ΔU = q + w. Constant external pressure par w = −Pext ΔV. Only PV work ho toh constant pressure par q = ΔH.\n### Revision tip\n- ΔG = ΔH − TΔS at fixed T. Constant T and P par spontaneous forward change ke liye ΔG < 0.\n### Common mistake\nNegative ΔG se reaction ki speed pata nahi chalti.",
+    "check": [
+      "System 100 J absorb kare aur 30 J work kare. ΔU?",
+      "100 − 30 = +70 J."
+    ]
   },
   {
     "id": "che05",
     "s": "Chemistry",
     "t": "5. Physical: Chemical Equilibrium",
-    "b": ""
+    "b": "Equilibrium dynamic hai. Dono directions mein reaction chalti rehti hai.\n### Core concepts\n- Kc uses product concentrations divided by reactant concentrations raised to stoichiometric powers. Pure solids and liquids omit karo.\n### Revision tip\n- Q < K means forward shift. Ideal gases ke liye Kp = Kc(RT)^Δn, counting gaseous coefficients only.\n### Common mistake\nCatalyst equilibrium jaldi laata hai. K sirf temperature se badalta hai for a fixed reaction.",
+    "check": [
+      "N₂ + 3H₂ ⇌ 2NH₃ mein compression ka effect?",
+      "Higher pressure by compression favours NH₃ because gas moles fall from four to two."
+    ]
   },
   {
     "id": "che06",
     "s": "Chemistry",
     "t": "6. Physical: Ionic Equilibrium",
-    "b": ""
+    "b": "Acid strength aur concentration alag concepts hain.\n### Core concepts\n- Dilute solution mein pH ≈ −log[H⁺]. At 25 °C, pH + pOH = 14. Conjugate pair ke liye KaKb = Kw.\n### Revision tip\n- Acid buffer mein pH ≈ pKa + log([A⁻]/[HA]). Precipitation starts when ionic product exceeds Ksp.\n### Common mistake\nNeutral pH temperature ke saath change ho sakta hai.",
+    "check": [
+      "AgCl ki pure water mein solubility s ho toh Ksp?",
+      "AgCl gives equal Ag⁺ and Cl⁻, so Ksp ≈ s²."
+    ]
   },
   {
     "id": "che07",
     "s": "Chemistry",
     "t": "7. Physical: Redox Reactions",
-    "b": ""
+    "b": "Oxidation number badhe toh oxidation.\n### Core concepts\n- Oxidation is electron loss, reduction is gain. Oxidising agent accepts electrons and gets reduced.\n### Revision tip\n- Half reactions mein atoms aur charge balance karo. Acidic medium mein H₂O and H⁺ use karo. Basic medium mein OH⁻ se H⁺ neutralise karo.\n### Common mistake\nPeroxide mein oxygen −1 hota hai.",
+    "check": [
+      "MnO₄⁻ se Mn²⁺ banne par kitne electrons gain hote hain?",
+      "Mn falls from +7 to +2, so 5 electrons."
+    ]
   },
   {
     "id": "che08",
     "s": "Chemistry",
     "t": "8. Physical: Solid State",
-    "b": ""
+    "b": "Unit cell mein shared atoms ka fraction count karo.\n### Core concepts\n- Corner 1/8, edge 1/4, face 1/2, body centre 1. Simple cubic, BCC, FCC have Z = 1, 2, 4 and coordination numbers 6, 8, 12.\n### Revision tip\n- Cubic density = ZM/(Nₐa³). BCC touches along body diagonal and FCC along face diagonal.\n### Common mistake\nSchottky vacancies reduce density. Frenkel displacement preserves mass.",
+    "check": [
+      "FCC mein a aur r ka relation?",
+      "√2 a = 4r, hence a = 2√2 r."
+    ]
   },
   {
     "id": "che09",
     "s": "Chemistry",
     "t": "9. Physical: Solutions",
-    "b": ""
+    "b": "Colligative properties dissolved particles ki sankhya par depend karti hain.\n### Core concepts\n- Molarity = mol/L solution. Molality = mol/kg solvent. Ideal volatile component follows pᵢ = xᵢpᵢ°.\n### Revision tip\n- Dilute solutions mein ΔTb = iKb m, ΔTf = iKf m and osmotic pressure π = iCRT.\n### Common mistake\nTemperature change se molarity badal sakti hai. Molality fixed composition par same rahegi.",
+    "check": [
+      "Ideal complete dissociation of CaCl₂ gives i?",
+      "One Ca²⁺ and two Cl⁻ give i = 3."
+    ]
   },
   {
     "id": "che10",
     "s": "Chemistry",
     "t": "10. Physical: Electrochemistry",
-    "b": ""
+    "b": "Anode par oxidation aur cathode par reduction yaad rakho.\n### Core concepts\n- Using reduction potentials E°cell = E°cathode − E°anode. ΔG° = −nFE°cell.\n### Revision tip\n- At 298 K, E = E° − (0.05916/n)log Q in volts. Electrolysis mein charge = It and mass deposited = MIt/(nF).\n### Common mistake\nHalf reaction multiply karne par electrode potential multiply mat karo.",
+    "check": [
+      "Zn and Cu reduction potentials −0.76 V and +0.34 V. E°cell?",
+      "Cu is cathode. 0.34 − (−0.76) = 1.10 V."
+    ]
   },
   {
     "id": "che11",
     "s": "Chemistry",
     "t": "11. Physical: Chemical Kinetics",
-    "b": ""
+    "b": "Rate law experiment se nikalta hai.\n### Core concepts\n- Rate = k[A]ᵐ[B]ⁿ, overall order m+n. Zero order gives [A] = [A]₀ − kt.\n### Revision tip\n- First order gives kt = ln([A]₀/[A]) and half-life = 0.693/k. Arrhenius plot ln k vs 1/T has slope −Ea/R.\n### Common mistake\nOverall equation ke coefficients directly reaction order nahi dete.",
+    "check": [
+      "First order reaction mein 3 half-lives ke baad kitna bacha?",
+      "½ × ½ × ½ = 1/8 or 12.5%."
+    ]
   },
   {
     "id": "che12",
     "s": "Chemistry",
     "t": "12. Inorganic: Periodic Table",
-    "b": ""
+    "b": "Across a period effective nuclear attraction generally increases.\n### Core concepts\n- Atomic radius generally decreases across and increases down a group. Ionisation enthalpy usually follows the opposite trend.\n### Revision tip\n- Isoelectronic particles mein greater nuclear charge means smaller radius. Filled and half-filled subshells explain Be > B and N > O in first ionisation energy.\n### Common mistake\nChlorine ki electron gain enthalpy fluorine se more negative hai.",
+    "check": [
+      "O²⁻, F⁻, Na⁺ mein largest?",
+      "O²⁻. All have 10 electrons but oxygen has the fewest protons."
+    ]
   },
   {
     "id": "che13",
     "s": "Chemistry",
     "t": "13. Inorganic: Chemical Bonding",
-    "b": ""
+    "b": "Shape ke liye central atom ke electron domains count karo.\n### Core concepts\n- Two, three and four domains give linear, trigonal planar and tetrahedral electron arrangements. Multiple bond counts as one domain.\n### Revision tip\n- Lone pair repulsion reduces bond angles. MO bond order = (bonding electrons − antibonding electrons)/2.\n### Common mistake\nElectron geometry aur molecular shape alag ho sakti hain.",
+    "check": [
+      "NH₃ aur H₂O mein smaller bond angle?",
+      "H₂O has two lone pairs, about 104.5° compared with 107° in ammonia."
+    ]
   },
   {
     "id": "che14",
     "s": "Chemistry",
     "t": "14. Inorganic: Hydrogen",
-    "b": ""
+    "b": "Hydrogen ki chemistry bonding partner par depend karti hai.\n### Core concepts\n- Protium, deuterium and tritium have 0, 1 and 2 neutrons. Ionic hydrides like NaH contain H⁻.\n### Revision tip\n- H₂O₂ mein oxygen −1 hai, so it can act as oxidant or reductant. Temporary hardness comes from calcium and magnesium bicarbonates.\n### Common mistake\nHeavy water D₂O ko hard water se confuse mat karo.",
+    "check": [
+      "NaH + H₂O products?",
+      "NaOH + H₂. Hydride accepts a proton."
+    ]
   },
   {
     "id": "che15",
     "s": "Chemistry",
     "t": "15. Inorganic: s-Block",
-    "b": ""
+    "b": "Group 1 gives M⁺ and Group 2 usually gives M²⁺.\n### Core concepts\n- Atomic size increases down each group. Li resembles Mg and Be resembles Al diagonally.\n### Revision tip\n- Group 2 hydroxide solubility generally increases downwards while sulphate solubility decreases. BeO is amphoteric.\n### Common mistake\nAlkali metals soft hote hain but salts ki solubility har case mein same nahi.",
+    "check": [
+      "MgSO₄ aur BaSO₄ mein less soluble?",
+      "BaSO₄. Hydration becomes less favourable down the group."
+    ]
   },
   {
     "id": "che16",
     "s": "Chemistry",
     "t": "16. Inorganic: p-Block (Boron & Carbon Family)",
-    "b": ""
+    "b": "Boron electron-deficient compounds banata hai. Carbon strong catenation dikhata hai.\n### Core concepts\n- BF₃ is trigonal planar and accepts an electron pair. Diborane has two three-centre two-electron bridges.\n### Revision tip\n- Diamond has an sp³ network. Graphite has sp² layers and delocalised electrons. Group 14 mein +2 state becomes more stable downwards.\n### Common mistake\nBoric acid acts as a Lewis acid by accepting OH⁻.",
+    "check": [
+      "BF₃ + NH₃ adduct mein donor kaun?",
+      "NH₃ donates its lone pair to boron."
+    ]
   },
   {
     "id": "che17",
     "s": "Chemistry",
     "t": "17. Inorganic: p-Block (N, O, Halogens, Noble Gases)",
-    "b": ""
+    "b": "First member ka small size aur strong multiple bonding exceptions create karte hain.\n### Core concepts\n- NH₃ is pyramidal, H₂O bent, PCl₅ gas trigonal bipyramidal and SF₆ octahedral.\n### Revision tip\n- Hydrogen halide acidity in water increases HF to HI as H–X weakens. F₂ is the strongest oxidising halogen in aqueous solution.\n### Common mistake\nNoble gases bhi compounds bana sakte hain, especially xenon.",
+    "check": [
+      "XeF₄ ki shape?",
+      "Six electron domains with two opposite lone pairs give square planar geometry."
+    ]
   },
   {
     "id": "che18",
     "s": "Chemistry",
     "t": "18. Inorganic: d- & f-Block",
-    "b": ""
+    "b": "Transition elements mein d subshell partially filled ho sakti hai.\n### Core concepts\n- Variable oxidation states arise from close ns and (n−1)d energies. Cation formation mein ns electrons pehle remove hote hain.\n### Revision tip\n- Spin-only magnetic moment ≈ √[n(n+2)] BM for n unpaired electrons. Weak 4f shielding causes lanthanoid contraction.\n### Common mistake\nZn²⁺ is d¹⁰ and diamagnetic.",
+    "check": [
+      "High-spin Fe³⁺ mein unpaired electrons?",
+      "3d⁵ gives five unpaired electrons and about 5.92 BM."
+    ]
   },
   {
     "id": "che19",
     "s": "Chemistry",
     "t": "19. Inorganic: Metallurgy",
-    "b": ""
+    "b": "Ore se metal tak concentration, conversion, reduction aur refining samjho.\n### Core concepts\n- Froth flotation enriches sulphide ores. Roasting uses excess oxygen. Calcination heats with little or no air.\n### Revision tip\n- Highly reactive metals often need molten salt electrolysis. Copper electrorefining uses an impure anode and pure copper cathode.\n### Common mistake\nFlux reacts with gangue to form slag.",
+    "check": [
+      "CaCO₃ ko heat karne par kya banta hai?",
+      "Calcination gives CaO + CO₂."
+    ]
   },
   {
     "id": "che20",
     "s": "Chemistry",
     "t": "20. Inorganic: Coordination Compounds",
-    "b": ""
+    "b": "Ligand charge aur donor atoms separately count karo.\n### Core concepts\n- Coordination number counts donor atoms. NH₃ and H₂O neutral hain, Cl⁻ is −1 and en is neutral bidentate.\n### Revision tip\n- Octahedral splitting gives lower t₂g and higher eᵍ levels. Strong fields favour pairing when splitting exceeds pairing energy.\n### Common mistake\nCounter ions outside brackets coordination number mein count nahi hote.",
+    "check": [
+      "[Co(en)₂Cl₂]⁺ mein oxidation state and coordination number?",
+      "Co is +3. Two en provide four sites and two Cl⁻ give two more, total 6."
+    ]
   },
   {
     "id": "che21",
     "s": "Chemistry",
     "t": "21. Organic: GOC",
-    "b": ""
+    "b": "Organic mechanism mein electron-rich site se electron-poor site tak arrow draw karo.\n### Core concepts\n- Inductive effect travels through σ bonds and weakens with distance. Resonance needs overlapping orbitals. Hyperconjugation involves adjacent σ electrons.\n### Revision tip\n- Acidity compare karne ke liye conjugate base stability dekho. Electrophiles accept a pair, nucleophiles donate one.\n### Common mistake\nResonance structures mein atomic positions fixed rehte hain.",
+    "check": [
+      "Phenol ethanol se more acidic kyun?",
+      "Phenoxide disperses negative charge by resonance. Ethoxide lacks this stabilisation."
+    ]
   },
   {
     "id": "che22",
     "s": "Chemistry",
     "t": "22. Organic: Hydrocarbons",
-    "b": ""
+    "b": "Saturation identify karke reaction type choose karo.\n### Core concepts\n- Alkanes undergo radical substitution. Alkenes undergo electrophilic addition. Terminal alkynes have an acidic sp C–H bond.\n### Revision tip\n- Propene + HBr normally gives 2-bromopropane. Peroxides favour radical addition giving 1-bromopropane.\n### Common mistake\nPeroxide effect for HX is characteristic of HBr.",
+    "check": [
+      "Benzene normally addition ki jagah substitution kyun karta hai?",
+      "Substitution restores aromaticity after the intermediate forms."
+    ]
   },
   {
     "id": "che23",
     "s": "Chemistry",
     "t": "23. Organic: Haloalkanes & Haloarenes",
-    "b": ""
+    "b": "Substrate, nucleophile aur solvent milkar mechanism decide karte hain.\n### Core concepts\n- SN1 rate = k[RX] and a carbocation forms. SN2 rate = k[RX][Nu] and backside attack inverts configuration.\n### Revision tip\n- Primary halides generally favour SN2. Tertiary ones favour SN1 in ionising solvents. Aryl C–X has partial double bond character.\n### Common mistake\nHot alcoholic KOH often favours elimination while aqueous KOH favours substitution.",
+    "check": [
+      "CH₃Br with OH⁻ follows which substitution pathway?",
+      "SN2 because methyl has low steric hindrance and an unstable carbocation."
+    ]
   },
   {
     "id": "che24",
     "s": "Chemistry",
     "t": "24. Organic: Alcohols, Phenols & Ethers",
-    "b": ""
+    "b": "Alcohol, phenol aur ether mein oxygen ki position dekho.\n### Core concepts\n- Primary alcohols oxidise to aldehydes then acids. Secondary alcohols give ketones. Phenol gives a white precipitate with bromine water.\n### Revision tip\n- Williamson synthesis uses alkoxide and preferably a primary alkyl halide. Anisole with HI cleaves at methyl carbon.\n### Common mistake\nPhenol reacts with NaOH but usually cannot liberate CO₂ from NaHCO₃.",
+    "check": [
+      "Phenol plus excess bromine water gives?",
+      "2,4,6-Tribromophenol."
+    ]
   },
   {
     "id": "che25",
     "s": "Chemistry",
     "t": "25. Organic: Aldehydes, Ketones & Carboxylic Acids",
-    "b": ""
+    "b": "Carbonyl carbon electrophilic hota hai.\n### Core concepts\n- Aldehydes generally undergo nucleophilic addition more readily than ketones. Tollens reagent gives a silver mirror with ordinary aldehydes.\n### Revision tip\n- Aldol requires an α-H on the enolate donor. Aldehydes without α-H can undergo Cannizzaro reaction in concentrated base.\n### Common mistake\nCarboxylic acids release CO₂ with bicarbonate. Ordinary alcohols do not.",
+    "check": [
+      "Benzaldehyde with concentrated NaOH gives?",
+      "Benzyl alcohol and sodium benzoate by disproportionation."
+    ]
   },
   {
     "id": "che26",
     "s": "Chemistry",
     "t": "26. Organic: Amines",
-    "b": ""
+    "b": "Basicity ke liye nitrogen lone pair ki availability dekho.\n### Core concepts\n- Aniline is less basic than ammonia because its lone pair delocalises into the ring. Aqueous basicity also depends on solvation.\n### Revision tip\n- Primary aromatic amines give diazonium salts with NaNO₂/HCl at 0–5 °C. These undergo coupling to form azo dyes.\n### Common mistake\nOnly primary amines give the carbylamine test.",
+    "check": [
+      "Hofmann bromamide reaction of CH₃CONH₂ gives?",
+      "CH₃NH₂. The product has one fewer carbon atom."
+    ]
   },
   {
     "id": "che27",
     "s": "Chemistry",
     "t": "27. Organic: Biomolecules",
-    "b": ""
+    "b": "Linkage identify karo, phir hydrolysis products predict karo.\n### Core concepts\n- Monosaccharides join by glycosidic bonds. Amino acids form peptide bonds. Nucleotides form phosphodiester bonds.\n### Revision tip\n- Sucrose gives glucose and fructose. Maltose gives two glucose units. Protein denaturation disrupts higher structure, generally sparing peptide bonds.\n### Common mistake\nFructose is a ketose but gives reducing sugar tests in alkaline solution.",
+    "check": [
+      "Sucrose non-reducing kyun hai?",
+      "Both anomeric carbons participate in the glycosidic linkage."
+    ]
   },
   {
     "id": "che28",
     "s": "Chemistry",
     "t": "28. Organic: Polymers",
-    "b": ""
+    "b": "Repeating unit se monomer identify karo.\n### Core concepts\n- Ethene forms polyethylene and vinyl chloride forms PVC by addition. Condensation often removes small molecules like water.\n### Revision tip\n- Nylon-6,6 comes from hexamethylenediamine and adipic acid. PET comes from ethylene glycol and terephthalic acid.\n### Common mistake\nThermosets are cross-linked and cannot simply be remoulded on heating.",
+    "check": [
+      "Natural rubber ka monomer?",
+      "Isoprene. Natural rubber is cis-1,4-polyisoprene."
+    ]
   },
   {
     "id": "che29",
     "s": "Chemistry",
     "t": "29. Organic: Chemistry in Everyday Life",
-    "b": ""
+    "b": "Everyday compounds ko function se classify karo.\n### Core concepts\n- Antacids neutralise excess acid. Analgesics reduce pain. Antibiotics act against susceptible bacteria.\n### Revision tip\n- Antiseptics are used on living tissues, disinfectants on inanimate surfaces. Soap is a long-chain fatty acid salt.\n### Common mistake\nHard water mein Ca²⁺ and Mg²⁺ form insoluble scum with soaps.",
+    "check": [
+      "Synthetic detergents hard water mein effective kyun hote hain?",
+      "Many sulphonate detergents form soluble calcium and magnesium salts."
+    ]
   },
   {
     "id": "zoo01",
     "s": "Zoology",
     "t": "1. Animal Kingdom",
-    "b": ""
+    "b": "Animal identify karne ke liye symmetry, germ layers, coelom aur notochord dekho.\n### Core concepts\n- Porifera have cellular organisation and a canal system. Cnidarians have cnidocytes. Flatworms are acoelomate and roundworms pseudocoelomate.\n### Revision tip\n- Annelids show metamerism, arthropods jointed appendages and molluscs a mantle. Chordates have a notochord at least during development.\n### Common mistake\nAdult echinoderms radial hote hain, larvae bilateral.",
+    "check": [
+      "Water vascular system kis group mein hai?",
+      "Echinodermata. Tube feet help in movement, feeding and respiration."
+    ]
   },
   {
     "id": "zoo02",
     "s": "Zoology",
     "t": "2. Structural Organisation in Animals",
-    "b": ""
+    "b": "Structure ko function ke saath link karo.\n### Core concepts\n- Squamous epithelium supports diffusion, cuboidal secretion and absorption, and ciliated epithelium moves material. Connective tissues have extracellular matrix.\n### Revision tip\n- Tendon joins muscle to bone. Ligament joins bone to bone. Frog has a three-chambered heart and can exchange gases through moist skin.\n### Common mistake\nCardiac muscle striated hai but involuntary hai.",
+    "check": [
+      "Alveoli ka lining thin kyun hota hai?",
+      "Simple squamous cells minimise diffusion distance for O₂ and CO₂."
+    ]
   },
   {
     "id": "zoo03",
     "s": "Zoology",
     "t": "3. Biomolecules",
-    "b": ""
+    "b": "Cell ke macromolecules ko building blocks se yaad karo.\n### Core concepts\n- Amino acids form polypeptides, nucleotides form nucleic acids and monosaccharides form polysaccharides. Lipids are generally not true polymers.\n### Revision tip\n- Enzymes lower activation energy. Increasing substrate eventually saturates active sites. High temperature can denature proteins.\n### Common mistake\nCatalyst equilibrium constant change nahi karta.",
+    "check": [
+      "Cellulose aur starch dono glucose polymers hain. Difference?",
+      "Cellulose uses β-1,4 links. Starch uses α-1,4 and in amylopectin α-1,6 branches."
+    ]
   },
   {
     "id": "zoo04",
     "s": "Zoology",
     "t": "4. Breathing & Exchange of Gases",
-    "b": ""
+    "b": "Inspiration mein thoracic volume badhta hai aur lung pressure girta hai.\n### Core concepts\n- Diaphragm contracts and flattens. Air enters as intrapulmonary pressure falls below atmospheric pressure. Quiet expiration is largely passive.\n### Revision tip\n- Most O₂ travels as oxyhaemoglobin and most CO₂ as bicarbonate. High CO₂, high temperature and low pH favour O₂ unloading.\n### Common mistake\nVital capacity = IRV + TV + ERV. Residual volume is excluded.",
+    "check": [
+      "500 mL tidal volume and 12 breaths per minute give what ventilation?",
+      "Minute ventilation = 6 L/min. Alveolar ventilation is lower because of dead space."
+    ]
   },
   {
     "id": "zoo05",
     "s": "Zoology",
     "t": "5. Body Fluids & Circulation",
-    "b": ""
+    "b": "Heart ka route trace karo, phir valves aur ECG jodo.\n### Core concepts\n- Venae cavae → right atrium → tricuspid valve → right ventricle → pulmonary artery → lungs → pulmonary veins → left atrium → mitral valve → left ventricle → aorta.\n### Revision tip\n- SA node initiates the beat. P wave is atrial depolarisation, QRS ventricular depolarisation and T ventricular repolarisation.\n### Common mistake\nArtery means away from heart. Pulmonary artery carries deoxygenated blood.",
+    "check": [
+      "Stroke volume 70 mL and heart rate 72/min. Cardiac output?",
+      "70 × 72 = 5040 mL/min or 5.04 L/min."
+    ]
   },
   {
     "id": "zoo06",
     "s": "Zoology",
     "t": "6. Excretory Products & Elimination",
-    "b": ""
+    "b": "Nephron mein filtration, reabsorption aur secretion alag processes hain.\n### Core concepts\n- Glomerulus filters into Bowman’s capsule. PCT reabsorbs most filtered water and salts and normally almost all glucose and amino acids.\n### Revision tip\n- Descending loop allows water loss. Ascending limb transports salts and is nearly impermeable to water. ADH increases collecting duct water permeability.\n### Common mistake\nNormal filtrate mein glucose hota hai, final urine mein negligible.",
+    "check": [
+      "GFR 125 mL/min ho toh daily filtrate?",
+      "125 × 1440 = 180 L/day. Most returns to blood."
+    ]
   },
   {
     "id": "zoo07",
     "s": "Zoology",
     "t": "7. Locomotion & Movement",
-    "b": ""
+    "b": "Sarcomere Z line se next Z line tak hota hai.\n### Core concepts\n- Ca²⁺ binds troponin, shifting tropomyosin and exposing actin binding sites. Myosin heads form cross-bridges. ATP binding releases myosin.\n### Revision tip\n- During contraction, Z lines approach, I band and H zone narrow, and A band length stays constant.\n### Common mistake\nFilaments slide past each other. Individual filament lengths remain constant.",
+    "check": [
+      "Shoulder aur elbow ka joint type?",
+      "Shoulder is ball-and-socket. The main elbow joint is a hinge."
+    ]
   },
   {
     "id": "zoo08",
     "s": "Zoology",
     "t": "8. Neural Control & Coordination",
-    "b": ""
+    "b": "Impulse ki direction dendrite se axon terminal tak trace karo.\n### Core concepts\n- Resting membrane is negative inside. Na⁺ influx depolarises and K⁺ efflux repolarises. The Na⁺/K⁺ pump maintains gradients.\n### Revision tip\n- Myelinated fibres conduct between nodes of Ranvier. At a chemical synapse Ca²⁺ entry triggers neurotransmitter release.\n### Common mistake\nChemical synapses usually unidirectional hote hain because vesicles and receptors are on different sides.",
+    "check": [
+      "Na⁺/K⁺ pump per ATP kya move karta hai?",
+      "Three Na⁺ out and two K⁺ in."
+    ]
   },
   {
     "id": "zoo09",
     "s": "Zoology",
     "t": "9. Chemical Coordination & Integration",
-    "b": ""
+    "b": "Gland → hormone → target → feedback ka chain banao.\n### Core concepts\n- Anterior pituitary releases GH, TSH, ACTH, FSH, LH and prolactin. ADH and oxytocin are made in the hypothalamus and released through posterior pituitary.\n### Revision tip\n- Insulin from β cells lowers blood glucose. Glucagon from α cells raises it. PTH increases blood calcium.\n### Common mistake\nAdrenal cortex produces steroids. Medulla releases adrenaline and noradrenaline.",
+    "check": [
+      "Thyroid hormones rise karein toh normal feedback mein TSH?",
+      "TSH decreases through negative feedback on the pituitary and hypothalamus."
+    ]
   },
   {
     "id": "zoo10",
     "s": "Zoology",
     "t": "10. Human Reproduction",
-    "b": ""
+    "b": "Gamete production aur hormone sequence ko parallel revise karo.\n### Core concepts\n- LH stimulates Leydig cells to make androgens. FSH acts on Sertoli cells. Spermatogenesis occurs in seminiferous tubules.\n### Revision tip\n- LH surge triggers ovulation. Corpus luteum secretes progesterone. Fertilisation usually occurs at the ampullary–isthmic junction. Blastocyst implants in endometrium.\n### Common mistake\nOvulation par secondary oocyte metaphase II mein arrested hota hai.",
+    "check": [
+      "Meiosis II kab complete hoti hai?",
+      "After sperm entry, producing the ovum and second polar body."
+    ]
   },
   {
     "id": "zoo11",
     "s": "Zoology",
     "t": "11. Reproductive Health",
-    "b": ""
+    "b": "Methods ko mechanism ke basis par compare karo.\n### Core concepts\n- Barrier methods limit sperm passage. Copper IUDs impair sperm function. Hormonal methods can suppress ovulation. Vasectomy interrupts the vas deferens.\n### Revision tip\n- In IVF, fertilisation occurs outside the body. ZIFT transfers a zygote or early embryo to the tube. IUT transfers a later embryo to the uterus.\n### Common mistake\nContraceptive methods differ in protection against sexually transmitted infections.",
+    "check": [
+      "NCERT classification mein 8 blastomeres tak embryo fallopian tube mein transfer kya hai?",
+      "ZIFT. Embryos with more than eight blastomeres are transferred into the uterus."
+    ]
   },
   {
     "id": "zoo12",
     "s": "Zoology",
     "t": "12. Human Health & Disease",
-    "b": ""
+    "b": "Pathogen, vector aur host response separately yaad karo.\n### Core concepts\n- Malaria is caused by Plasmodium and transmitted by infected female Anopheles. Typhoid is bacterial and common cold often rhinoviral.\n### Revision tip\n- Innate immunity uses physical, physiological, cellular and cytokine barriers. Acquired immunity has specificity and memory. B cells give antibody responses and T cells mediate cellular immunity.\n### Common mistake\nAntibiotics do not directly kill viruses.",
+    "check": [
+      "Colostrum se infant ko kaunsi immunity milti hai?",
+      "Natural passive immunity via maternal antibodies, especially IgA."
+    ]
   },
   {
     "id": "zoo13",
     "s": "Zoology",
     "t": "13. Evolution",
-    "b": ""
+    "b": "Evolution population ke allele frequencies mein generations ke across change hai.\n### Core concepts\n- For two alleles p + q = 1. At Hardy–Weinberg equilibrium p² + 2pq + q² = 1. Mutation, migration, drift and selection can disturb it.\n### Revision tip\n- Homologous structures share origin and support divergent evolution. Analogous structures perform similar functions through convergence.\n### Common mistake\nRecessive phenotype frequency q² hai, q nahi, under equilibrium and complete dominance.",
+    "check": [
+      "Recessive phenotype 9% ho toh heterozygotes?",
+      "q = 0.3 and p = 0.7. Thus 2pq = 0.42 or 42%."
+    ]
   },
   {
     "id": "zoo14",
     "s": "Zoology",
     "t": "14. Microbes in Human Welfare",
-    "b": ""
+    "b": "Microbe ko uske product aur role ke saath revise karo.\n### Core concepts\n- Lactobacillus helps form curd. Saccharomyces releases CO₂ in bread dough. Penicillium produces penicillin. Methanogens help generate biogas.\n### Revision tip\n- Primary sewage treatment removes solids physically. Secondary treatment uses microbial flocs to oxidise organic matter and lower BOD.\n### Common mistake\nHigh BOD usually indicates more biodegradable organic pollution.",
+    "check": [
+      "Rhizobium aur mycorrhiza ka role kaise alag hai?",
+      "Rhizobium fixes nitrogen in legume nodules. Mycorrhizal fungi improve phosphate and water absorption."
+    ]
   }
 ]);
