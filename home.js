@@ -37,7 +37,7 @@
 
 
   var CSS = '#sp-home{position:fixed;inset:0;z-index:2147483000;overflow:auto;background:radial-gradient(ellipse at top,#6b1530 0,#2a0610 72%);color:#fff4dc;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:22px 16px 60px}' +
-    '#sp-home .w{max-width:760px;margin:0 auto}#sp-home h1{margin:6px 0 2px;text-align:center;color:#f5b942;font-size:clamp(30px,8vw,48px);letter-spacing:.07em;font-weight:900}' +
+    '#sp-home .w{max-width:760px;margin:0 auto;position:relative;z-index:1}#sp-home h1{margin:6px 0 2px;text-align:center;color:#f5b942;font-size:clamp(30px,8vw,48px);letter-spacing:.07em;font-weight:900}' +
     '#sp-home .sub{text-align:center;color:#d9b9a8;margin:0 0 22px;font-size:15px}' +
     '#sp-home .hc{display:block;width:100%;text-align:left;border:0;border-radius:20px;padding:20px 20px;margin:12px 0;color:#fff;cursor:pointer;box-shadow:0 10px 26px #0006;transition:transform .15s}#sp-home .hc:active{transform:scale(.98)}' +
     '#sp-home .hc b{display:block;font-size:clamp(22px,6vw,32px);font-weight:900;letter-spacing:.02em}#sp-home .hc span{display:block;margin-top:4px;font-size:clamp(13px,3.6vw,16px);opacity:.92}' +
@@ -69,9 +69,43 @@
     '#sp-home .quote{text-align:center;margin:22px 8px 0;font-size:13px;color:#d9b9a8;font-style:italic;line-height:1.5}' +
     '#sp-home .nt{animation:hmUp .4s both}';
   function css() { try { kStyle(); } catch (e) {} if (document.getElementById('sp-home-css')) return; var s = document.createElement('style'); s.id = 'sp-home-css'; s.textContent = CSS; document.head.appendChild(s); }
-  function close() { if (ov) { ov.remove(); ov = null; } }
+  function close() { cancelAnimationFrame(fxRaf); if (ov) { ov.remove(); ov = null; } }
   function go(v) { close(); try { window.switchView(v); window.scrollTo(0, 0); } catch (e) {} }
 
+
+  /* extra FX: gold sparks canvas, count-up, ripple+haptic, tilt */
+  var fxRaf = 0;
+  function sparks() {
+    var c = document.createElement('canvas'); c.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0'; ov.insertBefore(c, ov.firstChild);
+    var W = c.width = innerWidth, H = c.height = innerHeight, x = c.getContext('2d'), P = [];
+    function mk(f) { return { x: Math.random() * W, y: f ? Math.random() * H : H + 10, r: Math.random() * 2 + .6, v: Math.random() * .7 + .25, a: Math.random() * .6 + .3, w: Math.random() * 6 }; }
+    for (var i = 0; i < 46; i++) P.push(mk(true));
+    var t = 0;
+    (function L() {
+      if (!ov || !c.isConnected) return; t++;
+      x.clearRect(0, 0, W, H);
+      P.forEach(function (q, i) { q.y -= q.v; q.x += Math.sin((t + q.w * 40) / 50) * .35; if (q.y < -10) P[i] = mk(false); x.globalAlpha = q.a * (.5 + .5 * Math.sin(t / 15 + q.w)); x.fillStyle = '#fcd34d'; x.shadowColor = '#f5b942'; x.shadowBlur = 8; x.beginPath(); x.arc(q.x, q.y, q.r, 0, 6.3); x.fill(); });
+      fxRaf = requestAnimationFrame(L);
+    })();
+  }
+  function countUp() {
+    Array.prototype.forEach.call(ov.querySelectorAll('.stat b'), function (b) {
+      var m = b.textContent.match(/^(\D*)(\d+)(.*)$/); if (!m) return; var to = +m[2], n = 0, st = Math.max(1, Math.ceil(to / 30));
+      if (to < 2) return; var iv = setInterval(function () { n = Math.min(to, n + st); b.textContent = m[1] + n + m[3]; if (n >= to) clearInterval(iv); }, 22);
+    });
+  }
+  function tapFx() {
+    Array.prototype.forEach.call(ov.querySelectorAll('.hc'), function (b) {
+      b.addEventListener('pointerdown', function (e) {
+        try { navigator.vibrate && navigator.vibrate(12); } catch (x) {}
+        var r = b.getBoundingClientRect(), d = document.createElement('i'), sz = Math.max(r.width, r.height) * 1.6;
+        d.style.cssText = 'position:absolute;border-radius:50%;pointer-events:none;background:#ffffff66;width:' + sz + 'px;height:' + sz + 'px;left:' + (e.clientX - r.left - sz / 2) + 'px;top:' + (e.clientY - r.top - sz / 2) + 'px;transform:scale(0);opacity:1;transition:transform .55s,opacity .55s';
+        b.appendChild(d); requestAnimationFrame(function () { d.style.transform = 'scale(1)'; d.style.opacity = '0'; }); setTimeout(function () { d.remove(); }, 600);
+      });
+      b.addEventListener('pointermove', function (e) { if (e.pointerType === 'touch') return; var r = b.getBoundingClientRect(); b.style.transform = 'perspective(700px) rotateX(' + (-((e.clientY - r.top) / r.height - .5) * 8) + 'deg) rotateY(' + (((e.clientX - r.left) / r.width - .5) * 10) + 'deg)'; });
+      b.addEventListener('pointerleave', function () { b.style.transform = ''; });
+    });
+  }
   var QUOTES = ['Roz ka 1% better — 700+ yahin se banta hai.', 'Aaj ka pasina, kal ki AFMC seat.', 'Jo aaj padhega, wahi kal white coat pehnega.', 'Mehnat chhupti nahi — result bolega.', 'Ek aur test, ek aur step AFMC ke paas.'];
   function txt(id, d) { var e = document.getElementById(id); return e && e.textContent.trim() || d; }
   function homeView() {
@@ -86,7 +120,7 @@
       '<button class="hc c3" id="hm-s"><span class="ic">📝</span><b>📝 SHORT NOTES</b><span>Apne khud ke chhote notes — subject ke hisaab se</span></button>' +
       '<p class="quote">“' + qt + '”</p>' +
       '<button class="sk" id="hm-x">Seedha app kholo →</button></div>';
-    ov.scrollTop = 0;
+    ov.scrollTop = 0; try { sparks(); countUp(); tapFx(); } catch (e) {}
     document.getElementById('hm-n').onclick = function () { setK(false); go('prep'); };
     document.getElementById('hm-k').onclick = function () { setK(true); try { var a = window.suiteState && window.suiteState.activeTestId; if (a && !/^(FTS|PRENEET)-/i.test(a) && window.selectTest) window.selectTest('FTS-01', 'tests'); } catch (e) {} go('tests'); try { window.renderTestsDashboard(); } catch (e) {} };
     document.getElementById('hm-s').onclick = function () { notesView(); };
