@@ -1,11 +1,11 @@
 /* Sunny Prep — Home screen (3 big cards) + Short Notes (user's own notes). */
 (function () {
   'use strict';
-  var NK = 'afmc_snotes_v1', SUBJ = ['Physics', 'Chemistry', 'Biology', 'Botany', 'Other'];
+  var NK = 'afmc_snotes_v1', SUBJ = ['Physics', 'Chemistry', 'Zoology', 'Botany', 'Other'];
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
-  function loadN() { try { return JSON.parse(localStorage.getItem(NK) || '[]') || []; } catch (e) { return []; } }
+  function loadN() { try { var a = JSON.parse(localStorage.getItem(NK) || '[]') || []; a.forEach(function (n) { if (n.s === 'Biology') n.s = 'Zoology'; }); return a; } catch (e) { return []; } }
   function saveN(a) { try { localStorage.setItem(NK, JSON.stringify(a)); } catch (e) {} }
-  var ov = null, fsub = 'All', q = '';
+  var ov = null, fsub = 'All', q = '', openIds = {}, mmPref = {};
   function inl(x) { return esc(x).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\*(.+?)\*/g, '<i>$1</i>').replace(/`(.+?)`/g, '<code style="background:#ffffff1a;padding:0 4px;border-radius:4px">$1</code>'); }
   function md(src) {
     var L = String(src || '').split('\n'), o = '', i = 0;
@@ -92,7 +92,7 @@
     var r = tree(n.b), kids = r.c.map(function (k, i) { return nodeHtml(k, i, true); }).join('');
     return '<div class="mm"><div class="mmroot">🧠 ' + esc(n.t || 'Untitled') + '</div><div class="mmk0">' + kids + '</div></div>';
   }
-  CSS += '.mm{margin-top:10px;padding:10px 4px}.mmroot{display:inline-block;padding:10px 16px;border-radius:99px;background:linear-gradient(135deg,#f59e0b,#ef4444);color:#fff;font-weight:900;font-size:16px;box-shadow:0 6px 18px #0006;margin-bottom:6px}' +
+  CSS += '#sp-home .nh{cursor:pointer;display:block;position:relative;padding-right:28px}#sp-home .nh b{font-size:17px;color:#fcd34d}#sp-home .nh .ar{position:absolute;right:2px;top:50%;transform:translateY(-50%);text-decoration:none;font-size:20px;color:#fcd34d}.mm{margin-top:10px;padding:10px 4px}.mmroot{display:inline-block;padding:10px 16px;border-radius:99px;background:linear-gradient(135deg,#f59e0b,#ef4444);color:#fff;font-weight:900;font-size:16px;box-shadow:0 6px 18px #0006;margin-bottom:6px}' +
     '.mmk0{border-left:3px solid #ffffff30;margin-left:18px;padding-left:12px}.mmk{border-left:2px solid var(--mc);margin-left:10px;padding-left:12px}' +
     '.mmn{margin:6px 0}.mmt{display:inline-block;padding:5px 11px;border-radius:12px;background:#ffffff14;border:1px solid var(--mc);font-size:14px;line-height:1.4;position:relative}' +
     '.mmt.has{background:var(--mc);color:#1a0508;font-weight:800;cursor:pointer}.mmt.has b{color:#1a0508}.mmt u{text-decoration:none;margin-right:5px;display:inline-block;transition:transform .2s}' +
@@ -214,20 +214,19 @@
       h += '<div class="nt"><select id="nt-s">' + SUBJ.map(function (s) { return '<option' + (s === ed.s ? ' selected' : '') + '>' + s + '</option>'; }).join('') + '</select><input id="nt-t" placeholder="Title (chapter / topic)" value="' + esc(ed.t) + '"><textarea id="nt-b" rows="8" placeholder="Apne notes yahan likho…">' + esc(ed.b) + '</textarea><button class="bt p" id="nt-save">Save</button><button class="bt s" id="nt-cancel">Cancel</button></div>';
     }
     if (!list.length && !editId) h += '<div class="nt" style="text-align:center;color:#d9b9a8">Abhi koi note nahi. <b>+ Naya note</b> dabao aur apne khud ke notes likho.</div>';
-    list.forEach(function (n) { h += '<div class="nt"><div style="font-size:11px;color:#d9b9a8">' + esc(n.s) + '</div><h4>' + esc(n.t || 'Untitled') + '</h4><div class="nb" style="margin-top:8px;font-size:15px;line-height:1.55">' + md(n.b) + '</div><button class="bt p" data-m="' + n.id + '">🧠 Mind map</button><button class="bt s" data-e="' + n.id + '">Edit</button><button class="bt r" data-d="' + n.id + '">Delete</button></div>'; });
+    list.forEach(function (n) {
+      var isOpen = !!openIds[n.id], mmOn = isOpen && (mmPref[n.id] != null ? mmPref[n.id] : n.s === 'Botany');
+      h += '<div class="nt"><div class="nh" data-x="' + n.id + '"><span style="font-size:11px;color:#d9b9a8;display:block">' + esc(n.s) + '</span><b>' + esc(n.t || 'Untitled') + '</b><u class="ar">' + (isOpen ? '▾' : '▸') + '</u></div>' +
+        (isOpen ? '<div class="nb" data-mm="' + (mmOn ? 1 : 0) + '" style="margin-top:8px;font-size:15px;line-height:1.55">' + (mmOn ? mmHtml(n) : md(n.b)) + '</div><button class="bt p" data-m="' + n.id + '">' + (mmOn ? '📄 Normal view' : '🧠 Mind map') + '</button><button class="bt s" data-e="' + n.id + '">Edit</button><button class="bt r" data-d="' + n.id + '">Delete</button>' : '') + '</div>';
+    });
     ov.innerHTML = h + '</div>';
     document.getElementById('nt-back').onclick = close;
     document.getElementById('nt-new').onclick = function () { notesView('new'); };
     document.getElementById('nt-q').oninput = function (e) { q = e.target.value; var p = e.target.selectionStart; notesView(editId); var el = document.getElementById('nt-q'); el.focus(); el.setSelectionRange(p, p); };
     Array.prototype.forEach.call(ov.querySelectorAll('[data-f]'), function (b) { b.onclick = function () { fsub = b.dataset.f; notesView(); }; });
-    Array.prototype.forEach.call(ov.querySelectorAll('[data-m]'), function (b) {
-      b.onclick = function () {
-        var box = b.parentNode.querySelector('.nb'), n = loadN().filter(function (x) { return x.id === b.getAttribute('data-m'); })[0]; if (!n) return;
-        if (box.getAttribute('data-mm') === '1') { box.innerHTML = md(n.b); box.setAttribute('data-mm', '0'); b.textContent = '🧠 Mind map'; return; }
-        box.innerHTML = mmHtml(n); box.setAttribute('data-mm', '1'); b.textContent = '📄 Normal view';
-        Array.prototype.forEach.call(box.querySelectorAll('.mmt.has'), function (t) { t.onclick = function () { t.parentNode.classList.toggle('cl'); }; });
-      };
-    });
+    Array.prototype.forEach.call(ov.querySelectorAll('[data-x]'), function (hd) { hd.onclick = function () { var id = hd.getAttribute('data-x'); openIds[id] = !openIds[id]; var y = ov.scrollTop; notesView(); ov.scrollTop = y; }; });
+    Array.prototype.forEach.call(ov.querySelectorAll('[data-m]'), function (bt) { bt.onclick = function () { var id = bt.getAttribute('data-m'), cur = bt.parentNode.querySelector('.nb').getAttribute('data-mm') === '1'; mmPref[id] = !cur; var y = ov.scrollTop; notesView(); ov.scrollTop = y; }; });
+    Array.prototype.forEach.call(ov.querySelectorAll('.mmt.has'), function (t) { t.onclick = function () { t.parentNode.classList.toggle('cl'); }; });
     Array.prototype.forEach.call(ov.querySelectorAll('[data-e]'), function (b) { b.onclick = function () { notesView(b.dataset.e); }; });
     Array.prototype.forEach.call(ov.querySelectorAll('[data-d]'), function (b) { b.onclick = function () { if (confirm('Ye note delete karein?')) { saveN(loadN().filter(function (n) { return n.id !== b.dataset.d; })); notesView(); } }; });
     if (document.getElementById('nt-save')) {
