@@ -130,7 +130,7 @@
   host.id='orbit-library';
   host.setAttribute('aria-label','Study sections');
   host.setAttribute('aria-roledescription','carousel');
-  host.innerHTML=`<div class="orbit-info"><span>Sunny Prep</span><span class="orbit-index"></span></div>
+  host.innerHTML=`<div class="orbit-info"><span>Sunny Prep</span><span class="orbit-index" role="status" aria-live="polite"></span></div>
     <div class="orbit-deck" aria-hidden="true"></div>
     <div class="orbit-nav">
       <button type="button" aria-label="Previous section">←</button>
@@ -175,6 +175,7 @@
     preview=publicOnly;
     viewer.append(host);
     expand.textContent='Close ×';
+    expand.setAttribute('aria-label','Close');
     viewer.showModal();
     select(position);
     next.focus({preventScroll:true});
@@ -184,6 +185,7 @@
     if(host.parentNode!==viewer)return;
     anchor.after(host);
     expand.textContent='Expand ↗';
+    expand.setAttribute('aria-label','Expand');
     preview=false;
     select(position);
     document.dispatchEvent(new Event('orbit-viewer'));
@@ -226,6 +228,8 @@
     host.style.setProperty('--edge',items[current][4]);
     host.querySelector('.orbit-index').textContent=number(current)+' / '+items.length;
     open.textContent=preview?'Back to login':'Open '+items[current][0];
+    open.setAttribute('aria-label',open.textContent);
+    host.querySelector('.orbit-index').setAttribute('aria-label',items[current][0]+', '+(current+1)+' of '+items.length);
     host.dispatchEvent(new CustomEvent('orbit-change',{detail:{tone:current,step:position}}));
   }
   select(0);
@@ -233,6 +237,7 @@
   next.onclick=()=>select(position+1);
   host.onkeydown=e=>{
     if(e.altKey||e.ctrlKey||e.metaKey)return;
+    e.stopPropagation();
     if(e.key==='ArrowRight'||e.key==='ArrowLeft'){
       e.preventDefault();select(position+(e.key==='ArrowRight'?1:-1));
     }
@@ -287,8 +292,10 @@
     const delta=e.shiftKey||(viewer.open&&Math.abs(e.deltaY)>Math.abs(e.deltaX))?e.deltaY:e.deltaX;
     if(e.ctrlKey||Math.abs(delta)<6||(!viewer.open&&!e.shiftKey&&Math.abs(delta)<Math.abs(e.deltaY)))return;
     e.preventDefault();
-    if(e.timeStamp-lastWheel>430)select(position+Math.sign(delta));
-    lastWheel=e.timeStamp;
+    if(e.timeStamp-lastWheel>530){
+      select(position+Math.sign(delta));
+      lastWheel=e.timeStamp;
+    }
   },{passive:false});
 })();
 
@@ -389,6 +396,13 @@
       else if(visible(region)){next=region;shape='strip'}
     }
     const changed=key!==lastView;
+    if(changed && !['gate','orbit','notes'].includes(key) && !exam && view){
+      const cards=Array.from(view.children).filter(el=>!el.matches('.hidden,.fixed,.sun-scene,#orbit-library')&&!el.querySelector('.sun-scene'));
+      cards.slice(0,4).forEach((card,i)=>play(card,[
+        {transform:'perspective(1100px) rotateY(-5deg) translateZ(-45px)',opacity:.64},
+        {transform:'none',opacity:1}
+      ],430,i*48));
+    }
     if(changed){
       if(!exam){
         const surface=fullscreen?deck:gate?.querySelector('.bx')||notes?.querySelector('.w')||scene||deck;
@@ -415,7 +429,7 @@
     if(reattach)target.append(canvas);
     const width=canvas.clientWidth, height=canvas.clientHeight;
     if(!width||!height){send({run:false});frozen=true;return}
-    const d=Math.min(devicePixelRatio||1,1.65,1540/Math.max(width,height),Math.sqrt(1350000/(width*height)));
+    const d=Math.min(devicePixelRatio||1,1.55,1430/Math.max(width,height),Math.sqrt(1100000/(width*height)));
     const size=[Math.max(1,Math.round(width*d)),Math.max(1,Math.round(height*d))];
     const run=!still() && !(exam&&shape==='sky'&&document.body.classList.contains('exam-locked'));
     const compact=innerWidth<=760;
@@ -456,7 +470,7 @@
   document.addEventListener('scroll',schedule,{passive:true,capture:true});
   let pointerTime=-100;
   document.addEventListener('pointermove',e=>{
-    if(still()||!lastRect||e.timeStamp-pointerTime<30)return;
+    if(!worker||still()||!lastRect||e.timeStamp-pointerTime<30)return;
     pointerTime=e.timeStamp;
     const x=Math.max(-1,Math.min(1,(e.clientX-lastRect.left)/lastRect.width*2-1));
     const y=Math.max(-1,Math.min(1,(e.clientY-lastRect.top)/lastRect.height*2-1));

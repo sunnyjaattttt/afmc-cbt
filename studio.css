@@ -297,7 +297,7 @@ html body header .sunny-sky:before{opacity:.48}
 html body #sp-resume:has(>.sun-cloud) .sunny-sky:after{opacity:.2}
 html body #sp-kban,html body #test-finder{scroll-margin-top:calc(var(--sun-header,150px) + 10px)}
 html body #sp-gate,html body #sp-home{isolation:isolate;box-sizing:border-box}
-body:has(>#sp-gate),body:has(>#sp-home){overflow:hidden}
+html:has(body>#sp-gate),html:has(body>#sp-home),html:has(#orbit-viewer[open]),body:has(>#sp-gate),body:has(>#sp-home){overflow:hidden}
 html body #sp-gate .sun-still,html body #sp-home .sun-still{
   position:fixed;right:max(14px,env(safe-area-inset-right));top:max(14px,env(safe-area-inset-top));z-index:4;
   display:grid;place-items:center;cursor:pointer;box-sizing:border-box;width:40px;height:40px;padding:0;margin:0;
@@ -434,3 +434,9 @@ body.sun-paper .sun-landscape:before,body.sun-paper .sun-landscape:after{animati
 html body #sp-gate .bx:first-child{animation:sunNote .6s ease-out}
 html body #sp-home .w .nt:nth-child(n+12):after{animation:none}
 @media(prefers-reduced-motion:reduce){.orbit-glass,.orbit-face,.orbit-glass:before,.sun-landscape:before,.sun-landscape:after{animation:none!important;transition:none!important}}
+
+body:has(>#sp-gate) :is(header,main,.sun-landscape),body:has(>#sp-home) :is(header,main,.sun-landscape){visibility:hidden}
+body:has(>#sp-gate) :is(header,main,.sun-landscape) *,body:has(>#sp-home) :is(header,main,.sun-landscape) *{animation-play-state:paused!important}
+html body #sp-home .nt .nb,html body #sp-home .nt .nh{position:relative}
+html body #sp-home .nt .nb{background:#101733d9}
+html body #sp-home .nt:has(.nb) .nh .ar{box-shadow:0 0 18px #91bdff42}

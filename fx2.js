@@ -70,7 +70,6 @@
     active.add(a);
     a.onfinish=a.oncancel=()=>active.delete(a);
   };
-  const enter=(el,index)=>play(el,[{translate:'0 12px',opacity:.78},{translate:'0 0',opacity:1}],370,index*44);
   let current;
   const main=$('main');
   function viewChange(){
@@ -79,9 +78,6 @@
     current=view;
     const exam=['view-cbt','view-omr'].includes(view.id);
     document.body.classList.toggle('sun-paper',exam);
-    if(!exam){
-      Array.from(view.children).filter(el=>!el.matches('.hidden,.fixed,.sun-scene') && !el.querySelector('.sun-scene')).slice(0,5).forEach(enter);
-    }
     if(!exam) {
       const scene=view.querySelector('.sun-scene');
       if(scene)play(scene.querySelector('svg'),[{opacity:.4,transform:'scale(.7) rotate(-18deg)'},{opacity:1,transform:'none'}],550);
