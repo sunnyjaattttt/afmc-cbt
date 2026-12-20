@@ -1,88 +1,68 @@
-/* Sunny Prep — ambient dots in EMPTY screen space only. Finds the biggest empty area of the current screen
-   (no cards / text / buttons), tells bg-worker.js where it is, and the worker draws shapes there. */
-(function () {
-  'use strict';
-  try { localStorage.removeItem('afmc_bg_off'); } catch (e) {}
-  try { if (localStorage.getItem('afmc_bg_off') === '1' || localStorage.getItem('afmc_cheetah_off') === '1') return; } catch (e) {}
-  try { if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return; } catch (e) {}
-  if (!window.Worker || !window.OffscreenCanvas || !HTMLCanvasElement.prototype.transferControlToOffscreen) return;
-
-  var w, cv, scanT = 0;
-  var SOLID = /^(IMG|CANVAS|SVG|VIDEO|BUTTON|INPUT|SELECT|TEXTAREA|LABEL|A|P|SPAN|H1|H2|H3|H4|H5|H6|LI|TD|TH|SUMMARY|IFRAME|B|I|STRONG|EM|SMALL|CODE|PRE)$/;
-
-  function isEmpty(el, cache) {
-    if (!el) return false;
-    if (cache.has(el)) return cache.get(el);
-    var r;
-    if (el === document.documentElement || el === document.body) r = true;
-    else if (el.id === 'sp-bgdots') r = true;
-    else if (SOLID.test(el.tagName)) r = false;
+// Interactive deck on the library only. No background drawing over exam controls.
+(() => {
+  const library=document.getElementById('view-tests');
+  if(!library || !window.sunnyStage)return;
+  const css=document.createElement('style');
+  css.textContent=`
+    #orbit-library{border-radius:21px;padding:22px;display:grid;grid-template-columns:1fr 1.6fr;align-items:center;gap:16px;touch-action:pan-y pinch-zoom}
+    #orbit-library .orbit-deck{min-width:0;cursor:pointer;user-select:none;padding:22px 0}
+    #orbit-library .orbit-tile{width:clamp(145px,20vw,245px)}
+    #orbit-library .orbit-tile b{font-size:clamp(19px,2.3vw,30px)}
+    #orbit-library .orbit-copy{z-index:3}
+    #orbit-library .orbit-open{background:#eff4ff;color:#14132b}
+    #orbit-library .orbit-nav{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+    #orbit-library .orbit-nav button:not(.orbit-open){width:44px;padding:0;font-size:20px}
+    #orbit-library .orbit-head{font:850 clamp(30px,4vw,48px)/1 system-ui;letter-spacing:-.055em;margin:16px 0 22px;color:white}
+    @media(max-width:740px){
+      #orbit-library{grid-template-columns:100%;text-align:center;padding:20px 10px;gap:0}
+      #orbit-library .orbit-deck{grid-row:1;padding:14px 0 22px}
+      #orbit-library .orbit-nav{justify-content:center}
+      #orbit-library .orbit-head{display:none}
+      #orbit-library .orbit-meta{display:block;margin-bottom:12px}
+    }`;
+  document.head.append(css);
+  const host=document.createElement('div');
+  host.className='orbit-stage';
+  host.id='orbit-library';
+  host.innerHTML='<div class="orbit-copy"><span class="orbit-meta">SUNNY PREP / 01</span><div class="orbit-head">Full tests</div><div class="orbit-nav"><button type="button" aria-label="Previous section">←</button><button type="button" class="orbit-open" aria-live="polite"></button><button type="button" aria-label="Next section">→</button></div></div>';
+  library.firstElementChild.after(host);
+  const motion=window.sunnyStage(host,false);
+  const [prev,open,next]=host.querySelectorAll('button');
+  let current=0, start=null, swipe=false;
+  function show(i){
+    current=(i+3)%3;
+    motion.select(current);
+    const name=['Full tests','Mini test','Analytics'][current];
+    host.querySelector('.orbit-meta').textContent='SUNNY PREP / 0'+(current+1);
+    host.querySelector('.orbit-head').textContent=name;
+    open.textContent='Open '+name.toLowerCase();
+  }
+  show(0);
+  prev.onclick=()=>show(current-1);
+  next.onclick=()=>show(current+1);
+  open.onclick=()=>{
+    if(current)document.getElementById(current===1?'tab-mini':'tab-progress').click();
     else {
-      var cs = getComputedStyle(el), bg = cs.backgroundColor, alpha = 0;
-      var m = /rgba?\(([^)]+)\)/.exec(bg); if (m) { var q = m[1].split(','); alpha = q.length > 3 ? parseFloat(q[3]) : 1; }
-      r = alpha < 0.05 && cs.backgroundImage === 'none' && cs.boxShadow === 'none' && parseFloat(cs.borderTopWidth) === 0 && parseFloat(cs.borderLeftWidth) === 0;
-      if (r) for (var n = el.firstChild; n; n = n.nextSibling) if (n.nodeType === 3 && /\S/.test(n.nodeValue)) { r = false; break; }
+      document.querySelector('#sp-kban [data-k="1"]')?.click();
+      document.getElementById('test-finder')?.querySelector('button')?.click();
+      document.getElementById('sp-kban')?.scrollIntoView({block:'start'});
     }
-    cache.set(el, r); return r;
-  }
-
-  function scan() {
-    var W = innerWidth, H = innerHeight, cell = Math.max(20, Math.round(Math.sqrt(W * H / 800)));
-    var cols = Math.floor(W / cell), rows = Math.floor(H / cell), cache = new Map(), free = [];
-    for (var r = 0; r < rows; r++) {
-      var row = new Uint8Array(cols);
-      for (var c = 0; c < cols; c++) {
-        var el = document.elementFromPoint(c * cell + cell / 2, r * cell + cell / 2);
-        row[c] = isEmpty(el, cache) ? 1 : 0;
-      }
-      free.push(row);
-    }
-    // largest all-free rectangle (histogram method)
-    var heights = new Int16Array(cols), best = null, bestA = 0;
-    for (var y = 0; y < rows; y++) {
-      for (var x = 0; x < cols; x++) heights[x] = free[y][x] ? heights[x] + 1 : 0;
-      var st = [];
-      for (var i = 0; i <= cols; i++) {
-        var h = i === cols ? 0 : heights[i], start = i;
-        while (st.length && st[st.length - 1][1] >= h) {
-          var s = st.pop(), area = s[1] * (i - s[0]);
-          if (area > bestA) { bestA = area; best = { x0: s[0], x1: i, y1: y + 1, h: s[1] }; }
-          start = s[0];
-        }
-        st.push([start, h]);
-      }
-    }
-    if (!best) return null;
-    var rx = best.x0 * cell + 4, ry = (best.y1 - best.h) * cell + 4, rw = (best.x1 - best.x0) * cell - 8, rh = best.h * cell - 8;
-    if (rw < 110 || rh < 110) return null;
-    return { x: rx, y: ry, w: rw, h: rh };
-  }
-  function doScan() { if (!w || document.hidden) return; var r = null; try { r = scan(); } catch (e) {} w.postMessage({ t: 'place', rect: r }); }
-  function later(ms) { clearTimeout(scanT); scanT = setTimeout(doScan, ms); }
-
-  function start() {
-    cv = document.createElement('canvas'); cv.id = 'sp-bgdots';
-    cv.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;z-index:30;pointer-events:none;';
-    
-    document.body.appendChild(cv);
-    try {
-      w = new Worker('bg-worker.js'); window.__spBgW = w; var off = cv.transferControlToOffscreen();
-      w.postMessage({ canvas: off, W: innerWidth, H: innerHeight, dpr: Math.min(devicePixelRatio || 1, 2) }, [off]);
-    } catch (e) { cv.remove(); return; }
-    w.onmessage = function (e) {
-      if (e.data === 'need') doScan();
-      
-    };
-    w.onerror = function () { cv.style.display = 'none'; };
-    var rz; addEventListener('resize', function () { clearTimeout(rz); rz = setTimeout(function () { w.postMessage({ t: 'size', W: innerWidth, H: innerHeight }); later(100); }, 250); });
-    addEventListener('pointerdown', function (e) { w.postMessage({ t: 'poke', x: e.clientX, y: e.clientY }); }, { passive: true });
-    // the empty space changes when the user opens a tab, scrolls, or taps something that re-draws the page
-    addEventListener('scroll', function () { later(450); }, { passive: true, capture: true });
-    document.addEventListener('click', function () { later(500); }, true);
-    document.addEventListener('visibilitychange', function () { w.postMessage({ t: document.hidden ? 'pause' : 'resume' }); if (!document.hidden) later(200); });
-    new MutationObserver(function () { later(700); }).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
-    doScan();
-  }
-  function go() { setTimeout(start, 1800); }
-  if (document.readyState === 'complete') go(); else addEventListener('load', go);
+  };
+  const deck=host.querySelector('.orbit-deck');
+  deck.onpointerdown=e=>{start=e.clientX;swipe=false;deck.setPointerCapture(e.pointerId)};
+  deck.onpointercancel=()=>{start=null};
+  deck.onpointerup=e=>{
+    if(start===null)return;
+    const dx=e.clientX-start;
+    start=null;
+    if(Math.abs(dx)>35){swipe=true;show(current-Math.sign(dx))}
+  };
+  deck.onclick=e=>{
+    if(swipe)return;
+    const rect=deck.getBoundingClientRect();
+    const x=e.clientX-rect.left-rect.width/2;
+    if(Math.abs(x)>deck.children[current].offsetWidth/2)show(current+Math.sign(x));
+    else open.click();
+  };
+  new MutationObserver(motion.sync).observe(document.body,{childList:true});
 })();
