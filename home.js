@@ -292,3 +292,117 @@
   function boot() { css(); var n = 0, iv = setInterval(function () { if (addTab() || ++n > 60) clearInterval(iv); }, 500); var h = document.getElementById('sp-homebtn'); if (h) h.remove(); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();
+
+/* Dashboard, CBT navigation and post-submit revision priorities */
+(function () {
+  const byId = id => document.getElementById(id);
+  const style = document.createElement('style');
+  style.textContent = `
+    .sp-panel{box-sizing:border-box;background:linear-gradient(115deg,#300e20,#721934);color:#fff;border-radius:18px;padding:18px;display:grid;gap:12px;min-width:0;box-shadow:0 6px 20px #35091b18;font-size:14px;line-height:1.5}
+    .sp-panel strong{font-size:19px;line-height:1.3;color:#fff;overflow-wrap:anywhere}
+    .sp-panel small{font-size:11px;letter-spacing:.14em;font-weight:800;color:#ffdb88}
+    .sp-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+    .sp-panel button{background:#ffe1a0;color:#381124;font-weight:700;min-height:44px;padding:8px 16px;border-radius:12px}
+    .sp-panel button:disabled{opacity:.6;cursor:default}
+    .sp-panel progress{width:100%;height:8px;border:none;border-radius:6px;overflow:hidden;accent-color:#ffcf78}
+    .sp-panel progress::-webkit-progress-bar{background:#ffffff30}
+    .sp-panel progress::-webkit-progress-value{background:#ffcf78}
+    #sp-route{padding:12px 16px;gap:8px;margin:8px 0}
+    #sp-route button{flex:1;font-size:13px;padding:6px 10px}
+    #sp-route button+button{background:#fff;color:#521632}
+    #sp-revision .sp-row{border-top:1px solid #ffffff33;padding-top:10px;overflow-wrap:anywhere}
+    #view-tests #tests-grid>div{border-radius:18px;box-shadow:0 4px 16px #30091b10}
+    #test-finder input:focus,.sp-panel button:focus-visible,#view-cbt button:focus-visible{outline:3px solid #3396ef;outline-offset:2px}
+    body.dark-mode #test-finder input{background:#151f31!important;color:white!important}
+    #cbt-options>label,#cbt-options>button,#view-cbt .cbt-sub-tab,#tests-grid button{min-height:44px}
+    #view-cbt .cbt-sub-tab{flex:1}
+    @media(max-width:600px){
+      #tests-grid{grid-template-columns:minmax(0,1fr)!important}
+      #cbt-subject-tabs{display:grid;width:100%;grid-template-columns:repeat(2,minmax(0,1fr))}
+      #view-cbt :is(#btn-save-next,#btn-save-mark,#btn-clear,#btn-mark-next,#btn-prev,#btn-next-nav){min-height:44px;flex:1 1 42%;padding:8px;font-size:12px}
+      #test-finder input{flex-basis:100%!important}
+      .sp-panel{padding:14px}
+    }
+    @media(prefers-reduced-motion:reduce){#view-tests *,#view-cbt *{animation:none!important;transition:none!important}}
+  `;
+  document.head.appendChild(style);
+  function panel(id, target, markup) {
+    const el = document.createElement('div');
+    el.id = id;
+    el.className = 'sp-panel';
+    el.innerHTML = markup;
+    target.before(el);
+    return el;
+  }
+  function dashboard() {
+    const t = activeTest();
+    const qs = activeQuestions();
+    const done = qs.filter(q => state.responses[q.n] !== undefined).length;
+    const box = byId('sp-resume') || panel('sp-resume', byId('device-app-bar'),
+      '<small>ACTIVE PAPER</small><strong></strong><progress aria-label="Questions answered"></progress><div class="sp-row"><span></span><button type="button"></button></div>');
+    box.querySelector('strong').textContent = t.title;
+    const meter = box.querySelector('progress');
+    meter.max = qs.length || 1;
+    meter.value = done;
+    box.querySelector('span').textContent = done + ' / ' + qs.length + ' answered';
+    const btn = box.querySelector('button');
+    btn.textContent = state.submitted ? 'View report' : done ? 'Resume exam' : 'Open exam';
+    btn.onclick = () => switchView(state.submitted ? 'analysis' : 'cbt');
+  }
+  function route() {
+    const box = byId('sp-route') || panel('sp-route', byId('cbt-subject-tabs').parentElement,
+      '<div class="sp-row"><b></b><span></span></div><progress aria-label="Paper progress"></progress><div class="sp-row"><button type="button">Next unanswered</button><button type="button">Next flagged</button></div>');
+    box.hidden = !!state.submitted;
+    box.style.display = state.submitted ? 'none' : 'grid';
+    if (state.submitted) return;
+    const qs = activeQuestions();
+    const pending = q => state.responses[q.n] === undefined;
+    const flagged = q => ['marked','answered-marked'].includes(state.status[q.n]);
+    const done = qs.length - qs.filter(pending).length;
+    box.querySelector('b').textContent = done + ' / ' + qs.length + ' answered';
+    box.querySelector('span').textContent = qs.filter(flagged).length + ' flagged';
+    const meter = box.querySelector('progress');
+    meter.max = qs.length || 1;
+    meter.value = done;
+    const i = qs.findIndex(q => q.n === state.currentQ);
+    const rest = qs.slice(i + 1).concat(qs.slice(0, i));
+    box.querySelectorAll('button').forEach((btn, index) => {
+      const next = rest.find(index ? flagged : pending);
+      btn.disabled = !next;
+      btn.onclick = () => { if (next && !state.submitted) goToQuestion(next.n); };
+    });
+  }
+  function revision() {
+    byId('sp-revision')?.remove();
+    if (!state.submitted) return;
+    const stats = computeStats(getScopeQuestions());
+    const loss = x => 5 * x.incorrect + 4 * x.missed;
+    const chapters = Object.values(stats.byCh).filter(loss).sort((a,b) => loss(b)-loss(a)).slice(0,3);
+    const box = panel('sp-revision', byId('analysis-content-wrap').firstElementChild,
+      '<small>REVISION PLAN</small><strong></strong><span></span>');
+    box.querySelector('strong').textContent = chapters.length ? 'Chapters to revisit first' : stats.total ? 'All answers correct' : 'No questions in this scope';
+    box.querySelector('span').textContent = (stats.attempted ? Math.round(100*stats.correct/stats.attempted) + '% accuracy' : 'No attempts') +
+      ' · ' + stats.incorrect + ' wrong · ' + stats.missed + ' skipped';
+    chapters.forEach(x => {
+      const row = document.createElement('div');
+      row.className = 'sp-row';
+      const label = document.createElement('b');
+      label.textContent = x.sub + ' · ' + x.name;
+      row.append(label, x.incorrect + ' wrong · ' + x.missed + ' skipped · ' + loss(x) + ' marks below maximum');
+      box.append(row);
+    });
+    if (chapters.length) box.append('Gap to full marks = 5 per wrong answer + 4 per skipped question.');
+  }
+  function boot() {
+    if (typeof activeQuestions !== 'function' || typeof state === 'undefined') return;
+    for (const [id, update] of [['tests-grid', dashboard],['cbt-q-num', route],['cnt-answered',route],['kpi-score',revision]]) {
+      const el = byId(id);
+      if (el) new MutationObserver(update).observe(el,{childList:true});
+    }
+    dashboard();
+    route();
+    revision();
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+})();
