@@ -129,7 +129,7 @@
 
 
   /* Khajana mode: Tests tab shows only FTS / Pre-NEET full tests, with a banner. */
-  function kMode() { try { return sessionStorage.getItem('sp_mode') === 'k'; } catch (e) { return false; } }
+  function kMode() { try { return sessionStorage.getItem('sp_mode') !== 'n'; } catch (e) { return false; } }
   function setK(v) { try { sessionStorage.setItem('sp_mode', v ? 'k' : 'n'); } catch (e) {} }
   var kcss = '#sp-kban{margin:0 0 14px;border-radius:18px;padding:18px 18px 16px;color:#fff;background:radial-gradient(120% 140% at 0% 0%,#7a1530 0%,#3a0812 55%,#1b0408 100%);border:1px solid #fcd34d55;box-shadow:0 10px 30px #4a0b1566,inset 0 1px 0 #ffffff22;position:relative;overflow:hidden}' +
     '#sp-kban:before{content:"";position:absolute;right:-40px;top:-40px;width:160px;height:160px;border-radius:50%;background:radial-gradient(circle,#fcd34d55,transparent 70%)}' +
@@ -137,7 +137,7 @@
     '#sp-kban p{margin:4px 0 12px;font-size:13px;opacity:.85}' +
     '#sp-kban .kr{display:flex;flex-wrap:wrap;gap:8px;align-items:center}' +
     '#sp-kban .kp{padding:4px 11px;border-radius:99px;background:#ffffff18;border:1px solid #ffffff2a;font-size:12px;font-weight:800}' +
-    '#sp-kban button{margin-left:auto;padding:7px 13px;border-radius:99px;border:0;background:#fcd34d;color:#3a0812;font-weight:900;font-size:12px}' +
+    '#sp-kban .kseg{display:flex;gap:6px;margin:0 0 14px;padding:4px;border-radius:14px;background:#00000040;position:relative;z-index:1}#sp-kban .kseg button{flex:1;padding:10px 6px;border-radius:11px;border:0;background:transparent;color:#ffe9b8;font-weight:900;font-size:14px;transition:.2s}#sp-kban .kseg button small{display:block;font-size:10px;opacity:.75;font-weight:700}#sp-kban .kseg button.on{background:linear-gradient(135deg,#fcd34d,#f59e0b);color:#3a0812;box-shadow:0 4px 14px #f59e0b66}' +
     '#tests-grid.kg>div{border-radius:18px!important;border:1px solid #fcd34d88!important;box-shadow:0 6px 18px #4a0b1522!important;background:linear-gradient(180deg,#fff,#fff8e8)!important;transition:transform .15s}' +
     '#tests-grid.kg>div:active{transform:scale(.985)}' +
     '@keyframes hmGrad{0%{background-position:0 50%}100%{background-position:200% 50%}}@keyframes kIn{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}@keyframes kSh{0%{transform:translateX(-130%) skewX(-20deg)}55%,100%{transform:translateX(280%) skewX(-20deg)}}' +
@@ -154,15 +154,15 @@
     kStyle();
     var on = kMode(), n = 0;
     Array.prototype.forEach.call(g.children, function (c) {
-      var ok = !on || isFts(c); c.style.display = ok ? '' : 'none'; if (ok) n++;
+      var ok = on ? isFts(c) : !isFts(c); c.style.display = ok ? '' : 'none'; if (ok) n++;
     });
     g.classList.toggle('kg', on);
     var b = document.getElementById('sp-kban');
     if (!b) { b = document.createElement('div'); b.id = 'sp-kban'; g.parentNode.insertBefore(b, g); }
-    b.innerHTML = on
-      ? '<h2>💎 KHAJANA</h2><p>Sirf full-length FTS & Pre-NEET tests — asli NTA CBT exam mode, +4 / −1.</p><div class="kr"><span class="kp">' + n + ' Full Tests</span><span class="kp">180 Qs each</span><span class="kp">Official solutions</span><button id="sp-kall">Sab tests dikhao</button></div>'
-      : '<h2>🧪 Sab Tests</h2><p>FTS, Pre-NEET aur chapter-wise PYQ tests.</p><div class="kr"><button id="sp-kall" style="margin-left:0">💎 Sirf Khajana (FTS)</button></div>';
-    document.getElementById('sp-kall').onclick = function () { setK(!kMode()); applyK(); };
+    b.innerHTML = '<div class="kseg"><button data-k="1" class="' + (on ? 'on' : '') + '">💎 Khajana <small>FTS</small></button><button data-k="0" class="' + (on ? '' : 'on') + '">📘 Normal <small>PYQ</small></button></div>' +
+      (on ? '<h2>💎 KHAJANA</h2><p>Sirf full-length FTS & Pre-NEET tests — asli NTA CBT exam mode, +4 / −1.</p><div class="kr"><span class="kp">' + n + ' Full Tests</span><span class="kp">180 Qs each</span><span class="kp">Official solutions</span></div>'
+        : '<h2>📘 NORMAL TESTS</h2><p>Chapter-wise PYQ practice tests.</p><div class="kr"><span class="kp">' + n + ' Tests</span></div>');
+    Array.prototype.forEach.call(b.querySelectorAll('[data-k]'), function (x) { x.onclick = function () { setK(x.getAttribute('data-k') === '1'); applyK(); }; });
   }
   function hookRender() {
     if (typeof window.renderTestsDashboard !== 'function' || window.renderTestsDashboard.__k) return;
@@ -174,7 +174,7 @@
 
   function notesView(editId) {
     var all = loadN(), list = all.filter(function (n) { return (fsub === 'All' || n.s === fsub) && (!q || (n.t + ' ' + n.b).toLowerCase().indexOf(q.toLowerCase()) >= 0); });
-    var h = '<div class="w"><button class="bt s" id="nt-back">← Home</button><h1 style="font-size:clamp(24px,6vw,36px)">📝 Short Notes</h1><p class="sub">Tumhare apne notes. Sirf tumhare phone me save hote hain.</p>';
+    var h = '<div class="w"><button class="bt s" id="nt-back">← Back</button><h1 style="font-size:clamp(24px,6vw,36px)">📝 Short Notes</h1><p class="sub">Tumhare apne notes. Sirf tumhare phone me save hote hain.</p>';
     h += '<div>' + ['All'].concat(SUBJ).map(function (s) { return '<button class="ch' + (s === fsub ? ' on' : '') + '" data-f="' + s + '">' + s + '</button>'; }).join('') + '</div>';
     h += '<input id="nt-q" placeholder="Search notes…" value="' + esc(q) + '"><button class="bt p" id="nt-new">+ Naya note</button>';
     var ed = editId ? all.filter(function (n) { return n.id === editId; })[0] : null;
@@ -185,7 +185,7 @@
     if (!list.length && !editId) h += '<div class="nt" style="text-align:center;color:#d9b9a8">Abhi koi note nahi. <b>+ Naya note</b> dabao aur apne khud ke notes likho.</div>';
     list.forEach(function (n) { h += '<div class="nt"><div style="font-size:11px;color:#d9b9a8">' + esc(n.s) + '</div><h4>' + esc(n.t || 'Untitled') + '</h4><div class="nb" style="margin-top:8px;font-size:15px;line-height:1.55">' + md(n.b) + '</div><button class="bt s" data-e="' + n.id + '">Edit</button><button class="bt r" data-d="' + n.id + '">Delete</button></div>'; });
     ov.innerHTML = h + '</div>';
-    document.getElementById('nt-back').onclick = homeView;
+    document.getElementById('nt-back').onclick = close;
     document.getElementById('nt-new').onclick = function () { notesView('new'); };
     document.getElementById('nt-q').oninput = function (e) { q = e.target.value; var p = e.target.selectionStart; notesView(editId); var el = document.getElementById('nt-q'); el.focus(); el.setSelectionRange(p, p); };
     Array.prototype.forEach.call(ov.querySelectorAll('[data-f]'), function (b) { b.onclick = function () { fsub = b.dataset.f; notesView(); }; });
@@ -202,19 +202,14 @@
     }
   }
 
-  function open() { css(); seed(); close(); ov = document.createElement('div'); ov.id = 'sp-home'; document.body.appendChild(ov); homeView(); }
+  function open() { css(); seed(); close(); ov = document.createElement('div'); ov.id = 'sp-home'; document.body.appendChild(ov); notesView(); }
   window.spOpenHome = open;
-
-  function addBtn() { css(); if (document.getElementById('sp-homebtn')) return; var b = document.createElement('button'); b.id = 'sp-homebtn'; b.textContent = '🏠 Home'; b.onclick = open; document.body.appendChild(b); }
-  function boot() {
-    addBtn();
-    var tries = 0, t = setInterval(function () {
-      tries++;
-      if (document.getElementById('sp-intro') || document.getElementById('sp-gate')) { if (tries < 120) return; }
-      clearInterval(t);
-      try { if (sessionStorage.getItem('sp_home_done')) return; sessionStorage.setItem('sp_home_done', '1'); } catch (e) {}
-      open();
-    }, 500);
+  function addTab() {
+    if (document.getElementById('tab-notes')) return true;
+    var m = document.getElementById('tab-mini'); if (!m) return false;
+    var t = m.cloneNode(false); t.id = 'tab-notes'; t.textContent = 'Short Notes'; t.onclick = open;
+    m.parentNode.insertBefore(t, m.nextSibling); return true;
   }
+  function boot() { css(); var n = 0, iv = setInterval(function () { if (addTab() || ++n > 60) clearInterval(iv); }, 500); var h = document.getElementById('sp-homebtn'); if (h) h.remove(); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();
