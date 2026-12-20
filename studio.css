@@ -241,3 +241,33 @@ html body #sp-revision .sp-row:nth-child(5){animation-delay:.1s}
 html body #sp-revision .sp-row:nth-child(6){animation-delay:.2s}
 #palette-drawer.open .palette-btn{animation:sunIn .26s ease-out}
 #mini-result-card:not(.hidden),#mini-active-area:not(.hidden)>.rounded-xl:first-child{animation:sunNote .4s ease-out}
+
+/* Physics revision sheets. Line lengths and figure sizing also work offline. */
+#sp-home .phy-index{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px;margin:9px 2px 15px;color:#cbd5f1;font:500 12px/1.4 system-ui}
+#sp-home .phy-index a{color:#89ebff;text-underline-offset:3px}
+#sp-home .phy-sheet{display:grid;gap:14px;grid-template-columns:minmax(0,1fr);font-size:15px;font-family:system-ui,sans-serif;color:#e6ecff;line-height:1.58}
+#sp-home .phy-sheet p{margin:0}
+#sp-home .phy-sheet .phy-recall{font-weight:550;padding:10px 14px;border-left:3px solid #73e6fd;background:#65d7ff10;color:#cef4ff;border-radius:0 12px 12px 0}
+#sp-home .phy-sheet h3{font-size:13px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#8edfff;margin:0 0 7px}
+#sp-home .phy-section>div+div{margin-top:7px}
+#sp-home .phy-section b,#sp-home .phy-practice b{color:#fff}
+#sp-home .phy-sheet .trap,#sp-home .phy-sheet .worked,#sp-home .phy-practice{border:1px solid #97adff44;border-radius:14px;padding:13px 15px}
+#sp-home .phy-sheet .trap{background:#ffa65c0d;border-color:#ffa86840}
+#sp-home .phy-sheet .trap h3{color:#ffc68d}
+#sp-home .phy-sheet .worked{background:#67fdc709;border-color:#68ffd435}
+#sp-home .phy-sheet .worked h3{color:#72efcd}
+#sp-home .phy-practice{background:linear-gradient(118deg,#322461,#182856)}
+#sp-home .phy-practice h3{color:#dfccff}
+#sp-home .phy-practice summary{cursor:pointer;display:flex;align-items:center;min-height:42px;color:#b6f0ff;font-weight:700;width:fit-content}
+#sp-home .phy-practice summary::-webkit-details-marker{display:none}
+#sp-home .phy-practice summary:before{content:'＋';margin-right:6px}
+#sp-home .phy-practice details[open] summary:before{content:'−'}
+#sp-home .phy-practice details[open] summary span:first-child,#sp-home .phy-practice details:not([open]) summary span+span{display:none}
+#sp-home .phy-graph{margin:0;border:1px solid #95b8e135;background:#090f24;border-radius:14px;padding:12px}
+#sp-home .phy-graph svg{display:block;width:100%;max-width:400px;height:auto;margin:auto}
+#sp-home .phy-graph text{fill:#e4f0ff;stroke:none;font:600 11px system-ui}
+#sp-home .phy-graph .guide-aux{stroke:#adc6ff80;stroke-dasharray:4 4;stroke-width:1.2}
+#sp-home .phy-graph .guide-alt{stroke:#ffb6dd}
+#sp-home .phy-graph figcaption{border-top:1px solid #8faffd35;padding-top:9px;margin:5px 0 0;color:#bbd8fa;font-size:13px}
+#sp-home .phy-sheet .mm,#sp-home .phy-sheet .mmt{min-width:0;max-width:100%;box-sizing:border-box}
+@media(max-width:480px){#sp-home .phy-sheet{font-size:14px}#sp-home .phy-sheet .mmk0,#sp-home .phy-sheet .mmk{margin-left:4px;padding-left:8px}#sp-home .phy-sheet .mmt:before{left:-9px;width:8px}#sp-home .phy-sheet .mmt{font-size:13px}}
