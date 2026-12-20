@@ -68,6 +68,35 @@
     '#sp-home .hc span.ic{display:block;margin:0;font-size:54px;position:absolute;right:14px;top:50%;transform:translateY(-50%);font-size:54px;opacity:.22}' +
     '#sp-home .quote{text-align:center;margin:22px 8px 0;font-size:13px;color:#d9b9a8;font-style:italic;line-height:1.5}' +
     '#sp-home .nt{animation:hmUp .4s both}';
+
+  /* Mind-map view: headings / bullets / tables of a note -> colourful collapsible tree */
+  var MC = ['#f59e0b', '#38bdf8', '#34d399', '#f472b6', '#a78bfa', '#fb923c'];
+  function tree(src) {
+    var root = { t: '', c: [], d: -1 }, st = [root], L = String(src || '').split('\n');
+    L.forEach(function (l) {
+      if (/^\s*$/.test(l) || /^\s*---+\s*$/.test(l) || /^\s*\|[\s:\-|]+\|\s*$/.test(l)) return;
+      var d, t, h = l.match(/^###\s+(.*)/), b = l.match(/^(\s*)[*\-]\s+(.*)/), n = l.match(/^(\s*)(\d+)\.\s+(.*)/);
+      if (h) { d = 0; t = h[1]; } else if (b) { d = 1 + Math.floor(b[1].length / 2); t = b[2]; } else if (n) { d = 1 + Math.floor(n[1].length / 2); t = n[2] + '. ' + n[3]; }
+      else if (/^\s*\|/.test(l)) { d = 1; t = l.trim().replace(/^\||\|$/g, '').split('|').map(function (x) { return x.trim(); }).join(' • '); } else { d = 1; t = l.trim(); }
+      var nd = { t: t, c: [], d: d };
+      while (st.length > 1 && st[st.length - 1].d >= d) st.pop();
+      st[st.length - 1].c.push(nd); st.push(nd);
+    });
+    return root;
+  }
+  function nodeHtml(n, i, top) {
+    var col = MC[i % MC.length], kids = n.c.map(function (k, j) { return nodeHtml(k, top ? i : i, false); }).join('');
+    return '<div class="mmn" style="--mc:' + col + '"><div class="mmt' + (n.c.length ? ' has' : '') + '">' + (n.c.length ? '<u>▾</u>' : '') + inl(n.t) + '</div>' + (kids ? '<div class="mmk">' + kids + '</div>' : '') + '</div>';
+  }
+  function mmHtml(n) {
+    var r = tree(n.b), kids = r.c.map(function (k, i) { return nodeHtml(k, i, true); }).join('');
+    return '<div class="mm"><div class="mmroot">🧠 ' + esc(n.t || 'Untitled') + '</div><div class="mmk0">' + kids + '</div></div>';
+  }
+  CSS += '.mm{margin-top:10px;padding:10px 4px}.mmroot{display:inline-block;padding:10px 16px;border-radius:99px;background:linear-gradient(135deg,#f59e0b,#ef4444);color:#fff;font-weight:900;font-size:16px;box-shadow:0 6px 18px #0006;margin-bottom:6px}' +
+    '.mmk0{border-left:3px solid #ffffff30;margin-left:18px;padding-left:12px}.mmk{border-left:2px solid var(--mc);margin-left:10px;padding-left:12px}' +
+    '.mmn{margin:6px 0}.mmt{display:inline-block;padding:5px 11px;border-radius:12px;background:#ffffff14;border:1px solid var(--mc);font-size:14px;line-height:1.4;position:relative}' +
+    '.mmt.has{background:var(--mc);color:#1a0508;font-weight:800;cursor:pointer}.mmt.has b{color:#1a0508}.mmt u{text-decoration:none;margin-right:5px;display:inline-block;transition:transform .2s}' +
+    '.mmn.cl>.mmk{display:none}.mmn.cl>.mmt u{transform:rotate(-90deg)}.mmt:before{content:"";position:absolute;left:-14px;top:50%;width:12px;border-top:2px solid var(--mc)}';
   function css() { try { kStyle(); } catch (e) {} if (document.getElementById('sp-home-css')) return; var s = document.createElement('style'); s.id = 'sp-home-css'; s.textContent = CSS; document.head.appendChild(s); }
   function close() { cancelAnimationFrame(fxRaf); if (ov) { ov.remove(); ov = null; } }
   function go(v) { close(); try { window.switchView(v); window.scrollTo(0, 0); } catch (e) {} }
@@ -185,12 +214,20 @@
       h += '<div class="nt"><select id="nt-s">' + SUBJ.map(function (s) { return '<option' + (s === ed.s ? ' selected' : '') + '>' + s + '</option>'; }).join('') + '</select><input id="nt-t" placeholder="Title (chapter / topic)" value="' + esc(ed.t) + '"><textarea id="nt-b" rows="8" placeholder="Apne notes yahan likho…">' + esc(ed.b) + '</textarea><button class="bt p" id="nt-save">Save</button><button class="bt s" id="nt-cancel">Cancel</button></div>';
     }
     if (!list.length && !editId) h += '<div class="nt" style="text-align:center;color:#d9b9a8">Abhi koi note nahi. <b>+ Naya note</b> dabao aur apne khud ke notes likho.</div>';
-    list.forEach(function (n) { h += '<div class="nt"><div style="font-size:11px;color:#d9b9a8">' + esc(n.s) + '</div><h4>' + esc(n.t || 'Untitled') + '</h4><div class="nb" style="margin-top:8px;font-size:15px;line-height:1.55">' + md(n.b) + '</div><button class="bt s" data-e="' + n.id + '">Edit</button><button class="bt r" data-d="' + n.id + '">Delete</button></div>'; });
+    list.forEach(function (n) { h += '<div class="nt"><div style="font-size:11px;color:#d9b9a8">' + esc(n.s) + '</div><h4>' + esc(n.t || 'Untitled') + '</h4><div class="nb" style="margin-top:8px;font-size:15px;line-height:1.55">' + md(n.b) + '</div><button class="bt p" data-m="' + n.id + '">🧠 Mind map</button><button class="bt s" data-e="' + n.id + '">Edit</button><button class="bt r" data-d="' + n.id + '">Delete</button></div>'; });
     ov.innerHTML = h + '</div>';
     document.getElementById('nt-back').onclick = close;
     document.getElementById('nt-new').onclick = function () { notesView('new'); };
     document.getElementById('nt-q').oninput = function (e) { q = e.target.value; var p = e.target.selectionStart; notesView(editId); var el = document.getElementById('nt-q'); el.focus(); el.setSelectionRange(p, p); };
     Array.prototype.forEach.call(ov.querySelectorAll('[data-f]'), function (b) { b.onclick = function () { fsub = b.dataset.f; notesView(); }; });
+    Array.prototype.forEach.call(ov.querySelectorAll('[data-m]'), function (b) {
+      b.onclick = function () {
+        var box = b.parentNode.querySelector('.nb'), n = loadN().filter(function (x) { return x.id === b.getAttribute('data-m'); })[0]; if (!n) return;
+        if (box.getAttribute('data-mm') === '1') { box.innerHTML = md(n.b); box.setAttribute('data-mm', '0'); b.textContent = '🧠 Mind map'; return; }
+        box.innerHTML = mmHtml(n); box.setAttribute('data-mm', '1'); b.textContent = '📄 Normal view';
+        Array.prototype.forEach.call(box.querySelectorAll('.mmt.has'), function (t) { t.onclick = function () { t.parentNode.classList.toggle('cl'); }; });
+      };
+    });
     Array.prototype.forEach.call(ov.querySelectorAll('[data-e]'), function (b) { b.onclick = function () { notesView(b.dataset.e); }; });
     Array.prototype.forEach.call(ov.querySelectorAll('[data-d]'), function (b) { b.onclick = function () { if (confirm('Ye note delete karein?')) { saveN(loadN().filter(function (n) { return n.id !== b.dataset.d; })); notesView(); } }; });
     if (document.getElementById('nt-save')) {
