@@ -1,0 +1,85 @@
+/* Sunny Prep — Home screen (3 big cards) + Short Notes (user's own notes). */
+(function () {
+  'use strict';
+  var NK = 'afmc_snotes_v1', SUBJ = ['Physics', 'Chemistry', 'Biology', 'Other'];
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function loadN() { try { return JSON.parse(localStorage.getItem(NK) || '[]') || []; } catch (e) { return []; } }
+  function saveN(a) { try { localStorage.setItem(NK, JSON.stringify(a)); } catch (e) {} }
+  var ov = null, fsub = 'All', q = '';
+
+  var CSS = '#sp-home{position:fixed;inset:0;z-index:2147483000;overflow:auto;background:radial-gradient(ellipse at top,#6b1530 0,#2a0610 72%);color:#fff4dc;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:22px 16px 60px}' +
+    '#sp-home .w{max-width:760px;margin:0 auto}#sp-home h1{margin:6px 0 2px;text-align:center;color:#f5b942;font-size:clamp(30px,8vw,48px);letter-spacing:.07em;font-weight:900}' +
+    '#sp-home .sub{text-align:center;color:#d9b9a8;margin:0 0 22px;font-size:15px}' +
+    '#sp-home .hc{display:block;width:100%;text-align:left;border:0;border-radius:20px;padding:20px 20px;margin:12px 0;color:#fff;cursor:pointer;box-shadow:0 10px 26px #0006;transition:transform .15s}#sp-home .hc:active{transform:scale(.98)}' +
+    '#sp-home .hc b{display:block;font-size:clamp(22px,6vw,32px);font-weight:900;letter-spacing:.02em}#sp-home .hc span{display:block;margin-top:4px;font-size:clamp(13px,3.6vw,16px);opacity:.92}' +
+    '#sp-home .c1{background:linear-gradient(135deg,#1d4ed8,#0ea5e9)}#sp-home .c2{background:linear-gradient(135deg,#b45309,#f5b942);color:#2a0610}#sp-home .c3{background:linear-gradient(135deg,#047857,#34d399)}' +
+    '#sp-home .tag{display:inline-block;padding:2px 9px;border-radius:99px;background:#2a0610;color:#f5b942;font-size:11px;font-weight:800;margin-left:8px;vertical-align:middle}' +
+    '#sp-home .sk{display:block;margin:18px auto 0;background:none;border:0;color:#d9b9a8;text-decoration:underline;font-size:13px}' +
+    '#sp-home .bt{padding:9px 14px;border-radius:10px;border:0;font-weight:800;font-size:14px;cursor:pointer;margin:3px 6px 3px 0}.p{background:#f5b942;color:#2a0610}.s{background:#ffffff22;color:#fff4dc}.r{background:#dc2626;color:#fff}' +
+    '#sp-home input,#sp-home textarea,#sp-home select{width:100%;margin:5px 0;padding:10px 12px;border-radius:10px;border:1px solid #ffffff33;background:#2a0610;color:#fff;font-size:15px;font-family:inherit}' +
+    '#sp-home .nt{background:#3d0b1a;border:1px solid #ffffff1f;border-radius:14px;padding:12px 14px;margin:8px 0}#sp-home .nt h4{margin:0;font-size:17px;color:#fcd34d}#sp-home .nt pre{white-space:pre-wrap;word-break:break-word;font-family:inherit;margin:8px 0 0;font-size:15px;line-height:1.55}' +
+    '#sp-home .ch{display:inline-block;padding:6px 13px;border-radius:99px;background:#ffffff1a;color:#fff4dc;font-size:13px;font-weight:700;margin:3px 5px 3px 0;border:0}#sp-home .ch.on{background:#f5b942;color:#2a0610}' +
+    '#sp-homebtn{position:fixed;left:8px;bottom:40px;z-index:9400;padding:6px 11px;border-radius:99px;border:1px solid #0003;background:#fff;font-size:12px;font-weight:800;opacity:.6}';
+  function css() { if (document.getElementById('sp-home-css')) return; var s = document.createElement('style'); s.id = 'sp-home-css'; s.textContent = CSS; document.head.appendChild(s); }
+  function close() { if (ov) { ov.remove(); ov = null; } }
+  function go(v) { close(); try { window.switchView(v); window.scrollTo(0, 0); } catch (e) {} }
+
+  function homeView() {
+    ov.innerHTML = '<div class="w"><h1>SUNNY PREP</h1><p class="sub">Aaj kya karna hai?</p>' +
+      '<button class="hc c1" id="hm-n"><b>📘 NORMAL</b><span>Practice, Planner, Timers, English, Revise</span></button>' +
+      '<button class="hc c2" id="hm-k"><b>💎 KHAJANA <i class="tag" style="font-style:normal">PRO</i></b><span>Full Tests — FTS aur Pre-NEET, asli CBT exam mode</span></button>' +
+      '<button class="hc c3" id="hm-s"><b>📝 SHORT NOTES</b><span>Apne khud ke chhote notes — subject ke hisaab se</span></button>' +
+      '<button class="sk" id="hm-x">Seedha app kholo →</button></div>';
+    ov.scrollTop = 0;
+    document.getElementById('hm-n').onclick = function () { go('prep'); };
+    document.getElementById('hm-k').onclick = function () { go('tests'); };
+    document.getElementById('hm-s').onclick = function () { notesView(); };
+    document.getElementById('hm-x').onclick = function () { go('cbt'); };
+  }
+
+  function notesView(editId) {
+    var all = loadN(), list = all.filter(function (n) { return (fsub === 'All' || n.s === fsub) && (!q || (n.t + ' ' + n.b).toLowerCase().indexOf(q.toLowerCase()) >= 0); });
+    var h = '<div class="w"><button class="bt s" id="nt-back">← Home</button><h1 style="font-size:clamp(24px,6vw,36px)">📝 Short Notes</h1><p class="sub">Tumhare apne notes. Sirf tumhare phone me save hote hain.</p>';
+    h += '<div>' + ['All'].concat(SUBJ).map(function (s) { return '<button class="ch' + (s === fsub ? ' on' : '') + '" data-f="' + s + '">' + s + '</button>'; }).join('') + '</div>';
+    h += '<input id="nt-q" placeholder="Search notes…" value="' + esc(q) + '"><button class="bt p" id="nt-new">+ Naya note</button>';
+    var ed = editId ? all.filter(function (n) { return n.id === editId; })[0] : null;
+    if (editId === 'new' || ed) {
+      ed = ed || { s: fsub === 'All' ? 'Physics' : fsub, t: '', b: '' };
+      h += '<div class="nt"><select id="nt-s">' + SUBJ.map(function (s) { return '<option' + (s === ed.s ? ' selected' : '') + '>' + s + '</option>'; }).join('') + '</select><input id="nt-t" placeholder="Title (chapter / topic)" value="' + esc(ed.t) + '"><textarea id="nt-b" rows="8" placeholder="Apne notes yahan likho…">' + esc(ed.b) + '</textarea><button class="bt p" id="nt-save">Save</button><button class="bt s" id="nt-cancel">Cancel</button></div>';
+    }
+    if (!list.length && !editId) h += '<div class="nt" style="text-align:center;color:#d9b9a8">Abhi koi note nahi. <b>+ Naya note</b> dabao aur apne khud ke notes likho.</div>';
+    list.forEach(function (n) { h += '<div class="nt"><div style="font-size:11px;color:#d9b9a8">' + esc(n.s) + '</div><h4>' + esc(n.t || 'Untitled') + '</h4><pre>' + esc(n.b) + '</pre><button class="bt s" data-e="' + n.id + '">Edit</button><button class="bt r" data-d="' + n.id + '">Delete</button></div>'; });
+    ov.innerHTML = h + '</div>';
+    document.getElementById('nt-back').onclick = homeView;
+    document.getElementById('nt-new').onclick = function () { notesView('new'); };
+    document.getElementById('nt-q').oninput = function (e) { q = e.target.value; var p = e.target.selectionStart; notesView(editId); var el = document.getElementById('nt-q'); el.focus(); el.setSelectionRange(p, p); };
+    Array.prototype.forEach.call(ov.querySelectorAll('[data-f]'), function (b) { b.onclick = function () { fsub = b.dataset.f; notesView(); }; });
+    Array.prototype.forEach.call(ov.querySelectorAll('[data-e]'), function (b) { b.onclick = function () { notesView(b.dataset.e); }; });
+    Array.prototype.forEach.call(ov.querySelectorAll('[data-d]'), function (b) { b.onclick = function () { if (confirm('Ye note delete karein?')) { saveN(loadN().filter(function (n) { return n.id !== b.dataset.d; })); notesView(); } }; });
+    if (document.getElementById('nt-save')) {
+      document.getElementById('nt-cancel').onclick = function () { notesView(); };
+      document.getElementById('nt-save').onclick = function () {
+        var a = loadN(), o = { s: document.getElementById('nt-s').value, t: document.getElementById('nt-t').value.trim(), b: document.getElementById('nt-b').value, at: Date.now() };
+        if (!o.t && !o.b.trim()) { notesView(); return; }
+        if (ed && ed.id) { a = a.map(function (n) { return n.id === ed.id ? Object.assign({}, n, o) : n; }); } else { o.id = 'n' + Date.now(); a.unshift(o); }
+        saveN(a); notesView();
+      };
+    }
+  }
+
+  function open() { css(); close(); ov = document.createElement('div'); ov.id = 'sp-home'; document.body.appendChild(ov); homeView(); }
+  window.spOpenHome = open;
+
+  function addBtn() { css(); if (document.getElementById('sp-homebtn')) return; var b = document.createElement('button'); b.id = 'sp-homebtn'; b.textContent = '🏠 Home'; b.onclick = open; document.body.appendChild(b); }
+  function boot() {
+    addBtn();
+    var tries = 0, t = setInterval(function () {
+      tries++;
+      if (document.getElementById('sp-intro') || document.getElementById('sp-gate')) { if (tries < 120) return; }
+      clearInterval(t);
+      try { if (sessionStorage.getItem('sp_home_done')) return; sessionStorage.setItem('sp_home_done', '1'); } catch (e) {}
+      open();
+    }, 500);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+})();
