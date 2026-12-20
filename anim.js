@@ -6,16 +6,12 @@
   try { if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return; } catch (e) {}
 
   var css = '' +
-  '@keyframes spUp{from{opacity:0;transform:translate3d(0,14px,0)}to{opacity:1;transform:none}}' +
-  '@keyframes spView{from{opacity:0;transform:translate3d(0,18px,0)}to{opacity:1;transform:none}}' +
   '@keyframes spPop{0%{transform:scale(1)}40%{transform:scale(1.14)}100%{transform:scale(1)}}' +
   '@keyframes spShake{0%,100%{transform:translateX(0)}20%{transform:translateX(-6px)}40%{transform:translateX(5px)}60%{transform:translateX(-3px)}80%{transform:translateX(2px)}}' +
   '@keyframes spGrowY{from{transform:scaleY(0)}to{transform:scaleY(1)}}' +
   '@keyframes spPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.04)}}' +
   '@keyframes spFloat{0%,100%{transform:translate3d(0,0,0)}50%{transform:translate3d(0,-3px,0)}}' +
   '@keyframes spFlame{0%,100%{transform:scale(1) rotate(-3deg)}50%{transform:scale(1.15) rotate(4deg)}}' +
-  '.sp-in{animation:spUp .38s cubic-bezier(.2,.8,.2,1) both}' +
-  '.sp-view{animation:spView .34s cubic-bezier(.2,.8,.2,1) both}' +
   '.sp-pop{animation:spPop .32s ease-out;outline:2px solid #10b981;outline-offset:1px}' +
   '.sp-shake{animation:spShake .36s ease-in-out;outline:2px solid #f43f5e;outline-offset:1px}' +
   'button{transition:transform .1s ease}' +
@@ -50,6 +46,7 @@
 
   /* ---------- confetti ---------- */
   window.spConfetti = function (n) {
+    if (document.documentElement.hasAttribute('data-motion-off')) return;
     try {
       var old = document.getElementById('sp-confetti'); if (old) old.remove();
       var c = document.createElement('canvas'); c.id = 'sp-confetti'; document.body.appendChild(c);
@@ -68,64 +65,10 @@
     } catch (e) {}
   };
 
-  /* ---------- view switch: slide/fade in the opened page ---------- */
-  function hookSwitch() {
-    var sv = window.switchView; if (typeof sv !== 'function' || sv.__spAnim) return;
-    var w = function (v) {
-      var r = sv.apply(this, arguments);
-      try {
-        document.body.classList.toggle('sp-exam', v === 'cbt' || v === 'omr');
-        if (!LITE && v !== 'cbt' && v !== 'omr') {
-          var el = document.getElementById('view-' + v);
-          if (el) { el.classList.remove('sp-view'); void el.offsetWidth; el.classList.add('sp-view'); setTimeout(function () { el.classList.remove('sp-view'); }, 600); }
-        }
-      } catch (e) {}
-      monitor(1200);
-      return r;
-    };
-    w.__spAnim = true; window.switchView = w;
-  }
-  hookSwitch(); window.addEventListener('load', function () { setTimeout(hookSwitch, 600); });
-
-  /* ---------- new content: staggered entrance, count-up numbers ---------- */
-  function countUp(el) {
-    var m = /^(\d+)(%?)$/.exec((el.textContent || '').trim()); if (!m) return;
-    var to = +m[1], suf = m[2]; if (to < 2 || to > 100000) return;
-    var t0 = performance.now(), D = 800;
-    (function f(now) { var k = Math.min(1, (now - t0) / D), e = 1 - Math.pow(1 - k, 3); el.textContent = Math.round(to * e) + suf; if (k < 1) requestAnimationFrame(f); })(t0);
-  }
-  var queue = [], scheduled = false;
-  function flush() {
-    scheduled = false; var batch = queue.splice(0, queue.length), shown = 0;
-    batch.forEach(function (n) {
-      if (!n.isConnected || skipNode(n)) return;
-      if (n.matches && n.matches('.text-xl.font-extrabold,.text-3xl.font-extrabold')) countUp(n);
-      if (n.querySelectorAll) n.querySelectorAll('.text-xl.font-extrabold,.text-3xl.font-extrabold').forEach(countUp);
-      var isCard = n.matches && n.matches('.rounded-lg,.rounded-xl,.rounded-2xl,details,.vault-card') && !n.matches('button,input,label,span,select');
-      if (isCard && shown < 14) { n.style.animationDelay = (shown * 45) + 'ms'; n.classList.add('sp-in'); shown++; setTimeout(function () { n.classList.remove('sp-in'); n.style.animationDelay = ''; }, 900 + shown * 45); }
-    });
-  }
-  var mo = new MutationObserver(function (muts) {
-    if (LITE) return;
-    var total = 0; muts.forEach(function (m) { total += m.addedNodes.length; });
-    if (total > 120) return; // big list render: don't animate, keep it fast
-    muts.forEach(function (m) {
-      m.addedNodes.forEach(function (n) { if (n.nodeType === 1) { queue.push(n); if (n.children && n.children.length < 40) Array.prototype.forEach.call(n.children, function (c) { queue.push(c); if (c.children && c.children.length < 30) Array.prototype.forEach.call(c.children, function (g) { queue.push(g); }); }); } });
-    });
-    if (!scheduled && queue.length) { scheduled = true; requestAnimationFrame(flush); }
-  });
-  function observe() {
-    ['view-prep', 'view-spoken', 'view-mini', 'view-mistakes', 'view-vault', 'view-analytics'].forEach(function (id) {
-      var el = document.getElementById(id); if (el && !el.__spObs) { el.__spObs = 1; mo.observe(el, { childList: true, subtree: true }); }
-    });
-  }
-  observe(); window.addEventListener('load', function () { observe(); setTimeout(observe, 800); });
-  document.addEventListener('click', function () { setTimeout(observe, 50); }, true);
-
   /* ---------- right / wrong feedback (checked on tap only: no heavy observers) ---------- */
   var GOOD = /(bg|border)-emerald-(50|100|200|400|500|600|700)/, BAD = /(bg|border)-rose-(50|100|200|400|500|600|700)/;
   document.addEventListener('click', function (e) {
-    if (LITE) return;
+    if (LITE || document.documentElement.hasAttribute('data-motion-off')) return;
     var t = e.target.closest && e.target.closest('#view-spoken button, #view-prep button, #view-mini button, #view-mistakes button, #view-spoken label, #view-prep label');
     if (!t || skipNode(t)) return;
     var was = String(t.className || '');
@@ -155,3 +98,4 @@
     if (s && !s.__fl && s.textContent.indexOf('🔥') > -1) { s.__fl = 1; s.innerHTML = s.innerHTML.replace('🔥', '<span class="sp-flame">🔥</span>'); }
   }, 1500);
 })();
+

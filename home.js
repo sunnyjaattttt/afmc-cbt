@@ -25,12 +25,79 @@
     }
     return o;
   }
+  // Keep built-in revision text in the bundled data. Existing empty rows are
+  // resolved at read time, including when a device's storage quota is full.
+  const physics = new Map((window.SP_NOTES_SEED || [])
+    .filter(n => n.s === 'Physics' && n.check && n.b)
+    .map(n => [n.id,n]));
+  function withGuide(n) {
+    const guide = physics.get(n.id);
+    if (!guide || n.s !== guide.s || n.t !== guide.t) return n;
+    if ((n.b || '').trim() && n.b !== guide.b) return n;
+    return Object.assign({},n,{b:guide.b, practice:guide.check});
+  }
+  // The diagrams share a fixed coordinate space. The vertical coordinate
+  // increases downwards and captions also carry the relationship in text.
+  const figures = {
+    phy02: ['Velocity (m/s)', 'Time (s)', 'The shaded area is ½ × 4 × 20 = 40 m.',
+      '<path d="M38 25L228 111H38Z" fill="#51dddd22"/><path d="M38 25L228 111"/><text x="14" y="29">20</text><text x="224" y="126">4</text><text x="84" y="91">40 m</text>'],
+    phy03: ['Height', 'Horizontal distance', 'At the highest point, horizontal velocity remains u cosθ.',
+      '<path d="M38 111Q154 -51 270 111"/><path class="guide-aux" d="M154 30V111M38 30H154"/><path d="M154 30h60m-7 -5 7 5 -7 5"/><text x="179" y="21">u cosθ</text><text x="19" y="34">H</text><text x="268" y="126">R</text>'],
+    phy04: ['Friction magnitude', 'Applied force', 'Static friction follows the push until the limiting value. The lower line shows sliding.',
+      '<path d="M38 111L155 31M155 60H273"/><path class="guide-aux" d="M38 31H155V111M38 60H155"/><text x="165" y="29">μₛN</text><text x="204" y="78">μₖN</text><text x="51" y="91">Static</text>'],
+    phy05: ['Applied force', 'Extension', 'Slow stretch of an ideal spring. The triangular area gives the work done.',
+      '<path d="M38 111L243 27V111Z" fill="#51dddd22" stroke="none"/><path d="M38 111L243 27"/><path class="guide-aux" d="M243 111V27H38"/><text x="12" y="30">kx</text><text x="240" y="125">x</text><text x="150" y="87">½kx²</text>'],
+    phy08: ['Stress', 'Strain', 'The straight region has slope Y. Beyond it, stress is no longer proportional to strain.',
+      '<path d="M38 111L140 53Q150 47 169 47T226 31T270 29"/><path class="guide-aux" d="M140 53V111M38 53H140"/><text x="70" y="39">Linear</text>'],
+    phy10: ['Temperature', 'Heat supplied', 'At constant pressure, melting and boiling absorb heat while temperature stays fixed.',
+      '<path d="M38 111L80 83H127L172 39H235L270 21"/><text x="71" y="73">Melting</text><text x="183" y="30">Boiling</text>'],
+    phy11: ['Pressure', 'Volume', 'From the same initial state, reversible adiabatic expansion drops below the isotherm.',
+      '<path d="M52 23C88 74 178 85 269 94"/><path d="M52 23C88 94 178 99 269 106" class="guide-alt"/><text x="142" y="53">Isothermal</text><text x="66" y="102" fill="#ffb6dd">Adiabatic</text>'],
+    phy13: ['Energy', 'Displacement', 'At x = 0, all energy is kinetic. At ±A, all energy is potential.',
+      '<path d="M43 24Q157 198 271 24"/><path d="M43 111Q157 -63 271 111" class="guide-alt"/><path class="guide-aux" d="M43 24H271M157 24V111"/><text x="94" y="95">U</text><text x="180" y="46" fill="#ffb6dd">K</text><text x="38" y="126">−A</text><text x="153" y="126">0</text><text x="257" y="126">+A</text>'],
+    phy14: ['Standing wave', 'Position', 'Second harmonic of a fixed string. Neighbouring nodes are half a wavelength apart.',
+      '<path d="M38 65Q96 -10 154 65T270 65"/><path class="guide-alt" d="M38 65Q96 140 154 65T270 65"/><path class="guide-aux" d="M38 65H270"/><circle cx="38" cy="65" r="3"/><circle cx="154" cy="65" r="3"/><circle cx="270" cy="65" r="3"/><text x="44" y="56">N</text><text x="151" y="53">N</text><text x="256" y="56">N</text><text x="92" y="20">A</text><text x="208" y="20">A</text>'],
+    phy17: ['Voltage (V)', 'Current (A)', 'For an ohmic wire the slope is ΔV/ΔI = 6/2 = 3 Ω.',
+      '<path d="M38 111L245 21"/><path class="guide-aux" d="M222 111V31H38"/><text x="22" y="35">6</text><text x="218" y="126">2</text><text x="154" y="82">3 Ω</text>'],
+    phy21: ['RMS current', 'Frequency', 'Series resonance at f₀. Current peaks and net reactance is zero.',
+      '<path d="M38 111C97 104 121 98 141 45S167 84 195 94T270 105"/><path class="guide-aux" d="M151 29V111"/><text x="146" y="125">f₀</text><text x="177" y="31">Z = R</text>'],
+    phy23: ['Deviation', 'Incidence', 'A prism gives minimum deviation for a symmetric ray path with i = e.',
+      '<path d="M66 27Q160 163 254 27"/><path class="guide-aux" d="M38 95H160V111"/><text x="65" y="85">δ min</text><text x="152" y="126">i = e</text>'],
+    phy25: ['Stopping potential', 'Frequency', 'Emission starts at the threshold f₀. The line above threshold has slope h/e.',
+      '<path d="M108 111L265 25"/><path class="guide-aux" d="M175 74H248V35"/><text x="103" y="126">f₀</text><text x="194" y="93">h/e</text>']
+  };
+  function physicsFigure(id) {
+    if (!figures[id]) return '';
+    const [y,x,caption,drawing] = figures[id];
+    return '<figure class="phy-graph"><svg aria-hidden="true" viewBox="0 0 300 148" fill="none" stroke="#76ebff" stroke-width="2.2" stroke-linejoin="round">' +
+      '<path d="M38 20V111H285" stroke="#a3b4d4" stroke-width="1.1"/><text x="8" y="13">'+esc(y)+'</text><text text-anchor="end" x="288" y="142">'+esc(x)+'</text>'+ drawing +
+      '</svg><figcaption>'+esc(caption)+'</figcaption></figure>';
+  }
+  function revisionHtml(n, mindMap) {
+    const guide=physics.get(n.id);
+    if (!guide || n.s!==guide.s || n.t!==guide.t || n.b!==guide.b) return mindMap ? mmHtml(n) : md(n.b);
+    const blocks = n.b.split('\n### ');
+    let out = '<div class="phy-sheet">';
+    if (mindMap) out+=mmHtml(n);
+    else {
+      out+='<p class="phy-recall">'+inl(blocks.shift())+'</p>';
+      blocks.forEach((block,i)=>{
+        const [label,...body]=block.split('\n');
+        const tone=label==='Common mistake'?' trap':label==='Worked example'?' worked':'';
+        out+='<section class="phy-section'+tone+'"><h3>'+esc(label)+'</h3>'+md(body.join('\n'))+'</section>';
+        if(i===0)out+=physicsFigure(n.id);
+      });
+    }
+    return out+'<div class="phy-practice"><h3>Try it yourself</h3><p>'+inl(guide.check[0])+'</p>'+
+      '<details><summary><span>Show answer</span><span>Hide answer</span></summary><p>'+inl(guide.check[1])+'</p></details></div></div>';
+  }
+
   function seed() {
     try {
       var S = window.SP_NOTES_SEED || [], a = loadN(), have = {}, add = [];
       a.forEach(function (n) { have[n.id] = 1; });
       var done = {}; try { done = JSON.parse(localStorage.getItem('afmc_snotes_seeded') || '{}'); } catch (e) {}
-      S.forEach(function (n) { if (!have[n.id] && !done[n.id]) { add.push(Object.assign({ at: 0 }, n)); done[n.id] = 1; } });
+      S.forEach(function (n) { if (!have[n.id] && !done[n.id]) { add.push(physics.has(n.id) ? {at:0, id:n.id, t:n.t, s:n.s, b:""} : Object.assign({ at: 0 }, n)); done[n.id] = 1; } });
       if (add.length) { saveN(add.concat(a)); localStorage.setItem('afmc_snotes_seeded', JSON.stringify(done)); }
     } catch (e) {}
   }
@@ -178,6 +245,36 @@
     'body{padding-bottom:84px}';
   function kStyle() { if (document.getElementById('sp-k-css')) return; var st = document.createElement('style'); st.id = 'sp-k-css'; st.textContent = kcss; document.head.appendChild(st); }
   function isFts(c) { var m = c.querySelector('span'); return m && /^(FTS|PRENEET)-/i.test((m.textContent || '').trim()); }
+  function testFinder(grid, pro, total) {
+    var bar = document.getElementById('test-finder');
+    if (!bar) {
+      bar = document.createElement('div');
+      bar.id = 'test-finder';
+      bar.style.cssText = 'display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:16px';
+      bar.innerHTML = '<input type="search" aria-label="Search tests by paper or topic" placeholder="Search paper or topic…" style="flex:1 1 200px;min-width:0;padding:12px;border:1px solid #94a3b8;border-radius:12px;background:white;color:#24121a;font-size:16px">' +
+        '<output aria-live="polite" style="font-size:14px;font-weight:600"></output>' +
+        '<button type="button" style="padding:12px;color:white;background:#721932;border-radius:12px">Clear</button>';
+      grid.parentNode.insertBefore(bar, grid);
+    }
+    var input = bar.querySelector('input');
+    if (bar.dataset.mode !== String(pro)) input.value = '';
+    bar.dataset.mode = String(pro);
+    function normalize(value) {
+      return value.toLowerCase().replace(/[\s-]+/g, '');
+    }
+    function filter() {
+      var term = normalize(input.value), count = 0;
+      Array.prototype.forEach.call(grid.children, function (card) {
+        var match = !!isFts(card) === pro && normalize(card.textContent).includes(term);
+        card.style.display = match ? '' : 'none';
+        if (match) count++;
+      });
+      bar.querySelector('output').textContent = count ? count + ' of ' + total : 'No matching tests';
+    }
+    input.oninput = filter;
+    bar.querySelector('button').onclick = function () { input.value = ''; filter(); input.focus(); };
+    filter();
+  }
   function applyK() {
     var g = document.getElementById('tests-grid'); if (!g) return;
     kStyle();
@@ -188,11 +285,20 @@
       var ok = on ? isFts(c) : !isFts(c); c.style.display = ok ? '' : 'none'; if (ok) n++;
     });
     g.classList.toggle('kg', on);
+    var full = on ? n : g.children.length - n;
+    var summary = document.querySelector('#view-tests > div:first-child');
+    if (summary && full) {
+      document.title = 'Sunny Prep | NEET 2026 • ' + full + ' full tests';
+      summary.querySelector('h2').textContent = 'NEET 2026 • Test library';
+      summary.querySelector('p').textContent = 'Full tests include 180 questions each. Switch to Plus for chapter-wise PYQs.';
+      summary.querySelector('span').textContent = full + ' full tests • ' + (g.children.length - full) + ' practice tests';
+    }
     var b = document.getElementById('sp-kban');
     if (!b) { b = document.createElement('div'); b.id = 'sp-kban'; g.parentNode.insertBefore(b, g); }
     b.innerHTML = '<div class="kseg"><button data-k="1" class="' + (on ? 'on' : '') + '">💎 Pro <small>FTS</small></button><button data-k="0" class="' + (on ? '' : 'on') + '">📘 Plus <small>PYQ</small></button></div>' +
       (on ? '<h2>💎 PRO TESTS</h2><p>Sirf full-length FTS & Pre-NEET tests — asli NTA CBT exam mode, +4 / −1.</p><div class="kr"><span class="kp">' + n + ' Full Tests</span><span class="kp">180 Qs each</span><span class="kp">Official solutions</span></div>'
         : '<h2>📘 PLUS TESTS</h2><p>Chapter-wise PYQ practice tests.</p><div class="kr"><span class="kp">' + n + ' Tests</span></div>');
+    testFinder(g, on, n);
     Array.prototype.forEach.call(b.querySelectorAll('[data-k]'), function (x) { x.onclick = function () { setK(x.getAttribute('data-k') === '1'); applyK(); }; });
   }
   function hookRender() {
@@ -205,10 +311,11 @@
   hookRender(); kStyle(); document.addEventListener('DOMContentLoaded', reK); setTimeout(reK, 400); setTimeout(reK, 1800);
 
   function notesView(editId) {
-    var all = loadN(), list = all.filter(function (n) { return (fsub === 'All' || n.s === fsub) && (!q || (n.t + ' ' + n.b).toLowerCase().indexOf(q.toLowerCase()) >= 0); });
+    var all = loadN().map(withGuide), list = all.filter(function (n) { return (fsub === 'All' || n.s === fsub) && (!q || (n.t + ' ' + n.b + ' ' + (n.practice ? n.practice.join(' ') : '')).toLowerCase().indexOf(q.toLowerCase()) >= 0); });
     var h = '<div class="w"><button class="bt s" id="nt-back">← Back</button><h1 style="font-size:clamp(24px,6vw,36px)">📝 Short Notes</h1><p class="sub">Chapter dabao, notes khul jayenge.</p>';
     h += '<div>' + ['All'].concat(SUBJ).map(function (s) { return '<button class="ch' + (s === fsub ? ' on' : '') + '" data-f="' + s + '">' + s + '</button>'; }).join('') + '</div>';
     h += '<input id="nt-q" placeholder="Search notes…" value="' + esc(q) + '">';
+    if (fsub === 'Physics') h += '<div class="phy-index"><span>'+list.length+(list.length === 1 ? ' chapter' : ' chapters')+(list.length ? ' · Tap a chapter to revise' : '')+'</span><a href="https://neet.nta.nic.in/document/syllabus-for-neet-ug-2026-examination/" target="_blank" rel="noopener noreferrer">NEET UG 2026 syllabus</a></div>';
     var ed = editId ? all.filter(function (n) { return n.id === editId; })[0] : null;
     if (editId === 'new' || ed) {
       ed = ed || { s: fsub === 'All' ? 'Physics' : fsub, t: '', b: '' };
@@ -219,7 +326,7 @@
     list.forEach(function (n) {
       var isOpen = !!openIds[n.id], mmOn = isOpen && (mmPref[n.id] != null ? mmPref[n.id] : n.s === 'Botany');
       h += '<div class="nt"><div class="nh" data-x="' + n.id + '"><span style="font-size:11px;color:#d9b9a8;display:block">' + esc(n.s) + '</span><b>' + esc(n.t || 'Untitled') + '</b><u class="ar">' + (isOpen ? '▾' : '▸') + '</u></div>' +
-        (isOpen ? '<div class="nb" data-mm="' + (mmOn ? 1 : 0) + '" style="margin-top:8px;font-size:15px;line-height:1.55">' + (!(n.b || '').trim() ? '<i style="opacity:.7">Abhi khali hai — Edit dabake apne notes likho.</i>' : (mmOn ? mmHtml(n) : md(n.b))) + '</div><button class="bt p" data-m="' + n.id + '">' + (mmOn ? '📄 Normal view' : '🧠 Mind map') + '</button>' : '') + '</div>';
+        (isOpen ? '<div class="nb" data-mm="' + (mmOn ? 1 : 0) + '" style="margin-top:8px;font-size:15px;line-height:1.55">' + (!(n.b || '').trim() ? '<i style="opacity:.7">Abhi khali hai — Edit dabake apne notes likho.</i>' : revisionHtml(n, mmOn)) + '</div><button class="bt p" data-m="' + n.id + '">' + (mmOn ? '📄 Normal view' : '🧠 Mind map') + '</button>' : '') + '</div>';
     });
     ov.innerHTML = h + '</div>';
     document.getElementById('nt-back').onclick = close;
@@ -253,3 +360,118 @@
   function boot() { css(); var n = 0, iv = setInterval(function () { if (addTab() || ++n > 60) clearInterval(iv); }, 500); var h = document.getElementById('sp-homebtn'); if (h) h.remove(); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();
+
+/* Dashboard, CBT navigation and post-submit revision priorities */
+(function () {
+  const byId = id => document.getElementById(id);
+  const style = document.createElement('style');
+  style.textContent = `
+    .sp-panel{box-sizing:border-box;background:linear-gradient(115deg,#300e20,#721934);color:#fff;border-radius:18px;padding:18px;display:grid;gap:12px;min-width:0;box-shadow:0 6px 20px #35091b18;font-size:14px;line-height:1.5}
+    .sp-panel strong{font-size:19px;line-height:1.3;color:#fff;overflow-wrap:anywhere}
+    .sp-panel small{font-size:11px;letter-spacing:.14em;font-weight:800;color:#ffdb88}
+    .sp-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+    .sp-panel button{background:#ffe1a0;color:#381124;font-weight:700;min-height:44px;padding:8px 16px;border-radius:12px}
+    .sp-panel button:disabled{opacity:.6;cursor:default}
+    .sp-panel progress{width:100%;height:8px;border:none;border-radius:6px;overflow:hidden;accent-color:#ffcf78}
+    .sp-panel progress::-webkit-progress-bar{background:#ffffff30}
+    .sp-panel progress::-webkit-progress-value{background:#ffcf78}
+    #sp-route{padding:12px 16px;gap:8px;margin:8px 0}
+    #sp-route button{flex:1;font-size:13px;padding:6px 10px}
+    #sp-route button+button{background:#fff;color:#521632}
+    #sp-revision .sp-row{border-top:1px solid #ffffff33;padding-top:10px;overflow-wrap:anywhere}
+    #view-tests #tests-grid>div{border-radius:18px;box-shadow:0 4px 16px #30091b10}
+    #test-finder input:focus,.sp-panel button:focus-visible,#view-cbt button:focus-visible{outline:3px solid #3396ef;outline-offset:2px}
+    body.dark-mode #test-finder input{background:#151f31!important;color:white!important}
+    #cbt-options>label,#cbt-options>button,#view-cbt .cbt-sub-tab,#tests-grid button{min-height:44px}
+    #view-cbt .cbt-sub-tab{flex:1}
+    @media(max-width:600px){
+      #tests-grid{grid-template-columns:minmax(0,1fr)!important}
+      #cbt-subject-tabs{display:grid;width:100%;grid-template-columns:repeat(2,minmax(0,1fr))}
+      #view-cbt :is(#btn-save-next,#btn-save-mark,#btn-clear,#btn-mark-next,#btn-prev,#btn-next-nav){min-height:44px;flex:1 1 42%;padding:8px;font-size:12px}
+      #test-finder input{flex-basis:100%!important}
+      .sp-panel{padding:14px}
+    }
+    @media(prefers-reduced-motion:reduce){#view-tests *,#view-cbt *{animation:none!important;transition:none!important}}
+  `;
+  document.head.appendChild(style);
+  function panel(id, target, markup) {
+    const el = document.createElement('div');
+    el.id = id;
+    el.className = 'sp-panel';
+    el.innerHTML = markup;
+    target.before(el);
+    return el;
+  }
+  function dashboard() {
+    const t = activeTest();
+    const qs = activeQuestions();
+    const done = qs.filter(q => state.responses[q.n] !== undefined).length;
+    const box = byId('sp-resume') || panel('sp-resume', byId('device-app-bar'),
+      '<small>ACTIVE PAPER</small><strong></strong><progress aria-label="Questions answered"></progress><div class="sp-row"><span></span><button type="button"></button></div>');
+    box.querySelector('strong').textContent = t.title;
+    const meter = box.querySelector('progress');
+    meter.max = qs.length || 1;
+    meter.value = done;
+    box.querySelector('span').textContent = done + ' / ' + qs.length + ' answered';
+    const btn = box.querySelector('button');
+    btn.textContent = state.submitted ? 'View report' : done ? 'Resume exam' : 'Open exam';
+    btn.onclick = () => switchView(state.submitted ? 'analysis' : 'cbt');
+  }
+  function route() {
+    const box = byId('sp-route') || panel('sp-route', byId('cbt-subject-tabs').parentElement,
+      '<div class="sp-row"><b></b><span></span></div><progress aria-label="Paper progress"></progress><div class="sp-row"><button type="button">Next unanswered</button><button type="button">Next flagged</button></div>');
+    box.hidden = !!state.submitted;
+    box.style.display = state.submitted ? 'none' : 'grid';
+    if (state.submitted) return;
+    const qs = activeQuestions();
+    const pending = q => state.responses[q.n] === undefined;
+    const flagged = q => ['marked','answered-marked'].includes(state.status[q.n]);
+    const done = qs.length - qs.filter(pending).length;
+    box.querySelector('b').textContent = done + ' / ' + qs.length + ' answered';
+    box.querySelector('span').textContent = qs.filter(flagged).length + ' flagged';
+    const meter = box.querySelector('progress');
+    meter.max = qs.length || 1;
+    meter.value = done;
+    const i = qs.findIndex(q => q.n === state.currentQ);
+    const rest = qs.slice(i + 1).concat(qs.slice(0, i));
+    box.querySelectorAll('button').forEach((btn, index) => {
+      const next = rest.find(index ? flagged : pending);
+      btn.disabled = !next;
+      btn.onclick = () => { if (next && !state.submitted) goToQuestion(next.n); };
+    });
+  }
+  function revision() {
+    byId('sp-revision')?.remove();
+    if (!state.submitted) return;
+    const stats = computeStats(getScopeQuestions());
+    const loss = x => 5 * x.incorrect + 4 * x.missed;
+    const chapters = Object.values(stats.byCh).filter(loss).sort((a,b) => loss(b)-loss(a)).slice(0,3);
+    const box = panel('sp-revision', byId('analysis-content-wrap').firstElementChild,
+      '<small>REVISION PLAN</small><strong></strong><span></span>');
+    box.querySelector('strong').textContent = chapters.length ? 'Chapters to revisit first' : stats.total ? 'All answers correct' : 'No questions in this scope';
+    box.querySelector('span').textContent = (stats.attempted ? Math.round(100*stats.correct/stats.attempted) + '% accuracy' : 'No attempts') +
+      ' · ' + stats.incorrect + ' wrong · ' + stats.missed + ' skipped';
+    chapters.forEach(x => {
+      const row = document.createElement('div');
+      row.className = 'sp-row';
+      const label = document.createElement('b');
+      label.textContent = x.sub + ' · ' + x.name;
+      row.append(label, x.incorrect + ' wrong · ' + x.missed + ' skipped · ' + loss(x) + ' marks below maximum');
+      box.append(row);
+    });
+    if (chapters.length) box.append('Gap to full marks = 5 per wrong answer + 4 per skipped question.');
+  }
+  function boot() {
+    if (typeof activeQuestions !== 'function' || typeof state === 'undefined') return;
+    for (const [id, update] of [['tests-grid', dashboard],['cbt-q-num', route],['cnt-answered',route],['kpi-score',revision]]) {
+      const el = byId(id);
+      if (el) new MutationObserver(update).observe(el,{childList:true});
+    }
+    dashboard();
+    route();
+    revision();
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+})();
+
