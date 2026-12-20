@@ -214,10 +214,11 @@
       h += '<div class="nt"><select id="nt-s">' + SUBJ.map(function (s) { return '<option' + (s === ed.s ? ' selected' : '') + '>' + s + '</option>'; }).join('') + '</select><input id="nt-t" placeholder="Title (chapter / topic)" value="' + esc(ed.t) + '"><textarea id="nt-b" rows="8" placeholder="Apne notes yahan likho…">' + esc(ed.b) + '</textarea><button class="bt p" id="nt-save">Save</button><button class="bt s" id="nt-cancel">Cancel</button></div>';
     }
     if (!list.length && !editId) h += '<div class="nt" style="text-align:center;color:#d9b9a8">Abhi koi note nahi. <b>+ Naya note</b> dabao aur apne khud ke notes likho.</div>';
+    list = list.map(function (n, i) { return [n, i]; }).sort(function (a, b) { return (SUBJ.indexOf(a[0].s) < 0 ? 9 : SUBJ.indexOf(a[0].s)) - (SUBJ.indexOf(b[0].s) < 0 ? 9 : SUBJ.indexOf(b[0].s)) || a[1] - b[1]; }).map(function (x) { return x[0]; });
     list.forEach(function (n) {
       var isOpen = !!openIds[n.id], mmOn = isOpen && (mmPref[n.id] != null ? mmPref[n.id] : n.s === 'Botany');
       h += '<div class="nt"><div class="nh" data-x="' + n.id + '"><span style="font-size:11px;color:#d9b9a8;display:block">' + esc(n.s) + '</span><b>' + esc(n.t || 'Untitled') + '</b><u class="ar">' + (isOpen ? '▾' : '▸') + '</u></div>' +
-        (isOpen ? '<div class="nb" data-mm="' + (mmOn ? 1 : 0) + '" style="margin-top:8px;font-size:15px;line-height:1.55">' + (mmOn ? mmHtml(n) : md(n.b)) + '</div><button class="bt p" data-m="' + n.id + '">' + (mmOn ? '📄 Normal view' : '🧠 Mind map') + '</button><button class="bt s" data-e="' + n.id + '">Edit</button><button class="bt r" data-d="' + n.id + '">Delete</button>' : '') + '</div>';
+        (isOpen ? '<div class="nb" data-mm="' + (mmOn ? 1 : 0) + '" style="margin-top:8px;font-size:15px;line-height:1.55">' + (!(n.b || '').trim() ? '<i style="opacity:.7">Abhi khali hai — Edit dabake apne notes likho.</i>' : (mmOn ? mmHtml(n) : md(n.b))) + '</div><button class="bt p" data-m="' + n.id + '">' + (mmOn ? '📄 Normal view' : '🧠 Mind map') + '</button><button class="bt s" data-e="' + n.id + '">Edit</button><button class="bt r" data-d="' + n.id + '">Delete</button>' : '') + '</div>';
     });
     ov.innerHTML = h + '</div>';
     document.getElementById('nt-back').onclick = close;
