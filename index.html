@@ -945,25 +945,7 @@
         <input id="vault-search" type="text" placeholder="Search formula / NCERT fact..." class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white min-w-[180px]" />
       </div>
 
-      <!-- v5: Built-in Pomodoro Revision Timer -->
-      <div id="pomo-bar" class="bg-white rounded-xl border border-slate-200 shadow-sm p-3.5 flex flex-wrap items-center justify-between gap-3 text-xs">
-        <div class="flex flex-wrap items-center gap-2.5">
-          <div class="px-3 py-1.5 rounded-lg bg-[#4a0b15] text-amber-300 font-mono font-extrabold text-base" id="pomo-display">25:00</div>
-          <div>
-            <div class="font-extrabold text-slate-900">Pomodoro Focus Timer &bull; <span id="pomo-phase" class="text-emerald-700">Focus</span></div>
-            <div class="text-[10px] text-slate-500">Completed today: <strong id="pomo-count">0</strong> sessions</div>
-          </div>
-        </div>
-        <div class="flex flex-wrap items-center gap-1.5">
-          <button type="button" data-pf="25" data-pb="5" class="pomo-preset px-2.5 py-1 rounded-md border border-slate-300 bg-slate-50 font-semibold">25/5</button>
-          <button type="button" data-pf="50" data-pb="10" class="pomo-preset px-2.5 py-1 rounded-md border border-slate-300 bg-slate-50 font-semibold">50/10</button>
-          <button type="button" data-pf="15" data-pb="3" class="pomo-preset px-2.5 py-1 rounded-md border border-slate-300 bg-slate-50 font-semibold">15/3</button>
-          <button type="button" id="btn-pomo-start" class="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold">Start</button>
-          <button type="button" id="btn-pomo-reset" class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-semibold">Reset</button>
-          <button type="button" id="btn-pomo-fullscreen" class="px-3 py-1.5 rounded-lg bg-[#4a0b15] hover:bg-[#66111f] text-amber-300 font-bold" title="Open Pomodoro in Fullscreen">&#x26F6; Fullscreen</button>
-        </div>
-      </div>
-
+      <div id="pomo-bar"></div>
       <!-- v4: Spaced-Repetition Flashcard Mode Toggle -->
       <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
         <div class="flex items-center gap-2">
@@ -1199,42 +1181,6 @@
 
   <!-- Toast -->
   <div id="toast" class="hidden fixed bottom-4 right-4 z-50 bg-slate-900 text-white text-xs font-medium px-4 py-2.5 rounded-lg shadow-lg"></div>
-
-  <!-- v6: Fullscreen Pomodoro Focus Overlay -->
-  <div id="pomo-fullscreen-overlay" role="dialog" aria-modal="true" aria-label="Fullscreen Pomodoro Timer">
-    <div style="width:100%; max-width:960px; display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;">
-      <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
-        <span id="pomo-fs-phase" style="padding:6px 14px; border-radius:999px; font-size:12px; font-weight:800; letter-spacing:0.12em; text-transform:uppercase; background:rgba(252,211,77,0.16); color:#fcd34d; border:1px solid rgba(252,211,77,0.4);">FOCUS</span>
-        <span id="pomo-fs-preset-label" style="font-size:13px; color:rgba(255,255,255,0.75); font-weight:600;">25 / 5 min</span>
-      </div>
-      <div style="display:flex; align-items:center; gap:12px;">
-        <span style="font-size:13px; color:rgba(255,255,255,0.82); font-weight:600;">Today: <strong id="pomo-fs-count" style="color:#fde047;">0</strong> sessions</span>
-        <button type="button" id="btn-pomo-fs-exit" class="pomo-fs-btn" style="padding:8px 16px; border-radius:10px; border:1px solid rgba(255,255,255,0.28); background:rgba(255,255,255,0.1); color:#ffffff; font-size:13px; font-weight:700; cursor:pointer;">&#x2715; Exit Fullscreen</button>
-      </div>
-    </div>
-
-    <div style="display:flex; flex-direction:column; align-items:center; justify-content:center; gap:24px; text-align:center; margin:auto 0; padding:16px 0;">
-      <div id="pomo-fs-display">25:00</div>
-      <div class="pomo-fs-progress-track">
-        <div id="pomo-fs-progress" class="pomo-fs-progress-fill"></div>
-      </div>
-      <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:12px; margin-top:4px;">
-        <button type="button" id="btn-pomo-fs-start" class="pomo-fs-btn" style="min-width:168px; padding:14px 32px; border-radius:14px; border:none; background:#10b981; color:#042f2e; font-size:17px; font-weight:900; letter-spacing:0.02em; cursor:pointer; box-shadow:0 8px 24px rgba(16,185,129,0.35);">Start</button>
-        <button type="button" id="btn-pomo-fs-reset" class="pomo-fs-btn" style="padding:14px 24px; border-radius:14px; border:1px solid rgba(255,255,255,0.28); background:rgba(255,255,255,0.1); color:#f8fafc; font-size:15px; font-weight:700; cursor:pointer;">Reset</button>
-        <button type="button" id="btn-pomo-fs-skip" class="pomo-fs-btn" style="padding:14px 22px; border-radius:14px; border:1px solid rgba(252,211,77,0.38); background:rgba(252,211,77,0.12); color:#fde68a; font-size:15px; font-weight:700; cursor:pointer;">Skip Phase &raquo;</button>
-      </div>
-    </div>
-
-    <div style="display:flex; flex-direction:column; align-items:center; gap:12px; width:100%; max-width:720px;">
-      <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:8px;">
-        <button type="button" data-pf="25" data-pb="5" class="pomo-preset-fs pomo-fs-btn is-active" style="padding:8px 16px; border-radius:999px; border:1px solid rgba(255,255,255,0.26); background:rgba(255,255,255,0.08); color:#f8fafc; font-size:13px; font-weight:700; cursor:pointer;">25 / 5</button>
-        <button type="button" data-pf="50" data-pb="10" class="pomo-preset-fs pomo-fs-btn" style="padding:8px 16px; border-radius:999px; border:1px solid rgba(255,255,255,0.26); background:rgba(255,255,255,0.08); color:#f8fafc; font-size:13px; font-weight:700; cursor:pointer;">50 / 10</button>
-        <button type="button" data-pf="15" data-pb="3" class="pomo-preset-fs pomo-fs-btn" style="padding:8px 16px; border-radius:999px; border:1px solid rgba(255,255,255,0.26); background:rgba(255,255,255,0.08); color:#f8fafc; font-size:13px; font-weight:700; cursor:pointer;">15 / 3</button>
-        <button type="button" data-pf="90" data-pb="20" class="pomo-preset-fs pomo-fs-btn" style="padding:8px 16px; border-radius:999px; border:1px solid rgba(255,255,255,0.26); background:rgba(255,255,255,0.08); color:#f8fafc; font-size:13px; font-weight:700; cursor:pointer;">90 / 20</button>
-      </div>
-      <div style="font-size:11px; color:rgba(255,255,255,0.55); letter-spacing:0.03em;">Space: Start / Pause &nbsp;&bull;&nbsp; R: Reset &nbsp;&bull;&nbsp; Esc: Exit Fullscreen</div>
-    </div>
-  </div>
 
 <style>
 #bm-print { display:none; }

@@ -79,3 +79,9 @@ html body #btn-dark-mode{background:var(--paper);color:var(--ink);border:1px sol
 .responses{display:grid;gap:10px}.responses button{text-align:left}
 .academic button.weak{color:var(--bad);border-color:var(--bad)}
 .academic button.strong{color:var(--success);border-color:var(--success)}
+.focus-center,#pomo-bar+details{padding:1rem;border:1px solid #879bb966;border-radius:16px;margin-block:1rem}
+.focus-center:fullscreen{background:#101e37;color:white;overflow:auto;text-align:center}
+.focus-center form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:.8rem;margin-block:1rem}
+.focus-center :is(select,input:not([type=checkbox]),button){display:block;border:1px solid #8295b1;border-radius:10px;min-height:44px;width:100%;padding:.5rem;background:#fff;color:#122444}
+.focus-center button{background:#2054cf;color:white;margin-block:.4rem}
+.focus-center time{display:grid;place-items:center;aspect-ratio:1;width:min(88%,32vh,270px);border-radius:50%;background:radial-gradient(closest-side,#102041 94%,transparent 95%),conic-gradient(#4287ff var(--left,100%),#92a4c1 0);color:white;font:600 clamp(1.8rem,6vw,3rem) monospace;margin:1rem auto}

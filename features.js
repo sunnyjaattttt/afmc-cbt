@@ -297,32 +297,7 @@
   }
 
   /* ---------- Focus lock ---------- */
-  var focus = { on: !!load('afmc_focus_v1', false), left: 0, away: 0, since: 0 };
-  document.addEventListener('visibilitychange', function () {
-    if (!focus.on) return;
-    if (document.hidden) { focus.since = Date.now(); }
-    else if (focus.since) {
-      var sec = Math.round((Date.now() - focus.since) / 1000); focus.since = 0;
-      if (sec < 3) return;
-      focus.left++; focus.away += sec;
-      var f = load('afmc_focus_log_v1', {}); var d = ymd(); f[d] = f[d] || { n: 0, s: 0 }; f[d].n++; f[d].s += sec; save('afmc_focus_log_v1', f);
-      showFocusWarn(sec);
-    }
-  });
-  function showFocusWarn(sec) {
-    var el = document.createElement('div');
-    el.style.cssText = 'position:fixed;left:12px;right:12px;top:12px;z-index:99999;background:#7f1d1d;color:#fff;padding:12px;border-radius:10px;font-size:14px;box-shadow:0 4px 18px rgba(0,0,0,.4)';
-    el.textContent = 'Focus Lock: you were away for ' + sec + ' seconds (' + focus.left + ' time(s) this session). Stay on your study!';
-    document.body.appendChild(el); setTimeout(function () { el.remove(); }, 5000);
-  }
-  function rFocus() {
-    var f = load('afmc_focus_log_v1', {}); var d = ymd(); var td = f[d] || { n: 0, s: 0 };
-    body.innerHTML = '<div class="space-y-3">' + card('<div class="text-sm text-slate-700">When Focus Lock is on, the app warns you whenever you leave it (switch app or tab) for more than 3 seconds, and records how often. A web app cannot block other apps, so this works as a reminder, not a hard lock.</div>') +
-      '<label class="flex items-center gap-2 text-sm font-semibold"><input id="fl-on" type="checkbox"' + (focus.on ? ' checked' : '') + '> Focus Lock on</label>' +
-      card('<div class="text-sm">Today: <b>' + td.n + '</b> time(s) away, <b>' + Math.round(td.s / 60 * 10) / 10 + '</b> min total</div>') + '</div>';
-    $('fl-on').addEventListener('change', function () { focus.on = this.checked; save('afmc_focus_v1', focus.on); });
-  }
-
+  function rFocus(){ window.focusCenter(body); }
   /* ---------- 1. Revise ---------- */
   function rRevise() {
     var due = dueItems(); var s = load(K.srs, {}); var total = Object.keys(s).length;
@@ -667,7 +642,7 @@
   function stTarget(S, sub) { return (S.tg[sub] || 0) + ((S.ex[ymd()] || {})[sub] || 0); }
   function fmtHMS(ms) { ms = Math.max(0, Math.floor(ms / 1000)); var h = Math.floor(ms / 3600), m = Math.floor(ms % 3600 / 60), s = ms % 60; return (h ? h + ':' : '') + ('0' + m).slice(-2) + ':' + ('0' + s).slice(-2); }
   function stStop(S) { if (!S.run) return; var m = Math.max(1, Math.round(stEl(S) / 60000)); S.log.push({ d: S.run.d || ymd(), s: S.run.sub, m: m }); S.run = null; save(K.study, S); stHB(false); stFsHide(); }
-  function stStart(S, sub) { if (S.run) stStop(S); S.run = { sub: sub, acc: 0, t0: Date.now(), seen: Date.now(), d: ymd() }; S.auto = 0; save(K.study, S); stHB(true); stFsShow(); }
+  function stStart(S, sub) { if(window.focusRunning()) return alert('End your focus session first.'); if (S.run) stStop(S); S.run = { sub: sub, acc: 0, t0: Date.now(), seen: Date.now(), d: ymd() }; S.auto = 0; save(K.study, S); stHB(true); stFsShow(); }
 
   /* full-screen timer */
   var fsWake = null;
@@ -897,6 +872,6 @@
   }
   document.addEventListener('visibilitychange', function () { if (!document.hidden) stBeat(); });
 
-  function init() { try { stRecover(); } catch (e) {} try { build(); } catch (e) { console.error('prep tools', e); } }
+  function init() { try { if (Platform.can('prep') && !window.focusRunning()) stRecover(); } catch (e) {} try { build(); } catch (e) { console.error('prep tools', e); } }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();

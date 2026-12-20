@@ -19,8 +19,8 @@ Base 8dcb224 on main. This is an incremental preview. No production reset.
 5. English content, flashcards, quizzes and interviews — pending
 6. Real performance calculations, filters and charts — in progress
 7. Prep scheduling, revision and resources — pending
-8. Focus recovery and reports — pending
-9. Shared Pomodoro engine and Vault — pending
+8. Focus recovery and reports — in progress
+9. Shared Pomodoro engine and Vault — in progress
 10. Mistake history, practice and scheduling — in progress
 11. Backup, preview, explicit reset and recovery — pending. Do not execute on production.
 12. Responsive testing at 320, 360, 375, 390, 412, 430, 768, 1024 and 1440 px — pending
@@ -46,3 +46,7 @@ Local DOM checks passed for Commander, Warrior and Cadet. Checked paper counts 8
 ### 6 and 10 · Reports and practice
 
 Added filtered charts, comparison, chapter recommendations and per-question retry records with categories, scheduling, bookmarks, notes and mastery. New mini submissions record history. All three plan smoke tests still pass. Pending numerical regression fixtures, English integration and older attempt history where data is unavailable.
+
+### 8 and 9 · Shared Focus and Pomodoro
+
+Replaced separate countdowns with one timestamp engine, optional audio, wake lock, notifications, fullscreen, cycle controls and session log. Added independent strategy guidance to Vault. Synthetic recovery check passed across two study periods and one break with zero unobserved credit. Timer reports count visible intervals only and group by IST start day. Browser permission, cross-tab and real sleep tests pending. Review other Vault tools and legacy stopwatch compatibility.
