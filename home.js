@@ -1,11 +1,40 @@
 /* Sunny Prep — Home screen (3 big cards) + Short Notes (user's own notes). */
 (function () {
   'use strict';
-  var NK = 'afmc_snotes_v1', SUBJ = ['Physics', 'Chemistry', 'Biology', 'Other'];
+  var NK = 'afmc_snotes_v1', SUBJ = ['Physics', 'Chemistry', 'Biology', 'Botany', 'Other'];
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function loadN() { try { return JSON.parse(localStorage.getItem(NK) || '[]') || []; } catch (e) { return []; } }
   function saveN(a) { try { localStorage.setItem(NK, JSON.stringify(a)); } catch (e) {} }
   var ov = null, fsub = 'All', q = '';
+  function inl(x) { return esc(x).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\*(.+?)\*/g, '<i>$1</i>').replace(/`(.+?)`/g, '<code style="background:#ffffff1a;padding:0 4px;border-radius:4px">$1</code>'); }
+  function md(src) {
+    var L = String(src || '').split('\n'), o = '', i = 0;
+    while (i < L.length) {
+      var l = L[i];
+      if (/^\s*\|/.test(l)) {
+        var rows = []; while (i < L.length && /^\s*\|/.test(L[i])) { if (!/^\s*\|[\s:\-|]+\|\s*$/.test(L[i])) rows.push(L[i].trim().replace(/^\||\|$/g, '').split('|')); i++; }
+        o += '<div style="overflow-x:auto;margin:8px 0"><table style="border-collapse:collapse;font-size:13px;min-width:100%">' + rows.map(function (r, ri) { return '<tr>' + r.map(function (c) { return (ri === 0 ? '<th style="background:#ffffff22;' : '<td style="') + 'border:1px solid #ffffff2a;padding:5px 8px;text-align:left">' + inl(c.trim()) + (ri === 0 ? '</th>' : '</td>'); }).join('') + '</tr>'; }).join('') + '</table></div>'; continue;
+      }
+      i++;
+      if (/^\s*$/.test(l)) { o += '<div style="height:6px"></div>'; continue; }
+      if (/^\s*---+\s*$/.test(l)) { o += '<hr style="border:0;border-top:1px solid #ffffff2a;margin:10px 0">'; continue; }
+      var h3 = l.match(/^###\s+(.*)/); if (h3) { o += '<div style="font-weight:900;color:#fcd34d;margin:12px 0 4px;font-size:16px">' + inl(h3[1]) + '</div>'; continue; }
+      var b = l.match(/^(\s*)[*\-]\s+(.*)/); if (b) { o += '<div style="padding-left:' + (Math.floor(b[1].length / 2) * 16 + 4) + 'px;text-indent:-12px;margin-left:12px">• ' + inl(b[2]) + '</div>'; continue; }
+      var n = l.match(/^(\s*)(\d+)\.\s+(.*)/); if (n) { o += '<div style="padding-left:' + (Math.floor(n[1].length / 2) * 16 + 4) + 'px;margin-left:16px;text-indent:-16px">' + n[2] + '. ' + inl(n[3]) + '</div>'; continue; }
+      o += '<div>' + inl(l) + '</div>';
+    }
+    return o;
+  }
+  function seed() {
+    try {
+      var S = window.SP_NOTES_SEED || [], a = loadN(), have = {}, add = [];
+      a.forEach(function (n) { have[n.id] = 1; });
+      var done = {}; try { done = JSON.parse(localStorage.getItem('afmc_snotes_seeded') || '{}'); } catch (e) {}
+      S.forEach(function (n) { if (!have[n.id] && !done[n.id]) { add.push(Object.assign({ at: 0 }, n)); done[n.id] = 1; } });
+      if (add.length) { saveN(add.concat(a)); localStorage.setItem('afmc_snotes_seeded', JSON.stringify(done)); }
+    } catch (e) {}
+  }
+
 
   var CSS = '#sp-home{position:fixed;inset:0;z-index:2147483000;overflow:auto;background:radial-gradient(ellipse at top,#6b1530 0,#2a0610 72%);color:#fff4dc;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:22px 16px 60px}' +
     '#sp-home .w{max-width:760px;margin:0 auto}#sp-home h1{margin:6px 0 2px;text-align:center;color:#f5b942;font-size:clamp(30px,8vw,48px);letter-spacing:.07em;font-weight:900}' +
@@ -48,7 +77,7 @@
       h += '<div class="nt"><select id="nt-s">' + SUBJ.map(function (s) { return '<option' + (s === ed.s ? ' selected' : '') + '>' + s + '</option>'; }).join('') + '</select><input id="nt-t" placeholder="Title (chapter / topic)" value="' + esc(ed.t) + '"><textarea id="nt-b" rows="8" placeholder="Apne notes yahan likho…">' + esc(ed.b) + '</textarea><button class="bt p" id="nt-save">Save</button><button class="bt s" id="nt-cancel">Cancel</button></div>';
     }
     if (!list.length && !editId) h += '<div class="nt" style="text-align:center;color:#d9b9a8">Abhi koi note nahi. <b>+ Naya note</b> dabao aur apne khud ke notes likho.</div>';
-    list.forEach(function (n) { h += '<div class="nt"><div style="font-size:11px;color:#d9b9a8">' + esc(n.s) + '</div><h4>' + esc(n.t || 'Untitled') + '</h4><pre>' + esc(n.b) + '</pre><button class="bt s" data-e="' + n.id + '">Edit</button><button class="bt r" data-d="' + n.id + '">Delete</button></div>'; });
+    list.forEach(function (n) { h += '<div class="nt"><div style="font-size:11px;color:#d9b9a8">' + esc(n.s) + '</div><h4>' + esc(n.t || 'Untitled') + '</h4><div class="nb" style="margin-top:8px;font-size:15px;line-height:1.55">' + md(n.b) + '</div><button class="bt s" data-e="' + n.id + '">Edit</button><button class="bt r" data-d="' + n.id + '">Delete</button></div>'; });
     ov.innerHTML = h + '</div>';
     document.getElementById('nt-back').onclick = homeView;
     document.getElementById('nt-new').onclick = function () { notesView('new'); };
@@ -67,7 +96,7 @@
     }
   }
 
-  function open() { css(); close(); ov = document.createElement('div'); ov.id = 'sp-home'; document.body.appendChild(ov); homeView(); }
+  function open() { css(); seed(); close(); ov = document.createElement('div'); ov.id = 'sp-home'; document.body.appendChild(ov); homeView(); }
   window.spOpenHome = open;
 
   function addBtn() { css(); if (document.getElementById('sp-homebtn')) return; var b = document.createElement('button'); b.id = 'sp-homebtn'; b.textContent = '🏠 Home'; b.onclick = open; document.body.appendChild(b); }
