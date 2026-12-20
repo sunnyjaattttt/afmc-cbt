@@ -49,7 +49,7 @@
     '#sp-home .nt{background:#3d0b1a;border:1px solid #ffffff1f;border-radius:14px;padding:12px 14px;margin:8px 0}#sp-home .nt h4{margin:0;font-size:17px;color:#fcd34d}#sp-home .nt pre{white-space:pre-wrap;word-break:break-word;font-family:inherit;margin:8px 0 0;font-size:15px;line-height:1.55}' +
     '#sp-home .ch{display:inline-block;padding:6px 13px;border-radius:99px;background:#ffffff1a;color:#fff4dc;font-size:13px;font-weight:700;margin:3px 5px 3px 0;border:0}#sp-home .ch.on{background:#f5b942;color:#2a0610}' +
     '#sp-homebtn{position:fixed;left:8px;bottom:40px;z-index:9400;padding:6px 11px;border-radius:99px;border:1px solid #0003;background:#fff;font-size:12px;font-weight:800;opacity:.6}';
-  function css() { if (document.getElementById('sp-home-css')) return; var s = document.createElement('style'); s.id = 'sp-home-css'; s.textContent = CSS; document.head.appendChild(s); }
+  function css() { try { kStyle(); } catch (e) {} if (document.getElementById('sp-home-css')) return; var s = document.createElement('style'); s.id = 'sp-home-css'; s.textContent = CSS; document.head.appendChild(s); }
   function close() { if (ov) { ov.remove(); ov = null; } }
   function go(v) { close(); try { window.switchView(v); window.scrollTo(0, 0); } catch (e) {} }
 
@@ -60,11 +60,50 @@
       '<button class="hc c3" id="hm-s"><b>📝 SHORT NOTES</b><span>Apne khud ke chhote notes — subject ke hisaab se</span></button>' +
       '<button class="sk" id="hm-x">Seedha app kholo →</button></div>';
     ov.scrollTop = 0;
-    document.getElementById('hm-n').onclick = function () { go('prep'); };
-    document.getElementById('hm-k').onclick = function () { go('tests'); };
+    document.getElementById('hm-n').onclick = function () { setK(false); go('prep'); };
+    document.getElementById('hm-k').onclick = function () { setK(true); try { var a = window.suiteState && window.suiteState.activeTestId; if (a && !/^(FTS|PRENEET)-/i.test(a) && window.selectTest) window.selectTest('FTS-01', 'tests'); } catch (e) {} go('tests'); try { window.renderTestsDashboard(); } catch (e) {} };
     document.getElementById('hm-s').onclick = function () { notesView(); };
-    document.getElementById('hm-x').onclick = function () { go('cbt'); };
+    document.getElementById('hm-x').onclick = function () { setK(false); go('cbt'); };
   }
+
+
+  /* Khajana mode: Tests tab shows only FTS / Pre-NEET full tests, with a banner. */
+  function kMode() { try { return sessionStorage.getItem('sp_mode') === 'k'; } catch (e) { return false; } }
+  function setK(v) { try { sessionStorage.setItem('sp_mode', v ? 'k' : 'n'); } catch (e) {} }
+  var kcss = '#sp-kban{margin:0 0 14px;border-radius:18px;padding:18px 18px 16px;color:#fff;background:radial-gradient(120% 140% at 0% 0%,#7a1530 0%,#3a0812 55%,#1b0408 100%);border:1px solid #fcd34d55;box-shadow:0 10px 30px #4a0b1566,inset 0 1px 0 #ffffff22;position:relative;overflow:hidden}' +
+    '#sp-kban:before{content:"";position:absolute;right:-40px;top:-40px;width:160px;height:160px;border-radius:50%;background:radial-gradient(circle,#fcd34d55,transparent 70%)}' +
+    '#sp-kban h2{margin:0;font-size:clamp(20px,5vw,26px);font-weight:900;letter-spacing:.5px;color:#fcd34d}' +
+    '#sp-kban p{margin:4px 0 12px;font-size:13px;opacity:.85}' +
+    '#sp-kban .kr{display:flex;flex-wrap:wrap;gap:8px;align-items:center}' +
+    '#sp-kban .kp{padding:4px 11px;border-radius:99px;background:#ffffff18;border:1px solid #ffffff2a;font-size:12px;font-weight:800}' +
+    '#sp-kban button{margin-left:auto;padding:7px 13px;border-radius:99px;border:0;background:#fcd34d;color:#3a0812;font-weight:900;font-size:12px}' +
+    '#tests-grid.kg>div{border-radius:18px!important;border:1px solid #fcd34d88!important;box-shadow:0 6px 18px #4a0b1522!important;background:linear-gradient(180deg,#fff,#fff8e8)!important;transition:transform .15s}' +
+    '#tests-grid.kg>div:active{transform:scale(.985)}' +
+    'body{padding-bottom:84px}';
+  function kStyle() { if (document.getElementById('sp-k-css')) return; var st = document.createElement('style'); st.id = 'sp-k-css'; st.textContent = kcss; document.head.appendChild(st); }
+  function isFts(c) { var m = c.querySelector('span'); return m && /^(FTS|PRENEET)-/i.test((m.textContent || '').trim()); }
+  function applyK() {
+    var g = document.getElementById('tests-grid'); if (!g) return;
+    kStyle();
+    var on = kMode(), n = 0;
+    Array.prototype.forEach.call(g.children, function (c) {
+      var ok = !on || isFts(c); c.style.display = ok ? '' : 'none'; if (ok) n++;
+    });
+    g.classList.toggle('kg', on);
+    var b = document.getElementById('sp-kban');
+    if (!b) { b = document.createElement('div'); b.id = 'sp-kban'; g.parentNode.insertBefore(b, g); }
+    b.innerHTML = on
+      ? '<h2>💎 KHAJANA</h2><p>Sirf full-length FTS & Pre-NEET tests — asli NTA CBT exam mode, +4 / −1.</p><div class="kr"><span class="kp">' + n + ' Full Tests</span><span class="kp">180 Qs each</span><span class="kp">Official solutions</span><button id="sp-kall">Sab tests dikhao</button></div>'
+      : '<h2>🧪 Sab Tests</h2><p>FTS, Pre-NEET aur chapter-wise PYQ tests.</p><div class="kr"><button id="sp-kall" style="margin-left:0">💎 Sirf Khajana (FTS)</button></div>';
+    document.getElementById('sp-kall').onclick = function () { setK(!kMode()); applyK(); };
+  }
+  function hookRender() {
+    if (typeof window.renderTestsDashboard !== 'function' || window.renderTestsDashboard.__k) return;
+    var o = window.renderTestsDashboard;
+    window.renderTestsDashboard = function () { var r = o.apply(this, arguments); try { applyK(); } catch (e) {} return r; };
+    window.renderTestsDashboard.__k = 1;
+  }
+  hookRender(); document.addEventListener('DOMContentLoaded', hookRender);
 
   function notesView(editId) {
     var all = loadN(), list = all.filter(function (n) { return (fsub === 'All' || n.s === fsub) && (!q || (n.t + ' ' + n.b).toLowerCase().indexOf(q.toLowerCase()) >= 0); });
