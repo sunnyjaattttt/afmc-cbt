@@ -2,7 +2,8 @@
    (no cards / text / buttons), tells bg-worker.js where it is, and the worker draws shapes there. */
 (function () {
   'use strict';
-  try { if (localStorage.getItem('afmc_bg_off') === '1' || localStorage.getItem('afmc_anim_off') === '1' || localStorage.getItem('afmc_anim_lite') === '1') return; } catch (e) {}
+  try { localStorage.removeItem('afmc_bg_off'); } catch (e) {}
+  try { if (localStorage.getItem('afmc_bg_off') === '1' || localStorage.getItem('afmc_cheetah_off') === '1') return; } catch (e) {}
   try { if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return; } catch (e) {}
   if (!window.Worker || !window.OffscreenCanvas || !HTMLCanvasElement.prototype.transferControlToOffscreen) return;
 
@@ -60,10 +61,9 @@
   function later(ms) { clearTimeout(scanT); scanT = setTimeout(doScan, ms); }
 
   function start() {
-    if (document.documentElement.classList.contains('sp-lite')) return;
     cv = document.createElement('canvas'); cv.id = 'sp-bgdots';
     cv.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;z-index:30;pointer-events:none;';
-    var st = document.createElement('style'); st.textContent = 'html.sp-lite #sp-bgdots{display:none}'; document.head.appendChild(st);
+    
     document.body.appendChild(cv);
     try {
       w = new Worker('bg-worker.js'); window.__spBgW = w; var off = cv.transferControlToOffscreen();
@@ -71,7 +71,7 @@
     } catch (e) { cv.remove(); return; }
     w.onmessage = function (e) {
       if (e.data === 'need') doScan();
-      else if (e.data === 'slow') { cv.style.display = 'none'; try { localStorage.setItem('afmc_bg_off', '1'); } catch (x) {} w.terminate(); }
+      
     };
     w.onerror = function () { cv.style.display = 'none'; };
     var rz; addEventListener('resize', function () { clearTimeout(rz); rz = setTimeout(function () { w.postMessage({ t: 'size', W: innerWidth, H: innerHeight }); later(100); }, 250); });

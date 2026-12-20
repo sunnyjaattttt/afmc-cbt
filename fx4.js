@@ -12,7 +12,7 @@
     '#fx4-vig{position:fixed;inset:0;z-index:8000;pointer-events:none;box-shadow:inset 0 0 130px 10px #2a061055}' +
     '#tests-grid>div .rb{position:absolute;top:0;right:150px;width:42px;padding:5px 0 12px;text-align:center;font:900 9px/1 Georgia,serif;font-style:normal;letter-spacing:.12em;color:#2a0610;background:linear-gradient(#fcd34d,#d4a037);clip-path:polygon(0 0,100% 0,100% 100%,50% 82%,0 100%);box-shadow:0 2px 6px #0004;pointer-events:none}' +
     '.fx4-wipe{animation:fx4Wipe .55s cubic-bezier(.2,.8,.2,1) both}' +
-    'html.sp-lite *{animation:none!important;transition:none!important}html.sp-lite #sp-bgdots,html.sp-lite #f3-spot,html.sp-lite #fx-up{display:none!important}';
+    'html.sp-lite *{animation:none!important;transition:none!important}html.sp-lite #f3-spot,html.sp-lite #fx-up{display:none!important}';
   document.head.appendChild(st);
   var v = document.createElement('div'); v.id = 'fx4-vig';
   function mount() { document.body.appendChild(v); } if (document.body) mount(); else document.addEventListener('DOMContentLoaded', mount);
