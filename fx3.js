@@ -10,8 +10,8 @@
     /* 2 frosted glass cards (tests view only) */
     '#view-tests #tests-grid>div{background:linear-gradient(145deg,#ffffffee,#fff8e6cc)!important;border:1px solid #ffffffaa!important;box-shadow:0 8px 28px #4a0b1526,inset 0 1px 0 #fff,inset 0 -1px 0 #4a0b1514!important;transition:transform .2s,box-shadow .2s}' +
     '#view-tests #tests-grid>div:hover,#view-tests #tests-grid>div:active{transform:translateY(-3px);box-shadow:0 16px 36px #4a0b1540,inset 0 1px 0 #fff!important}' +
-    /* 4 typewriter */
-    '#f3-tw:after{content:"▌";margin-left:2px;color:#fcd34d;animation:f3Blink 1s steps(1) infinite}' +
+    /* 4 study reminder */
+    '#f3-tw{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;max-width:76vw}' +
     /* 5 glossy buttons */
     '.btn-open-cbt,.btn-open-omr,.btn-open-ana{position:relative;overflow:hidden}.btn-open-cbt:after{content:"";position:absolute;top:0;left:0;width:30%;height:100%;pointer-events:none;background:linear-gradient(90deg,transparent,#ffffff66,transparent);transform:translateX(-140%) skewX(-22deg)}' +
     '.btn-open-cbt:hover:after,.btn-open-cbt:active:after,.btn-open-cbt:focus:after{animation:f3Gloss .7s ease-out}';
@@ -19,24 +19,21 @@
 
   function brand() { var t = document.getElementById('hdr-test-title'); if (!t || document.getElementById('f3-brand')) return !!t; var b = document.createElement('div'); b.id = 'f3-brand'; b.textContent = '✦ SUNNY PREP ✦'; t.parentNode.parentNode.insertBefore(b, t.parentNode); return true; }
   brand();
-  /* 4. typewriter tagline */
+  /* Rotate study reminders without laying out every character. */
   var LINES = ['NEET • AFMC • Mission 700+', 'Roz ka 1% better — 700+ yahin se banta hai.', 'Aaj ka pasina, kal ki AFMC seat.', 'Mehnat chhupti nahi — result bolega.', 'Jo aaj padhega, wahi kal white coat pehnega.'];
   function typer() {
     var p = Array.prototype.filter.call(document.querySelectorAll('header p'), function (x) { return /AFMC Pune Edition/.test(x.textContent) || x.id === 'f3-tw'; })[0];
-    if (!p) return false; p.id = 'f3-tw'; var li = 0, ci = 0, dir = 1, wait = 0;
-    p.textContent = LINES[0];ci=LINES[0].length;wait=40;
-    setInterval(function () {
-      if(document.hidden)return;
-      if(document.documentElement.hasAttribute('data-motion-off') || document.body.classList.contains('sun-paper')){
-        if (p.textContent!==LINES[0]) { p.textContent=LINES[0];li=0;ci=LINES[0].length;dir=1;wait=40; }
-        return;
-      }
-      if (wait > 0) { wait--; return; }
-      var t = LINES[li]; ci += dir; p.firstChild ? p.firstChild.nodeValue = t.slice(0, ci) : p.appendChild(document.createTextNode(t.slice(0, ci)));
-      if (dir === 1 && ci >= t.length) { dir = -1; wait = 40; } else if (dir === -1 && ci <= 0) { dir = 1; li = (li + 1) % LINES.length; wait = 6; }
-    }, 55);
-    return true;
+    if (!p) return;
+    p.id='f3-tw';
+    p.textContent=LINES[0];
+    let index=0;
+    setInterval(function(){
+      if (document.hidden || document.getElementById('sp-gate') || document.getElementById('sp-home') ||
+          document.documentElement.hasAttribute('data-motion-off') || document.body.classList.contains('sun-paper')) return;
+      index=(index+1)%LINES.length;
+      p.textContent=LINES[index];
+      p.animate?.([{opacity:.4},{opacity:1}],{duration:320});
+    },8500);
   }
   typer();
 })();
-

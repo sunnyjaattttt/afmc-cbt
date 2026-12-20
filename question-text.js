@@ -2538,8 +2538,8 @@ window.SPText = (() => {
     }
   }
   function scan(q) {
-    if (!q.img || !/^data:image\/(png|jpeg|webp);base64,[a-z0-9+/=]+$/i.test(q.img)) return '';
-    return '<details class="sp-source"><summary>View original scan</summary><img loading="lazy" alt="Original question and diagrams" src="'+q.img+'"></details>';
+    if (!q.img || (!/^[0-3]-\d+-\d+$/.test(q.img) && !/^data:image\/(png|jpeg|webp);base64,[a-z0-9+/=]+$/i.test(q.img))) return '';
+    return '<details class="sp-source"><summary>View original scan</summary><sunny-scan alt="Original question and diagrams" data-ref="'+q.img+'"></sunny-scan></details>';
   }
   return {prepare,scan};
 })();

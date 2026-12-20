@@ -20,7 +20,14 @@
   up.id='fx-up';up.type='button';up.textContent='↑';up.setAttribute('aria-label','Scroll to top');
   up.onclick=()=>scrollTo({top:0,behavior:root.hasAttribute('data-motion-off')?'instant':'smooth'});
   document.body.append(bar,up);
+  let queued=false;
   function scroll(){
+    if (queued) return;
+    queued=true;
+    requestAnimationFrame(paintScroll);
+  }
+  function paintScroll(){
+    queued=false;
     const h=root.scrollHeight-innerHeight;
     bar.style.transform='scaleX('+Math.max(0,Math.min(1,h>0?scrollY/h:0))+')';
     up.hidden=scrollY<720 || !!$('#view-cbt:not(.hidden),#view-omr:not(.hidden)');
@@ -80,6 +87,10 @@
     document.body.classList.toggle('sun-paper',exam);
     if(!exam) {
       const scene=view.querySelector('.sun-scene');
+      Array.from(view.children).slice(0,4).forEach((card,i)=>{
+        if (!card.matches('.hidden,.fixed,#tests-grid,#mistakes-list,#vault-grid,#sp-list'))
+          play(card,[{opacity:.68,transform:'translateY(10px)'},{opacity:1,transform:'none'}],260,26*i);
+      });
       if(scene)play(scene.querySelector('svg'),[{opacity:.4,transform:'scale(.7) rotate(-18deg)'},{opacity:1,transform:'none'}],550);
     }
     const selected=$('header .nav-scroll .bg-amber-500');
@@ -114,13 +125,10 @@
     const el=e.target.closest('button,summary,.nh');
     if(!el || el.disabled || el.closest('#sp-intro,.sun-controls'))return;
     if(el.closest('#cbt-options,#omr-grid-container')){
-      const row=el.closest('#cbt-options,#omr-grid-container');
-      const index=Array.from(row.querySelectorAll('button')).indexOf(el);
-      // Rendering an answer replaces the buttons. Pulse just the chosen marker.
+      // Selection keeps the original button and its focus.
       requestAnimationFrame(()=>{
-        const chosen=row.querySelectorAll('button')[index];
-        if(!chosen?.matches('.option-selected,.bg-blue-600'))return;
-        play(chosen.firstElementChild || chosen,[{scale:'.82'},{scale:'1.14'},{scale:'1'}],310);
+        if(!el.isConnected || el.getAttribute('aria-pressed')!=='true')return;
+        play(el.firstElementChild || el,[{scale:'.85'},{scale:'1.12'},{scale:'1'}],225);
       });
       return;
     }

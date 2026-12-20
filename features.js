@@ -158,7 +158,7 @@
       var simg = q.simg || (window.SOL_IMAGES && window.SOL_IMAGES[it.tid] && window.SOL_IMAGES[it.tid][q.n]);
       var fb = '<div class="mt-2 p-3 rounded-lg ' + (ok ? 'bg-emerald-50 text-emerald-800' : 'bg-rose-50 text-rose-800') + ' text-sm font-semibold">' + (ok ? 'Correct!' : 'Wrong. Correct answer: option ' + q.a) + '</div>';
       if (sol.length > 3) fb += '<div class="mt-2 text-xs text-slate-700 whitespace-pre-line">' + esc(sol) + '</div>';
-      if (simg) fb += '<img src="' + simg + '" class="mt-2 max-w-full rounded border border-slate-200" alt="">';
+      if (simg) fb += '<sunny-scan data-ref="' + simg + '" class="mt-2 max-w-full rounded border border-slate-200" alt="Solution"></sunny-scan>';
       fb += '<div class="mt-3 flex gap-2"><button id="pq-exp" type="button" class="px-3 py-2 rounded-lg bg-amber-100 text-amber-900 font-bold text-sm">Explain</button><button id="pq-next" type="button" class="' + btnCls + '">' + (idx + 1 >= N ? 'Finish' : 'Next') + '</button></div>';
       $('pq-fb').innerHTML = fb;
       $('pq-next').addEventListener('click', function () { idx++; show(); });

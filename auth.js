@@ -12,10 +12,23 @@
   function setCache(email) { try { localStorage.setItem(KEY, JSON.stringify({ email: email, exp: Date.now() + CACHE_MS })); } catch (e) {} }
   function clearCache() { try { localStorage.removeItem(KEY); } catch (e) {} }
   function load(src) { return new Promise(function (res, rej) { var s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = function () { rej(new Error('sdk')); }; document.head.appendChild(s); }); }
+  // Show a usable form while Firebase connects, sharing one SDK request
+  // between the initial session check and any early login attempt.
+  var connecting;
   function sdk() {
-    if (window.firebase && window.firebase.apps && window.firebase.apps.length) return Promise.resolve();
-    return (window.firebase ? Promise.resolve() : load(SDK + 'firebase-app-compat.js').then(function () { return load(SDK + 'firebase-auth-compat.js'); }).then(function () { return load(SDK + 'firebase-firestore-compat.js'); }))
-      .then(function () { if (!firebase.apps.length) firebase.initializeApp(CFG); });
+    if (connecting) return connecting;
+    connecting = (async function () {
+      if (!window.firebase) await load(SDK + 'firebase-app-compat.js');
+      await Promise.all([
+        firebase.auth || load(SDK + 'firebase-auth-compat.js'),
+        firebase.firestore || load(SDK + 'firebase-firestore-compat.js')
+      ]);
+      if (!firebase.apps.length) firebase.initializeApp(CFG);
+      firebase.auth().onAuthStateChanged(function (u) {
+        if (u) check(u); else { clearCache(); if (pill) { pill.remove(); pill = null; } if (!$('ga-e')) loginForm(); }
+      });
+    })().catch(function (e) { connecting = null; throw e; });
+    return connecting;
   }
 
   /* ---------- UI ---------- */
@@ -120,12 +133,8 @@
     ensureCss();
     var c = cached();
     if (c) { isAdmin = c.email === ADMIN; addPill(); }
-    else showGate('<p>Checking…</p>');
-    sdk().then(function () {
-      firebase.auth().onAuthStateChanged(function (u) {
-        if (u) check(u); else { clearCache(); if (pill) { pill.remove(); pill = null; } loginForm(); }
-      });
-    }).catch(function () { if (!cached()) loginForm('Internet is needed for the first login.'); });
+    else loginForm();
+    sdk().catch(function () { if (!cached() && $('ga-er')) $('ga-er').textContent = 'Internet is needed for the first login.'; });
   }
   if (document.body) start(); else document.addEventListener('DOMContentLoaded', start);
 })();

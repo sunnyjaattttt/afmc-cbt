@@ -265,8 +265,9 @@
     function filter() {
       var term = normalize(input.value), count = 0;
       Array.prototype.forEach.call(grid.children, function (card) {
-        var match = !!isFts(card) === pro && normalize(card.textContent).includes(term);
-        card.style.display = match ? '' : 'none';
+        if (!card.searchText) card.searchText = normalize(card.textContent);
+        var match = !!isFts(card) === pro && card.searchText.includes(term);
+        if ((card.style.display === 'none') === match) card.style.display = match ? '' : 'none';
         if (match) count++;
       });
       bar.querySelector('output').textContent = count ? count + ' of ' + total : 'No matching tests';
@@ -279,8 +280,15 @@
     var g = document.getElementById('tests-grid'); if (!g) return;
     kStyle();
     var on = kMode(), n = 0;
+    if (g.dataset.pro === String(on) && !g.querySelector('div[data-card-key]:not([data-tagged])')) {
+      var search = document.querySelector('#test-finder input');
+      if (search) search.oninput();
+      return;
+    }
+    g.dataset.pro = String(on);
     Array.prototype.forEach.call(g.children, function (c) {
       if (!c.querySelector('.rb')) { var rb = document.createElement('i'); rb.className = 'rb'; c.appendChild(rb); }
+      c.dataset.tagged = '1';
       c.querySelector('.rb').textContent = on ? 'PRO' : 'PLUS';
       var ok = on ? isFts(c) : !isFts(c); c.style.display = ok ? '' : 'none'; if (ok) n++;
     });
@@ -307,11 +315,10 @@
     window.renderTestsDashboard = function () { var r = o.apply(this, arguments); try { applyK(); } catch (e) {} return r; };
     window.renderTestsDashboard.__k = 1;
   }
-  function reK() { hookRender(); try { if (typeof window.renderTestsDashboard === 'function') window.renderTestsDashboard(); } catch (e) {} }
-  hookRender(); kStyle(); document.addEventListener('DOMContentLoaded', reK); setTimeout(reK, 400); setTimeout(reK, 1800);
+  hookRender(); kStyle();
 
   function notesView(editId) {
-    var all = loadN().map(withGuide), list = all.filter(function (n) { return (fsub === 'All' || n.s === fsub) && (!q || (n.t + ' ' + n.b + ' ' + (n.practice ? n.practice.join(' ') : '')).toLowerCase().indexOf(q.toLowerCase()) >= 0); });
+    var all = loadN().map(withGuide), list = all.filter(n => fsub === 'All' || n.s === fsub);
     var h = '<div class="w"><button class="bt s" id="nt-back">← Back</button><h1 style="font-size:clamp(24px,6vw,36px)">📝 Short Notes</h1><p class="sub">Chapter dabao, notes khul jayenge.</p>';
     h += '<div>' + ['All'].concat(SUBJ).map(function (s) { return '<button class="ch' + (s === fsub ? ' on' : '') + '" data-f="' + s + '">' + s + '</button>'; }).join('') + '</div>';
     h += '<input id="nt-q" placeholder="Search notes…" value="' + esc(q) + '">';
@@ -321,21 +328,59 @@
       ed = ed || { s: fsub === 'All' ? 'Physics' : fsub, t: '', b: '' };
       h += '<div class="nt"><select id="nt-s">' + SUBJ.map(function (s) { return '<option' + (s === ed.s ? ' selected' : '') + '>' + s + '</option>'; }).join('') + '</select><input id="nt-t" placeholder="Title (chapter / topic)" value="' + esc(ed.t) + '"><textarea id="nt-b" rows="8" placeholder="Apne notes yahan likho…">' + esc(ed.b) + '</textarea><button class="bt p" id="nt-save">Save</button><button class="bt s" id="nt-cancel">Cancel</button></div>';
     }
-    if (!list.length && !editId) h += '<div class="nt" style="text-align:center;color:#d9b9a8">Is subject me abhi koi chapter nahi.</div>';
+    if (!editId) h += '<div class="nt" id="nt-empty" hidden style="text-align:center">No chapters match your search.</div>';
     list = list.map(function (n, i) { return [n, i]; }).sort(function (a, b) { return (SUBJ.indexOf(a[0].s) < 0 ? 9 : SUBJ.indexOf(a[0].s)) - (SUBJ.indexOf(b[0].s) < 0 ? 9 : SUBJ.indexOf(b[0].s)) || a[1] - b[1]; }).map(function (x) { return x[0]; });
-    list.forEach(function (n) {
+    function chapter(n) {
       var isOpen = !!openIds[n.id], mmOn = isOpen && (mmPref[n.id] != null ? mmPref[n.id] : n.s === 'Botany');
-      h += '<div class="nt"><div class="nh" data-x="' + n.id + '"><span style="font-size:11px;color:#d9b9a8;display:block">' + esc(n.s) + '</span><b>' + esc(n.t || 'Untitled') + '</b><u class="ar">' + (isOpen ? '▾' : '▸') + '</u></div>' +
-        (isOpen ? '<div class="nb" data-mm="' + (mmOn ? 1 : 0) + '" style="margin-top:8px;font-size:15px;line-height:1.55">' + (!(n.b || '').trim() ? '<i style="opacity:.7">Abhi khali hai — Edit dabake apne notes likho.</i>' : revisionHtml(n, mmOn)) + '</div><button class="bt p" data-m="' + n.id + '">' + (mmOn ? '📄 Normal view' : '🧠 Mind map') + '</button>' : '') + '</div>';
-    });
+      return '<div class="nh" role="button" tabindex="0" aria-expanded="' + isOpen + '" data-x="' + esc(n.id) + '"><span style="font-size:11px;color:#d9b9a8;display:block">' + esc(n.s) + '</span><b>' + esc(n.t || 'Untitled') + '</b><u class="ar">' + (isOpen ? '▾' : '▸') + '</u></div>' +
+        (isOpen ? '<div class="nb" data-mm="' + (mmOn ? 1 : 0) + '" style="margin-top:8px;font-size:15px;line-height:1.55">' + (!(n.b || '').trim() ? '<i style="opacity:.7">Abhi khali hai — Edit dabake apne notes likho.</i>' : revisionHtml(n, mmOn)) + '</div><button class="bt p" data-m="' + esc(n.id) + '">' + (mmOn ? '📄 Normal view' : '🧠 Mind map') + '</button>' : '');
+    }
+    list.forEach(n => { h += '<div class="nt" data-chapter>' + chapter(n) + '</div>'; });
+
     ov.innerHTML = h + '</div>';
     document.getElementById('nt-back').onclick = close;
     var nn = document.getElementById('nt-new'); if (nn) nn.onclick = function () { notesView('new'); };
-    document.getElementById('nt-q').oninput = function (e) { q = e.target.value; var p = e.target.selectionStart; notesView(editId); var el = document.getElementById('nt-q'); el.focus(); el.setSelectionRange(p, p); };
-    Array.prototype.forEach.call(ov.querySelectorAll('[data-f]'), function (b) { b.onclick = function () { fsub = b.dataset.f; notesView(); }; });
-    Array.prototype.forEach.call(ov.querySelectorAll('[data-x]'), function (hd) { hd.onclick = function () { var id = hd.getAttribute('data-x'); openIds[id] = !openIds[id]; var y = ov.scrollTop; notesView(); ov.scrollTop = y; }; });
-    Array.prototype.forEach.call(ov.querySelectorAll('[data-m]'), function (bt) { bt.onclick = function () { var id = bt.getAttribute('data-m'), cur = bt.parentNode.querySelector('.nb').getAttribute('data-mm') === '1'; mmPref[id] = !cur; var y = ov.scrollTop; notesView(); ov.scrollTop = y; }; });
-    Array.prototype.forEach.call(ov.querySelectorAll('.mmt.has'), function (t) { t.onclick = function () { t.parentNode.classList.toggle('cl'); }; });
+    // Keep the input, scroll position and other open notes intact while the
+    // user types. Each row owns the two actions that can change its content.
+    const rows = Array.from(ov.querySelectorAll('[data-chapter]'));
+    const searchable = list.map(n => [n.t,n.b,...(n.practice || [])].join(' ').toLowerCase());
+    function filterNotes() {
+      const term = q.trim().toLowerCase();
+      let count = 0;
+      rows.forEach((row,i) => {
+        const show = searchable[i].includes(term);
+        if (row.hidden === show) row.hidden = !show;
+        if (show) count++;
+      });
+      const empty = ov.querySelector('#nt-empty');
+      if (empty) empty.hidden = !!count;
+      const label = ov.querySelector('.phy-index span');
+      if (label) label.textContent = count + (count === 1 ? ' chapter' : ' chapters') + (count ? ' · Tap a chapter to revise' : '');
+    }
+    filterNotes();
+    document.getElementById('nt-q').oninput = e => { q = e.target.value; filterNotes(); };
+    ov.querySelectorAll('[data-f]').forEach(b => { b.onclick = () => { fsub = b.dataset.f; notesView(); }; });
+    rows.forEach((row,i) => {
+      const n = list[i];
+      row.onclick = e => {
+        const head = e.target.closest('[data-x]');
+        const flip = e.target.closest('[data-m]');
+        const branch = e.target.closest('.mmt.has');
+        if (branch) return branch.parentNode.classList.toggle('cl');
+        if (head) openIds[n.id] = !openIds[n.id];
+        else if (flip) mmPref[n.id] = row.querySelector('.nb').dataset.mm !== '1';
+        else return;
+        const focused = row.contains(document.activeElement);
+        row.innerHTML = chapter(n);
+        if (focused) row.querySelector(head ? '[data-x]' : '[data-m]').focus({preventScroll:true});
+      };
+      row.onkeydown = e => {
+        if (e.target.matches('[data-x]') && (e.key === 'Enter' || e.key === ' ')) {
+          e.preventDefault();
+          e.target.click();
+        }
+      };
+    });
     Array.prototype.forEach.call(ov.querySelectorAll('[data-e]'), function (b) { b.onclick = function () { notesView(b.dataset.e); }; });
     Array.prototype.forEach.call(ov.querySelectorAll('[data-d]'), function (b) { b.onclick = function () { if (confirm('Ye note delete karein?')) { saveN(loadN().filter(function (n) { return n.id !== b.dataset.d; })); notesView(); } }; });
     if (document.getElementById('nt-save')) {
@@ -357,7 +402,7 @@
     var t = m.cloneNode(false); t.id = 'tab-notes'; t.textContent = 'Short Notes'; t.onclick = open;
     m.parentNode.insertBefore(t, m.nextSibling); return true;
   }
-  function boot() { css(); var n = 0, iv = setInterval(function () { if (addTab() || ++n > 60) clearInterval(iv); }, 500); var h = document.getElementById('sp-homebtn'); if (h) h.remove(); }
+  function boot() { css(); addTab(); var h = document.getElementById('sp-homebtn'); if (h) h.remove(); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();
 
@@ -463,13 +508,12 @@
   }
   function boot() {
     if (typeof activeQuestions !== 'function' || typeof state === 'undefined') return;
-    for (const [id, update] of [['tests-grid', dashboard],['cbt-q-num', route],['cnt-answered',route],['kpi-score',revision]]) {
+    document.addEventListener('sunny-dashboard',dashboard);
+    for (const [id, update] of [['cnt-answered',route],['kpi-score',revision]]) {
       const el = byId(id);
       if (el) new MutationObserver(update).observe(el,{childList:true});
     }
-    dashboard();
-    route();
-    revision();
+
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();

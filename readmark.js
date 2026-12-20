@@ -23,8 +23,13 @@
   function setup() {
     ['sp-list', 'sp-x'].forEach(function (id) {
       var root = document.getElementById(id); if (!root || root.__rm) return; root.__rm = 1;
-      var busy = false;
-      new MutationObserver(function () { if (busy) return; busy = true; setTimeout(function () { busy = false; paintAll(root); }, 30); }).observe(root, { childList: true });
+      new MutationObserver(function (changes) {
+        changes.forEach(function (change) {
+          change.addedNodes.forEach(function (card) {
+            if (card.isConnected && isCard(card)) paint(card);
+          });
+        });
+      }).observe(root, { childList: true });
       root.addEventListener('click', function (e) {
         if (SKIP.indexOf(activeTab()) >= 0) return;
         if (e.target.closest('button,input,textarea,select,a')) return;
@@ -37,5 +42,4 @@
     });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', setup); else setup();
-  setTimeout(setup, 1500);
 })();
