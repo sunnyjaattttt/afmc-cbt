@@ -85,3 +85,9 @@ html body #btn-dark-mode{background:var(--paper);color:var(--ink);border:1px sol
 .focus-center :is(select,input:not([type=checkbox]),button){display:block;border:1px solid #8295b1;border-radius:10px;min-height:44px;width:100%;padding:.5rem;background:#fff;color:#122444}
 .focus-center button{background:#2054cf;color:white;margin-block:.4rem}
 .focus-center time{display:grid;place-items:center;aspect-ratio:1;width:min(88%,32vh,270px);border-radius:50%;background:radial-gradient(closest-side,#102041 94%,transparent 95%),conic-gradient(#4287ff var(--left,100%),#92a4c1 0);color:white;font:600 clamp(1.8rem,6vw,3rem) monospace;margin:1rem auto}
+.attempt-dialog{margin:auto;padding:1.4rem;width:min(94vw,560px);max-height:85vh;border-radius:16px;color:#132744;background:white}
+.attempt-dialog::backdrop{background:#081630aa}
+.attempt-dialog pre{overflow:auto;max-height:28vh;font-size:.8rem}
+.attempt-dialog :is(button,input){border:1px solid #879bb9;min-height:44px;padding:.5rem;border-radius:10px;margin:.35rem;max-width:96%}
+.attempt-dialog :disabled{opacity:.45}
+.attempt-dialog label{display:block}

@@ -22,7 +22,7 @@ Base 8dcb224 on main. This is an incremental preview. No production reset.
 8. Focus recovery and reports — in progress
 9. Shared Pomodoro engine and Vault — in progress
 10. Mistake history, practice and scheduling — in progress
-11. Backup, preview, explicit reset and recovery — pending. Do not execute on production.
+11. Backup, preview, explicit reset and recovery — implemented for local attempts. Do not execute on production.
 12. Responsive testing at 320, 360, 375, 390, 412, 430, 768, 1024 and 1440 px — pending
 
 ### 1 · Foundation implemented
@@ -50,3 +50,7 @@ Added filtered charts, comparison, chapter recommendations and per-question retr
 ### 8 and 9 · Shared Focus and Pomodoro
 
 Replaced separate countdowns with one timestamp engine, optional audio, wake lock, notifications, fullscreen, cycle controls and session log. Added independent strategy guidance to Vault. Synthetic recovery check passed across two study periods and one break with zero unobserved credit. Timer reports count visible intervals only and group by IST start day. Browser permission, cross-tab and real sleep tests pending. Review other Vault tools and legacy stopwatch compatibility.
+
+### 11 · Device recovery
+
+Commander → Attempt recovery. Exact before/after preview, typed confirmation, verified local archive and restore. No reset was performed on user data. Shared SRS entries remain because they also include manual bookmarks. Close other tabs before use. Run node tests/recovery.cjs for the in-memory tests covering quota failures, stale plans, one-time execution, preservation and restore. Device UI verification pending.

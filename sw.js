@@ -3,7 +3,7 @@
  * Production-grade offline engine for Android Tablet Chrome PWA
  * ============================================================================ */
 
-const CACHE_VERSION = 'afmc-neet-cbt-16-v64';
+const CACHE_VERSION = 'afmc-neet-cbt-16-v65';
 const STATIC_CACHE = `${CACHE_VERSION}-static`;
 const RUNTIME_CACHE = `${CACHE_VERSION}-runtime`;
 
@@ -14,7 +14,7 @@ const PRECACHE_URLS = [
   'anim.js', 'fx2.js', 'fx3.js', 'fx4.js', 'bgdots.js', 'manifest.json',
   'icon-192.png', 'icon-512.png', 'halo.webp', 'blue.webp', 'aqua.webp',
   'rose.webp', 'amber.webp', 'papers.js', 'question-text.js', 'scan-index.js',
-  'scans.js', 'study.js', 'insights.js', 'sessions.js', 'english-data.js', 'features.js', 'readmark.js',
+  'scans.js', 'study.js', 'insights.js', 'sessions.js', 'recovery.js', 'english-data.js', 'features.js', 'readmark.js',
   'home.js', 'notes-botany.js', 'notes-others.js'
 ];
 const SCAN_CACHE = 'afmc-neet-cbt-scans-v1';
