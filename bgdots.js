@@ -9,9 +9,9 @@
   const series = (n,fn) => Array.from({length:n},(_,i)=>fn(i)).join('');
   const wave = svg(720,180,
     '<defs><linearGradient id="g"><stop stop-color="#79dfff"/><stop offset=".32" stop-color="#a994ff"/><stop offset=".66" stop-color="#ff75d0"/><stop offset="1" stop-color="#79dfff"/></linearGradient></defs>'+
-    series(27,i=>'<path d="M0 '+(80+i*.7)+' C180 '+(-108+i*12)+' 180 '+(266-i*4)+' 360 '+(82+i*.54)+' S540 '+(268-i*10.6)+' 720 '+(80+i*.7)+'" stroke="url(#g)" stroke-opacity=".65" stroke-width=".9"/>')+
-    series(96,i=>'<circle fill="'+(i%3?'#b2dfff':'#fff')+'" cx="'+(i*137%720)+'" cy="'+(90+71*Math.sin(i*18.3))+'" r="'+(.4+i%4*.29)+'"/>'));
-  const orbit = svg(320,320,series(45,i=>'<ellipse cx="160" cy="160" rx="'+(142-i*.6)+'" ry="'+(24+i*1.48)+'" transform="rotate('+(i*5)+' 160 160)" stroke="'+['#65f2ff','#c3a5ff','#ff8bd6'][i%3]+'" stroke-width="1.1"/>'));
+    series(18,j=>{const i=j*1.5;return '<path d="M0 '+(80+i*.7)+' C180 '+(-108+i*12)+' 180 '+(266-i*4)+' 360 '+(82+i*.54)+' S540 '+(268-i*10.6)+' 720 '+(80+i*.7)+'" stroke="url(#g)" stroke-opacity=".65" stroke-width=".9"/>'})+
+    series(58,i=>'<circle fill="'+(i%3?'#b2dfff':'#fff')+'" cx="'+(i*137%720)+'" cy="'+(90+71*Math.sin(i*18.3))+'" r="'+(.4+i%4*.29)+'"/>'));
+  const orbit = svg(320,320,series(24,j=>{const i=j*1.85;return '<ellipse cx="160" cy="160" rx="'+(142-i*.6)+'" ry="'+(24+i*1.48)+'" transform="rotate('+(i*5)+' 160 160)" stroke="'+['#65f2ff','#c3a5ff','#ff8bd6'][j%3]+'" stroke-width="1.1"/>'}));
   const style=document.createElement('style');
   style.textContent=`
     @keyframes sunnyFlow{to{transform:translate3d(-680px,0,0)}}
@@ -214,7 +214,11 @@
       // Choose the shortest arc, including across the last/first boundary.
       const delta=wrap(i-at+items.length/2)-items.length/2;
       const dist=Math.abs(delta);
-      card.style.visibility=dist>2.6?'hidden':'visible';
+      if (dist>2.15) {
+        if (!card.hidden) card.hidden=true;
+        return;
+      }
+      card.hidden=false;
       card.style.transform='translateZ(calc(-1 * var(--radius))) rotateY('+(delta*46)+'deg) translateZ(var(--radius)) translateY('+(delta*5)+'%)';
       card.style.opacity=String(Math.max(0,Math.min(1,1.64-dist*.86)));
       card.style.zIndex=String(Math.round(100-20*dist));
@@ -230,7 +234,7 @@
     open.textContent=preview?'Back to login':'Open '+items[current][0];
     open.setAttribute('aria-label',open.textContent);
     host.querySelector('.orbit-index').setAttribute('aria-label',items[current][0]+', '+(current+1)+' of '+items.length);
-    host.dispatchEvent(new CustomEvent('orbit-change',{detail:{tone:current,step:position}}));
+    host.dataset.tone=['blue','rose','aqua','amber','blue','rose','aqua','rose','amber','blue'][current];
   }
   select(0);
   prev.onclick=()=>select(position-1);
@@ -266,17 +270,20 @@
     const x=e.clientX-drag.x,y=e.clientY-drag.y;
     return viewer.open&&Math.abs(y)>Math.abs(x)?y:x;
   }
+  let scheduled=0, target=0;
   deck.onpointermove=e=>{
     if(!drag||drag.id!==e.pointerId||still())return;
     const dx=distance(e);
     if(Math.abs(dx)<5)return;
     deck.classList.add('orbit-drag');
-    pose(position-Math.max(-1,Math.min(1,dx/drag.width)));
+    target=position-Math.max(-1,Math.min(1,dx/drag.width));
+    if (!scheduled) scheduled=requestAnimationFrame(()=>{scheduled=0;pose(target)});
   };
   function release(e){
     if(!drag||drag.id!==e.pointerId)return;
     const {x,y,width}=drag;
     const dx=distance(e);
+    cancelAnimationFrame(scheduled);scheduled=0;
     drag=null;
     deck.classList.remove('orbit-drag');
     if(e.type!=='pointerup'||Math.abs(e.clientY-y)>Math.max(15,Math.abs(dx)))return pose(position);
@@ -292,231 +299,62 @@
     const delta=e.shiftKey||(viewer.open&&Math.abs(e.deltaY)>Math.abs(e.deltaX))?e.deltaY:e.deltaX;
     if(e.ctrlKey||Math.abs(delta)<6||(!viewer.open&&!e.shiftKey&&Math.abs(delta)<Math.abs(e.deltaY)))return;
     e.preventDefault();
-    if(e.timeStamp-lastWheel>530){
+    if(e.timeStamp-lastWheel>300){
       select(position+Math.sign(delta));
       lastWheel=e.timeStamp;
     }
   },{passive:false});
 })();
 
-// Move the same offscreen surface between the foreground scene, the sticky
-// header and full-screen overlays. Only one particle simulation runs at a time.
+// Decorative images use the original particle artwork, composited with CSS.
+// Only watch the gate and notes for form replacements, never the whole page.
 (() => {
-  const root=document.documentElement, main=document.querySelector('main');
+  const root=document.documentElement;
+  const header=document.querySelector('body>header');
   const $=s=>document.querySelector(s);
-  const header=$('body>header'), deck=$('#orbit-library');
   const still=()=>root.hasAttribute('data-motion-off');
   const calm=matchMedia('(prefers-reduced-motion: reduce)');
-  const tones={tests:0,mini:2,notes:3,progress:4,mistakes:5,vault:6,spoken:7,prep:8,omr:9,analysis:10,cbt:0};
-  const ink=['#85cfff','#ff94cd','#67eede','#ffbf8b','#c5a2ff','#ff99a6','#65e6ff','#e48cff','#ffbd70','#99b4ff','#ffa3eb'];
-  const canvas=document.createElement('canvas');
-  canvas.className='sun-cloud';
-  canvas.setAttribute('aria-hidden','true');
-  let worker, target, mode, tone, step=0, deckTone=0, deckStep=0, lastView;
-  let timer=0, lastRect, previous='', frozen;
-  function send(message){worker?.postMessage(message)}
-  function fallback(){
-    worker?.terminate();worker=null;
-    canvas.remove();root.classList.remove('sun-canvas');
-  }
-  if(window.Worker && canvas.transferControlToOffscreen){
-    try{
-      worker=new Worker('bg-worker.js');
-      worker.onerror=fallback;
-      const off=canvas.transferControlToOffscreen();
-      worker.postMessage({canvas:off},[off]);
-      root.classList.add('sun-canvas');
-    } catch {fallback()}
-  }
-  const animations=new Set();
-  function play(el,keyframes,duration,delay=0){
-    if(!el?.animate || still() || document.hidden)return;
-    const motion=el.animate(keyframes,{duration,delay,easing:'cubic-bezier(.2,.79,.19,1)',fill:'backwards'});
-    animations.add(motion);
-    motion.onfinish=motion.oncancel=()=>animations.delete(motion);
-  }
-  function schedule(){
-    if(!timer)timer=requestAnimationFrame(update);
-  }
-  const sizeWatch=new ResizeObserver(schedule);
-  new ResizeObserver(()=>root.style.setProperty('--sun-header',header.offsetHeight+'px')).observe(header);
-  const overlays=new MutationObserver(schedule);
-  function syncOverlays(){
-    overlays.disconnect();
-    for(const el of document.querySelectorAll('#sp-gate,#sp-home'))
-      overlays.observe(el,{childList:true});
-    schedule();
-  }
+  new ResizeObserver(()=>{
+    if (header.offsetHeight) root.style.setProperty('--sun-header',header.offsetHeight+'px');
+  }).observe(header);
   const pause=document.createElement('button');
   pause.type='button';
   pause.className='sun-still';
   pause.onclick=()=>$('#sun-pause')?.click();
-  function pauseLabel(){
+  function label(){
     pause.hidden=calm.matches;
     pause.textContent=still()?'▶':'Ⅱ';
     pause.setAttribute('aria-label',still()?'Enable animations':'Pause animations');
     pause.title=pause.getAttribute('aria-label');
   }
-  pauseLabel();
-  function visible(el){
-    if(!el)return false;
-    const r=el.getBoundingClientRect();
-    return r.bottom>header.offsetHeight+20 && r.top<innerHeight-18 && r.width>0;
+  document.addEventListener('sunny-motion',label);
+  label();
+  let host;
+  function addControl(){
+    if (!host) return;
+    if (!host.contains(pause)) host.append(pause);
+    if (host.id==='sp-home') {
+      const subject=host.querySelector('.ch.on')?.dataset.f;
+      host.style.setProperty('--sun-tone',({Physics:'#85cfff',Chemistry:'#ffbf8b',Zoology:'#ff94cd',Botany:'#67eede'})[subject]||'#ffa3eb');
+    }
   }
-  function update(){
-    timer=0;
-    if(document.hidden || $('#sp-intro')){
-      send({run:false});frozen=true;
-      return;
-    }
-    const gate=$('#sp-gate'),notes=$('#sp-home');
-    const view=main.querySelector(':scope>section[id^="view-"]:not(.hidden)');
-    const fullscreen=$('#orbit-viewer[open]');
-    const key=fullscreen?'orbit':gate?'gate':notes?'notes':view?.id.slice(5)||'tests';
-    const exam=key==='cbt'||key==='omr';
-    const scene=view?.querySelector('.sun-scene');
-    let next=header, shape='sky', hue=tones[key]??10;
-    if(fullscreen){next=deck;shape='deck';hue=deckTone}
-    else if(gate||notes){
-      next=gate||notes;
-      shape=key;
-      if(!next.contains(pause))next.append(pause);
-      if(notes){
-        const subject=notes.querySelector('.ch.on')?.dataset.f;
-        hue=({Physics:0,Chemistry:3,Zoology:1,Botany:2})[subject]??10;
-      }
-    }else if(key==='tests' && visible(deck)){
-      next=deck;shape='deck';hue=deckTone;
-    }else if(visible(scene)){
-      next=scene;shape=['mini','mistakes','analysis','prep'].includes(key)?'ring':'plume';
-    }else{
-      const region=view?.querySelector('#sp-route,#sp-revision,.sun-daily,#sp-resume');
-      const banner=key==='tests'?$('#sp-kban'):null;
-      if(visible(banner)){ next=banner;shape='strip';hue=banner.querySelector('[data-k="0"].on')?1:0; }
-      else if(visible(region)){next=region;shape='strip'}
-    }
-    const changed=key!==lastView;
-    if(changed && !['gate','orbit','notes'].includes(key) && !exam && view){
-      const cards=Array.from(view.children).filter(el=>!el.matches('.hidden,.fixed,.sun-scene,#orbit-library')&&!el.querySelector('.sun-scene'));
-      cards.slice(0,4).forEach((card,i)=>play(card,[
-        {transform:'perspective(1100px) rotateY(-5deg) translateZ(-45px)',opacity:.64},
-        {transform:'none',opacity:1}
-      ],430,i*48));
-    }
-    if(changed){
-      if(!exam){
-        const surface=fullscreen?deck:gate?.querySelector('.bx')||notes?.querySelector('.w')||scene||deck;
-        if(surface&&surface.offsetWidth)play(surface,[
-          {transform:'perspective(1200px) translate3d(0,12px,-95px) rotateX(7deg) rotateY(-7deg)',opacity:.45},
-          {transform:'none',opacity:1}
-        ],610);
-      }
-      lastView=key;
-      step++;
-    }
-    const replace=next!==target||mode!==shape||tone!==hue||changed;
-    if(replace) {
-      mode=shape;tone=hue;
-      root.style.setProperty('--sun-tone',ink[hue]);
-      if(next!==target){
-        sizeWatch.disconnect();
-        target=next;
-        sizeWatch.observe(target);
-      }
-    }
-    if(!worker)return;
-    const reattach=canvas.parentNode!==target;
-    if(reattach)target.append(canvas);
-    const width=canvas.clientWidth, height=canvas.clientHeight;
-    if(!width||!height){send({run:false});frozen=true;return}
-    const d=Math.min(devicePixelRatio||1,1.55,1430/Math.max(width,height),Math.sqrt(1100000/(width*height)));
-    const size=[Math.max(1,Math.round(width*d)),Math.max(1,Math.round(height*d))];
-    const run=!still() && !(exam&&shape==='sky'&&document.body.classList.contains('exam-locked'));
-    const compact=innerWidth<=760;
-    const signature=[size,compact,run,mode,tone,mode==='deck'?deckStep:step].join('/');
-    if(signature!==previous || reattach || frozen || replace){
-      previous=signature;frozen=false;
-      send({size,compact,mode,tone,step:mode==='deck'?deckStep:step,run,still:!run});
-    }
-    lastRect=canvas.getBoundingClientRect();
-    if(run)send({scroll:(mode==='notes'?target.scrollTop:scrollY)/Math.max(1,innerHeight)});
+  const overlay=new MutationObserver(addControl);
+  function watchOverlay(){
+    const next=$('#sp-gate')||$('#sp-home');
+    if(host===next)return;
+    overlay.disconnect();
+    host=next;
+    if(host)overlay.observe(host,{childList:true});
+    addControl();
   }
-  document.addEventListener('orbit-viewer',schedule);
-  deck.addEventListener('orbit-change',({detail})=>{
-    deckTone=detail.tone;deckStep=detail.step;schedule();
+  new MutationObserver(watchOverlay).observe(document.body,{childList:true});
+  watchOverlay();
+  // Suspend decorative motion when the carousel or animated header leaves view.
+  const scenes=new IntersectionObserver(entries=>{
+    for (const entry of entries) entry.target.toggleAttribute('data-outside',!entry.isIntersecting);
   });
-  const watchViews=new MutationObserver(schedule);
-  function sections(){
-    watchViews.disconnect();
-    main.querySelectorAll(':scope>section[id^="view-"],#analysis-locked-gate,#mini-active-area,#sp-kban').forEach(el=>
-      watchViews.observe(el,{attributes:true,attributeFilter:['class'],childList:true}));
-    watchViews.observe(document.body,{attributes:true,attributeFilter:['class']});
-    schedule();
-  }
-  new MutationObserver(sections).observe(main,{childList:true});
-  new MutationObserver(syncOverlays).observe(document.body,{childList:true});
-  syncOverlays();sections();
-  document.addEventListener('DOMContentLoaded',sections);
-  document.addEventListener('sunny-motion',()=>{
-    if(still())animations.forEach(a=>a.cancel());
-    pauseLabel();schedule();
-  });
-  document.addEventListener('visibilitychange',()=>{
-    if(document.hidden){send({run:false});frozen=true}
-    else schedule();
-  });
-  addEventListener('pageshow',schedule);
-  addEventListener('resize',schedule,{passive:true});
-  document.addEventListener('scroll',schedule,{passive:true,capture:true});
-  let pointerTime=-100;
-  document.addEventListener('pointermove',e=>{
-    if(!worker||still()||!lastRect||e.timeStamp-pointerTime<30)return;
-    pointerTime=e.timeStamp;
-    const x=Math.max(-1,Math.min(1,(e.clientX-lastRect.left)/lastRect.width*2-1));
-    const y=Math.max(-1,Math.min(1,(e.clientY-lastRect.top)/lastRect.height*2-1));
-    send({pointer:[x,y]});
-    if(mode==='deck'&&e.pointerType==='mouse'){
-      deck.style.setProperty('--yaw',x*7+'deg');
-      deck.style.setProperty('--pitch',y*-5+'deg');
-    }
-  },{passive:true});
-  deck.addEventListener('pointerleave',()=>{
-    deck.style.removeProperty('--yaw');deck.style.removeProperty('--pitch');
-    send({pointer:[0,0]});
-  });
-  // Reveal individual cards on approach; never mask content that hasn't
-  // intersected and never animate the question/answer controls while scrolling.
-  if('IntersectionObserver' in window){
-    const arrivals=new IntersectionObserver(entries=>{
-      for(const {target:el,isIntersecting} of entries){
-        if(!isIntersecting)continue;
-        arrivals.unobserve(el);
-        if(!el.isConnected||$('#sp-gate,#sp-intro'))continue;
-        play(el,[{transform:'perspective(960px) translateY(15px) rotateX(-9deg) scale(.975)',opacity:.68},
-          {transform:'none',opacity:1}],470);
-      }
-    },{rootMargin:'0px 0px 15px'});
-    const lists=new MutationObserver(changes=>{
-      for(const {target,addedNodes,removedNodes} of changes){
-        for(const el of removedNodes)if(el.nodeType===1)arrivals.unobserve(el);
-        for(const el of addedNodes)if(el.nodeType===1&&el.matches('div:not(.hidden)'))arrivals.observe(el);
-      }
-    });
-    for(const list of document.querySelectorAll('#tests-grid,#vault-grid,#mistakes-list,#sp-list,#prep-body,#progress-kpis,#v4-goal-bar')){
-      lists.observe(list,{childList:true});
-      for(const el of list.children)arrivals.observe(el);
-    }
-    for(const el of document.querySelectorAll('#sp-resume,#device-app-bar,#sp-kban,#orbit-library'))arrivals.observe(el);
-  }
-  document.addEventListener('click',e=>{
-    const el=e.target.closest('button,summary,.nh');
-    if(!el||still()||el.disabled)return;
-    if(el.matches('#sp-home .ch,#sp-kban button,#prep-sub button,#sp-home .nh,.sun-daily button')){
-      send({step:++step});
-      schedule();
-    }
-    if(el.matches('.cbt-sub-tab,#btn-save-next,#btn-save-mark,#btn-mark-next,.mini-opt')){
-      play($('#sp-route progress')||el,[{filter:'brightness(1.6)'},{filter:'none'}],330);
-    }
-  },true);
+  scenes.observe($('#orbit-library'));
+  document.addEventListener('sunny-dashboard',()=>{
+    document.querySelectorAll('#sp-resume,#sp-kban,#device-app-bar,#view-tests>div:first-child').forEach(el=>scenes.observe(el));
+  },{once:true});
 })();

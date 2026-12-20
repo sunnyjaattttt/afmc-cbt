@@ -89,11 +89,6 @@
       if(h && !h.classList.contains('sun-book-title')){
         h.classList.add('sun-book-title');
         h.innerHTML='<svg aria-hidden="true" viewBox="0 0 56 48" fill="none" stroke="#94ebff" stroke-width="1.8" stroke-linejoin="round"><path fill="#343c8b" d="M28 13Q17 5 3 7V37Q17 35 28 42Q38 35 53 37V7Q39 6 28 13ZM28 13V42"/><path class="sun-page" fill="#a497ff" d="M28 13Q37 5 48 2V32L28 42Z"/><path d="M9 16L22 19M9 23L22 26"/></svg> Short Notes';
-        notes.querySelectorAll('.nh').forEach(el=>{
-          el.setAttribute('role','button'); el.tabIndex=0;
-          el.setAttribute('aria-expanded',String(!!el.nextElementSibling?.classList.contains('nb')));
-          el.onkeydown=e=>{if(e.key==='Enter' || e.key===' '){e.preventDefault();const key=el.dataset.x;el.click();Array.from(notes.querySelectorAll('.nh')).find(n=>n.dataset.x===key)?.focus({preventScroll:true})}};
-        });
       }
     }
     const notesObserver=new MutationObserver(()=>{

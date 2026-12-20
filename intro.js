@@ -1,10 +1,6 @@
 // Start the opening scene ahead of the paper data.
 (() => {
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  const sheet=document.createElement('link');
-  sheet.rel='stylesheet';
-  sheet.href='studio.css';
-  document.head.appendChild(sheet);
   function paused() {
     try { return reduced.matches || localStorage.getItem('afmc_anim_off')==='1'; }
     catch { return reduced.matches; }
@@ -12,10 +8,11 @@
   const css = document.createElement('style');
   css.textContent = `
   .orbit-stage{position:relative;isolation:isolate;overflow:hidden;color:#fff;font-family:system-ui,sans-serif;background:radial-gradient(ellipse at 44% 62%,#36236574,transparent 48%),radial-gradient(ellipse at 80% 5%,#133b5359,transparent 55%),#070812}
-  .orbit-stage canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:-1}
+  #sp-intro:before{content:'';width:min(122vw,116vh,940px);aspect-ratio:1;position:absolute;pointer-events:none;z-index:-1;background:url(halo.webp) center/contain no-repeat;animation:launchSky var(--duration) ease-out both}
+  @keyframes launchSky{from{opacity:.1;transform:rotate(-36deg) scale(.42)}60%{opacity:.9}to{transform:rotate(12deg) scale(1.12);opacity:.6}}
   .orbit-stage button{color:white;font:600 13px system-ui;cursor:pointer;border:1px solid #ffffff45;border-radius:30px;padding:0 18px;background:#101129ba;min-height:44px}
   .orbit-stage button:focus-visible{outline:3px solid #77eeff;outline-offset:2px}
-  #sp-intro{position:fixed;inset:0;z-index:2147483646;display:grid;place-items:center;overflow:hidden;background:radial-gradient(ellipse at 20% 50%,#10284a8c,transparent 54%),radial-gradient(ellipse at 90% 58%,#521c5b77,transparent 48%),#030512;transition:opacity .32s;touch-action:manipulation;--duration:4.2s}
+  #sp-intro{position:fixed;inset:0;z-index:2147483646;display:grid;place-items:center;overflow:hidden;background:radial-gradient(ellipse at 20% 50%,#10284a8c,transparent 54%),radial-gradient(ellipse at 90% 58%,#521c5b77,transparent 48%),#030512;transition:opacity .32s;touch-action:manipulation;--duration:1.25s}
   #sp-intro .launch-core{display:grid;place-items:center;position:absolute;inset:0;isolation:isolate;animation:launchOut var(--duration) both}
   #sp-intro .pulse{position:absolute;width:min(90vw,96vh);height:auto;overflow:visible;filter:drop-shadow(0 0 7px #50dcff);animation:launchTrace var(--duration) linear both}
   #sp-intro .launch-name{font:950 min(9.2vw,10vh)/1 system-ui;letter-spacing:-.064em;text-align:center;position:relative;padding:.15em;background:linear-gradient(120deg,#bbdfff 8%,white 37%,#8fedff 58%,#ebc4ff 78%,#fff);background-clip:text;color:transparent;animation:launchWord var(--duration) both}
@@ -39,7 +36,7 @@
 
   `;
   document.head.append(css);
-  function play(){
+  function play(replay=false){
     if(paused() || document.getElementById('sp-intro'))return;
     const host=document.createElement('div');
     host.className='orbit-stage';
@@ -56,22 +53,16 @@
       <div class="launch-top">✦ &nbsp; P C B &nbsp; / &nbsp; N E E T &nbsp; ✦</div>
       <div class="launch-track"></div><button type="button">Skip intro →</button>`;
     const prior=document.activeElement;
-    const stamp=performance.timeOrigin+performance.now(), duration=4200;
+    const duration=replay?3200:1250;
+    host.style.setProperty('--duration',duration+'ms');
     document.body.append(host);
-    let worker, done=false;
-    function frame(){
-      const d=Math.min(devicePixelRatio||1,1.75,1460/Math.max(innerWidth,innerHeight));
-      return {size:[Math.max(1,Math.round(innerWidth*d)),Math.max(1,Math.round(innerHeight*d))]};
-    }
-    function resize(){worker?.postMessage(frame())}
+    let done=false;
     function end(){
       if(done)return;
       done=true;
-      worker?.terminate();
       document.removeEventListener('keydown',key);
       document.removeEventListener('visibilitychange',end);
       reduced.removeEventListener('change',end);
-      removeEventListener('resize',resize);
       host.style.opacity='0';
       host.style.pointerEvents='none';
       if(prior?.isConnected && host.contains(document.activeElement))prior.focus({preventScroll:true});
@@ -84,19 +75,8 @@
     document.addEventListener('visibilitychange',end);
     host.querySelector('button').focus({preventScroll:true});
     setTimeout(end,duration);
-    if(window.Worker && HTMLCanvasElement.prototype.transferControlToOffscreen){
-      try {
-        const cv=document.createElement('canvas');
-        host.prepend(cv);
-        worker=new Worker('bg-worker.js');
-        const canvas=cv.transferControlToOffscreen();
-        worker.postMessage({...frame(),mode:'intro',tone:8,stamp,duration,canvas,run:true},[canvas]);
-        addEventListener('resize',resize);
-        worker.onerror=()=>worker.terminate();
-      } catch {worker?.terminate()}
-    }
   }
-  window.sunnyLaunch=play;
+  window.sunnyLaunch=()=>play(true);
   try {
     if(sessionStorage.getItem('sp_launch_v3'))return;
     sessionStorage.setItem('sp_launch_v3','1');

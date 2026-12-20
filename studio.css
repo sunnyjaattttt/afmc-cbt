@@ -277,13 +277,6 @@ html body #sp-revision .sp-row:nth-child(6){animation-delay:.2s}
 
 /* Particle stages. All atmospheric layers live below the interactive surface. */
 html:root{--sun-tone:#b092ff}
-.sun-cloud{position:absolute;inset:0;display:block;width:100%;height:100%;pointer-events:none;z-index:-1;border-radius:inherit}
-html body #sp-home>.sun-cloud,html body #sp-gate>.sun-cloud{position:fixed;inset:0;height:100%;width:100%}
-#sp-home>.sun-cloud{opacity:.43;mask-image:linear-gradient(to right,#000 0%,#0006 38%,#0006 62%,#000)}
-html body>header>.sun-cloud{opacity:.57;mask-image:linear-gradient(90deg,transparent,#000 54%,#0009)}
-.sun-paper header>.sun-cloud,#sp-route>.sun-cloud{opacity:.29}
-.sun-scene>.sun-cloud{opacity:.73;mask-image:linear-gradient(90deg,transparent 27%,#0006 54%,#000 74%)}
-#sp-kban>.sun-cloud,.sun-daily>.sun-cloud,#sp-revision>.sun-cloud,#sp-resume>.sun-cloud{opacity:.53;mask-image:linear-gradient(90deg,transparent 11%,black 90%)}
 html body main .sun-scene{background:radial-gradient(ellipse at 88% 0%,#161439,transparent 72%),#070a1c!important}
 html body main .sun-scene:before{opacity:.51}
 html body main .sun-scene:after{opacity:.45}
@@ -308,7 +301,7 @@ html body #sp-gate{display:flex;flex-direction:column;align-items:flex-start;jus
 html body #sp-gate .bx:first-child{
   flex:none;margin:auto;position:relative;isolation:isolate;box-sizing:border-box;padding:clamp(23px,3.5vw,42px);
   width:min(100%,445px);border-radius:26px;border:1px solid #e4eaff47!important;box-shadow:0 28px 90px #010211a6,inset 0 1px 1px #eef4ff33;
-  background:linear-gradient(137deg,#3a426753,#11172daa 48%,#391f534d),#10122cbb!important;backdrop-filter:blur(17px)}
+  background:linear-gradient(137deg,#3a426753,#11172daa 48%,#391f534d),#10122cbb!important}
 html body #sp-gate .bx h2{
   font:850 clamp(28px,3.5vw,40px)/1.09 system-ui;letter-spacing:-.055em;margin:0 0 12px;
   color:#eef1ff;background:linear-gradient(110deg,#fff 10%,#aee6ff 52%,#ffacf0 91%);background-clip:text;-webkit-text-fill-color:transparent}
@@ -343,19 +336,19 @@ html body #sp-home .w{padding-right:0}
 }
 @media(max-height:540px) and (max-width:760px){html body #sp-gate,html body #sp-gate:focus-within{padding:53px 16px 16px}}
 /* The glass deck is one perspective scene. No page or gesture interception. */
-#orbit-library{position:relative;isolation:isolate;overflow:hidden;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;
+#orbit-library{position:relative;isolation:isolate;overflow:hidden;overflow:clip;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;
   width:100%;border-radius:24px;color:#eef4ff;background:radial-gradient(ellipse at 52% 38%,#1724476b,transparent 55%),radial-gradient(ellipse at 0% 100%,#22124677,transparent 50%),#050718;
   border:1px solid #47508380;box-shadow:0 9px 30px #10173726;--face:clamp(196px,31vw,355px);--radius:calc(var(--face) * 1.36);
   font-family:system-ui,sans-serif;touch-action:pan-y pinch-zoom}
-#orbit-library:before{content:'';position:absolute;inset:0;z-index:-1;background:radial-gradient(ellipse at 17% 75%,var(--edge),transparent 37%),radial-gradient(ellipse at 94% 20%,var(--accent),transparent 31%);opacity:.24;animation:mistFlow 5.5s ease-in-out alternate infinite}
-.orbit-info{width:100%;box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;padding:19px 24px 0;pointer-events:none;
+#orbit-library:before{content:'';position:absolute;inset:0;z-index:-1;background:radial-gradient(ellipse at 17% 75%,var(--edge),transparent 37%),radial-gradient(ellipse at 94% 20%,var(--accent),transparent 31%);opacity:.24;animation:none}
+.orbit-info{position:relative;z-index:2;flex:none;width:100%;box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;padding:19px 24px 0;pointer-events:none;
   font:650 11px/1.5 system-ui;letter-spacing:.18em;text-transform:uppercase;text-shadow:0 1px 5px #050717}
 .orbit-info span:first-child:before{content:'';display:inline-block;width:7px;height:7px;margin-right:10px;vertical-align:1px;border-radius:50%;background:var(--accent);box-shadow:0 0 12px var(--accent)}
 .orbit-index{font-variant-numeric:tabular-nums}
 .orbit-deck{display:grid;place-items:center;width:100%;height:calc(var(--face) * .81 + 38px);perspective:calc(var(--face) * 3.3);transform-style:preserve-3d;
   cursor:grab;user-select:none;-webkit-user-select:none;touch-action:pan-y pinch-zoom;-webkit-tap-highlight-color:transparent}
 .orbit-face{position:relative;grid-area:1/1;width:var(--face);aspect-ratio:1.66;transform-origin:center;pointer-events:none;
-  transition:transform .79s cubic-bezier(.2,.73,.16,1),opacity .5s ease}
+  transition:transform .42s cubic-bezier(.2,.73,.16,1),opacity .29s ease}
 .orbit-glass{display:flex;flex-direction:column;align-items:center;justify-content:center;position:absolute;inset:0;isolation:isolate;
   border:1px solid #ffffff75;border-radius:clamp(16px,2vw,25px);overflow:hidden;background:
   radial-gradient(ellipse at 95% 99%,var(--tint),transparent 62%),
@@ -371,7 +364,7 @@ html body #sp-home .w{padding-right:0}
 .orbit-glass svg{width:14%;max-height:25%;color:var(--ink);filter:drop-shadow(0 2px 5px #050720)}
 .orbit-glass b{text-align:center;color:white;text-shadow:0 1px 12px #050720;font:750 clamp(18px,2.48vw,32px)/1.15 system-ui;letter-spacing:-.04em;margin:5% 0 2%}
 .orbit-glass small{color:#f2f5ff;font:550 clamp(11px,1vw,14px)/1.5 system-ui;text-shadow:0 1px 5px #050720}
-.orbit-nav{display:flex;align-items:center;justify-content:center;gap:12px;padding:0 12px 21px;position:relative}
+.orbit-nav{z-index:2;flex:none;display:flex;align-items:center;justify-content:center;gap:12px;padding:0 12px 21px;position:relative}
 #orbit-library .orbit-nav button{font:550 20px/1 system-ui;min-height:46px;min-width:46px;background:#0a0d23dc;border-radius:32px;border:1px solid #e0e9ff52;color:#fff;cursor:pointer}
 #orbit-library .orbit-nav .orbit-open{font-size:14px;min-width:min(181px,46vw);padding:0 13px;color:#0b1128;background:#f2f7ff;border-color:white;box-shadow:0 4px 30px #070c2880}
 #orbit-library .orbit-nav button:hover{box-shadow:0 0 22px color-mix(in srgb,var(--accent) 45%,transparent);border-color:var(--accent)}
@@ -396,7 +389,7 @@ html body #sp-home .w{padding-right:0}
 .orbit-info .orbit-expand:hover,html body #sp-gate #orbit-explore:hover{background:#363d68;border-color:#dcf3ff}
 html body #sp-gate #orbit-explore{position:fixed;z-index:1;left:27.7%;top:80%;transform:translateX(-50%);margin:0;white-space:nowrap;box-shadow:0 5px 20px #04051559}
 #orbit-viewer{box-sizing:border-box;position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;
-  padding:0;margin:0;border:none;background:#060716;overflow:hidden}
+  padding:0;margin:0;border:none;background:#060716;overflow:hidden;overflow:clip}
 #orbit-viewer:not([open]){display:none}
 #orbit-viewer::backdrop{background:#040512}
 body:has(#orbit-viewer[open]){overflow:hidden}
@@ -440,3 +433,48 @@ body:has(>#sp-gate) :is(header,main,.sun-landscape) *,body:has(>#sp-home) :is(he
 html body #sp-home .nt .nb,html body #sp-home .nt .nh{position:relative}
 html body #sp-home .nt .nb{background:#101733d9}
 html body #sp-home .nt:has(.nb) .nh .ar{box-shadow:0 0 18px #91bdff42}
+
+/* Keep the public shell independent of the question bank. */
+body[data-starting]>header,body[data-starting]>header+div.no-print,body[data-starting]>main,
+body[data-starting]>.sun-landscape,body[data-starting]>#fx-up,body[data-starting]>#fx-bar{display:none!important}
+#study-opening{position:fixed;inset:0;z-index:2147483400;display:grid;place-content:center;justify-items:center;gap:18px;
+  padding:24px;text-align:center;background:radial-gradient(circle at center,#192242,#060819 68%);color:#ddedff;font:600 16px/1.45 system-ui}
+#study-opening button{border-radius:30px;padding:12px 22px;background:#b5d8ff;color:#0b1636}
+#sp-gate~#study-opening{display:none}
+sunny-scan{display:block;min-height:30px;max-width:100%;width:fit-content}
+sunny-scan img{display:block;object-fit:contain;max-height:inherit;max-width:100%;height:auto}
+sunny-scan img:not([src]),#cbt-q-img:not([src]){min-height:30px;font:500 13px/1.5 system-ui;color:#444861}
+#sp-gate:after,#sp-home:after,#orbit-library:after{
+  content:'';pointer-events:none;z-index:-1;position:fixed;top:50%;left:27.7%;
+  width:min(58vw,99vh,940px);aspect-ratio:1;background:url(halo.webp) center/contain no-repeat;
+  transform:translate(-50%,-50%);animation:haloTurn 35s linear infinite}
+#sp-home:after{left:50%;top:20%;width:min(90vw,590px);opacity:.34}
+#orbit-library:after{position:absolute;left:50%;top:46%;opacity:.69;width:min(105%,790px);background-image:url(blue.webp);animation:cloudTurn 26s linear infinite}
+#orbit-viewer #orbit-library:after{width:min(125vw,110vh,1080px);top:50%}
+#orbit-library[data-tone=rose]:after{background-image:url(rose.webp)}
+#orbit-library[data-tone=aqua]:after{background-image:url(aqua.webp)}
+#orbit-library[data-tone=amber]:after{background-image:url(amber.webp)}
+@keyframes cloudTurn{0%{transform:translate(-50%,-50%) rotate(0)}50%{transform:translate(-50%,-50%) rotate(180deg) scale(.91)}100%{transform:translate(-50%,-50%) rotate(360deg)}}
+@keyframes haloTurn{to{transform:translate(-50%,-50%) rotate(360deg)}}
+@media(max-width:760px){#sp-gate:after{left:50%;top:clamp(62px,17svh,180px);width:min(91vw,49svh,530px)}}
+@media(max-width:760px) and (max-height:540px){#sp-gate:after{display:none}}
+.orbit-face[hidden]{display:none}
+body:has(#orbit-viewer[open]) #sp-gate:after,[data-outside]:before,[data-outside]:after,
+[data-outside] .orbit-glass:before,[data-outside] .sunny-sky:before,[data-outside] .sunny-sky:after{animation-play-state:paused!important}
+body .sun-landscape:before,body .sun-landscape:after,body .sun-landscape svg,html body #sp-route .sunny-sky:before{animation:none!important}
+html body #sp-home .w .nt:not(:has(.nb)):after{animation:none}
+html body #sp-home .w .nt[hidden]{display:none!important}
+@media (pointer:coarse),(max-width:960px) {
+  html body main .sunny-sky:before,html body header #f3-brand,html body #sp-kban h2,
+  html body header .nav-scroll button.bg-amber-500,html body #sp-kban .kseg button.on,html body #sp-resume button,
+  html body #sp-home .w h1{animation:none!important}
+  .orbit-glass:before{animation-iteration-count:1}
+  .sun-scene .sun-art{filter:none}
+}
+html.sp-lite body .sunny-sky:before,html.sp-lite body .sunny-sky:after,html.sp-lite #sp-home:after,
+html.sp-lite #sp-gate:after,html.sp-lite #orbit-library:after,html.sp-lite .orbit-glass:before{animation:none!important}
+@media screen {
+  #tests-grid>div,#vault-grid>div,#mistakes-list>div,#sp-list>div,#sp-home .nt{content-visibility:auto;contain-intrinsic-size:auto 110px}
+  #tests-grid>div{contain-intrinsic-size:auto 255px}
+  #omr-grid-container .divide-y>div{content-visibility:auto;contain-intrinsic-size:auto 36px}
+}

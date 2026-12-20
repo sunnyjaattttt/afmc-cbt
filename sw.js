@@ -3,41 +3,25 @@
  * Production-grade offline engine for Android Tablet Chrome PWA
  * ============================================================================ */
 
-const CACHE_VERSION = 'afmc-neet-cbt-16-v60';
+const CACHE_VERSION = 'afmc-neet-cbt-16-v61';
 const STATIC_CACHE = `${CACHE_VERSION}-static`;
 const RUNTIME_CACHE = `${CACHE_VERSION}-runtime`;
 
-// Core files required for full offline CBT launch
+// One version per release. The data files containing the scans are unchanged
+// from v60 and may be reused from that cache instead of downloading them twice.
 const PRECACHE_URLS = [
-  './',
-  './index.html',
-  './question-text.js',
-  './q-images-1.js',
-  './q-images-2.js',
-  './tests-extra.js',
-  './sol-images.js',
-  './english-data.js',
-  './features.js',
-  './intro.js',
-  './studio.css',
-  './auth.js',
-  './anim.js',
-  './readmark.js',
-  './home.js',
-  './notes-botany.js',
-  './notes-others.js',
-  './bgdots.js',
-  './fx2.js',
-  './fx3.js',
-  './fx4.js',
-  './bg-worker.js',
-  './manifest.json',
-  './icon-192.png',
-  './icon-512.png'
+  'index.html', 'utilities.css', 'studio.css', 'boot.js', 'auth.js', 'intro.js',
+  'anim.js', 'fx2.js', 'fx3.js', 'fx4.js', 'bgdots.js', 'manifest.json',
+  'icon-192.png', 'icon-512.png', 'halo.webp', 'blue.webp', 'aqua.webp',
+  'rose.webp', 'amber.webp', 'papers.js', 'question-text.js', 'scan-index.js',
+  'scans.js', 'study.js', 'english-data.js', 'features.js', 'readmark.js',
+  'home.js', 'notes-botany.js', 'notes-others.js'
 ];
-
-// Max wait time for network-first HTML updates before falling back to cache
-const NAVIGATION_TIMEOUT_MS = 4500; // (no longer blocks app start; see handleNavigationRequest)
+const SCAN_CACHE = 'afmc-neet-cbt-scans-v1';
+const SCAN_URLS = ['q-images-1.js','q-images-2.js','tests-extra.js','sol-images.js'];
+const absolute = file => new URL(file, self.registration.scope).href;
+const core = new Set(PRECACHE_URLS.map(absolute));
+const scans = new Set(SCAN_URLS.map(absolute));
 
 // Clean offline fallback page shown only if app was never cached yet
 const OFFLINE_FALLBACK_HTML = `<!DOCTYPE html>
@@ -79,194 +63,95 @@ const OFFLINE_FALLBACK_HTML = `<!DOCTYPE html>
  * Utility Helpers
  * ---------------------------------------------------------------------------- */
 
-function isSameOrigin(requestUrl) {
-  try {
-    return new URL(requestUrl).origin === self.location.origin;
-  } catch (err) {
-    return false;
-  }
-}
-
-function isNavigationRequest(request) {
-  return (
-    request.mode === 'navigate' ||
-    (request.method === 'GET' &&
-      (request.headers.get('accept') || '').includes('text/html'))
-  );
-}
-
-function isStaticAsset(urlString) {
-  return /\.(png|jpg|jpeg|webp|svg|ico|json|css|js|woff2?)(\?.*)?$/i.test(urlString);
-}
-
-async function fetchWithTimeout(request, timeoutMs) {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
-  try {
-    const response = await fetch(request, { signal: controller.signal });
-    return response;
-  } finally {
-    clearTimeout(timer);
-  }
-}
-
-async function safeCachePut(cacheName, request, response) {
-  if (!response || (!response.ok && response.type !== 'opaque')) return;
-  try {
-    const cache = await caches.open(cacheName);
-    await cache.put(request, response.clone());
-  } catch (err) {
-    // Ignore quota or transient storage errors without breaking fetch
-  }
-}
-
 async function precacheCoreAssets() {
   const cache = await caches.open(STATIC_CACHE);
-  const results = await Promise.allSettled(
-    PRECACHE_URLS.map(async (url) => {
-      const req = new Request(url, { cache: 'reload' });
-      const res = await fetch(req);
-      if (res && res.ok) {
-        await cache.put(url, res);
-      }
-    })
-  );
-  const failed = results.filter((r) => r.status === 'rejected').length;
-  if (failed > 0) {
-    console.warn(`[AFMC SW] ${failed} precache asset(s) skipped.`);
+  // Avoid installing half of a release on a flaky connection.
+  const queue = PRECACHE_URLS.slice();
+  async function copyNext() {
+    while (queue.length) {
+      const url = absolute(queue.shift());
+      const res = await fetch(url === absolute('index.html') ? absolute('./') : url,{cache:'no-cache'});
+      if (!res.ok) throw Error('Incomplete app cache');
+      await cache.put(url, res);
+    }
   }
+  await Promise.all([copyNext(),copyNext(),copyNext()]);
 }
 
-async function cleanupOldCaches() {
-  const keys = await caches.keys();
-  const allowed = new Set([STATIC_CACHE, RUNTIME_CACHE]);
-  await Promise.all(
-    keys
-      .filter((key) => !allowed.has(key))
-      .map((key) => caches.delete(key))
-  );
-}
-
-/* ----------------------------------------------------------------------------
- * Caching Strategies
- * ---------------------------------------------------------------------------- */
-
-/**
- * Network-First with timeout for HTML / navigation requests.
- * Ensures users get new GitHub Pages deployments automatically when online,
- * while launching instantaneously from cache when offline or on slow Wi-Fi.
- */
-async function handleNavigationRequest(request, event) {
-  // Serve the cached app instantly (no waiting for the 4 MB HTML over slow Wi-Fi),
-  // and refresh the cache in the background so the next open gets the newest version.
-  const cached =
-    (await caches.match(request, { ignoreSearch: true })) ||
-    (await caches.match('./index.html', { ignoreSearch: true })) ||
-    (await caches.match('./', { ignoreSearch: true }));
-
-  const refresh = fetchWithTimeout(request, 60000)
-    .then(async (networkResponse) => {
-      if (networkResponse && networkResponse.ok) {
-        await safeCachePut(STATIC_CACHE, './index.html', networkResponse.clone());
-        await safeCachePut(STATIC_CACHE, request, networkResponse.clone());
-      }
-      return networkResponse;
-    })
-    .catch(() => null);
-
-  if (cached) {
-    if (event && event.waitUntil) event.waitUntil(refresh);
-    return cached;
-  }
-
-  const fresh = await refresh;
-  if (fresh && fresh.ok) return fresh;
-
-  return new Response(OFFLINE_FALLBACK_HTML, {
-    status: 503,
-    headers: { 'Content-Type': 'text/html; charset=utf-8' }
-  });
-}
-
-/**
- * Stale-While-Revalidate for icons, manifest, scripts, and stylesheets.
- * Serves instantly from cache and refreshes silently in the background.
- */
-async function handleStaticAsset(request, event) {
-  const cached = await caches.match(request, { ignoreSearch: true });
-  const networkPromise = fetch(request)
-    .then(async (response) => {
-      await safeCachePut(RUNTIME_CACHE, request, response);
-      return response;
-    })
-    .catch(() => null);
-
-  if (cached) {
-    event.waitUntil(networkPromise);
-    return cached;
-  }
-
-  const fresh = await networkPromise;
-  if (fresh) return fresh;
-
-  return new Response('', { status: 504, statusText: 'Offline' });
-}
-
-/**
- * Safe Cache-First for external CDNs (optional Tailwind/Chart.js fallback).
- * Never crashes the app when offline.
- */
-async function handleExternalAsset(request) {
-  const cached = await caches.match(request);
+const loading = new Map();
+async function scanFile(url) {
+  const cache = await caches.open(SCAN_CACHE);
+  const cached = await cache.match(url);
   if (cached) return cached;
-  try {
-    const response = await fetch(request);
-    await safeCachePut(RUNTIME_CACHE, request, response);
-    return response;
-  } catch (err) {
-    return new Response('', { status: 204 });
+  if (!loading.has(url)) {
+    const request = (async () => {
+      const old = await caches.match(url,{cacheName:'afmc-neet-cbt-16-v60-static'}) ||
+                  await caches.match(url,{cacheName:'afmc-neet-cbt-16-v60-runtime'});
+      const res = old || await fetch(url);
+      if (res.ok) {
+        try { await cache.put(url, res.clone()); } catch {}
+      }
+      return res;
+    })();
+    loading.set(url,request);
+  }
+  try { return (await loading.get(url)).clone(); }
+  finally { loading.delete(url); }
+}
+
+async function offlineScans() {
+  // Fill offline scans one file at a time, after the app is already usable.
+  for (const url of scans) {
+    try { await scanFile(url); } catch {}
+  }
+  const keep = [STATIC_CACHE,RUNTIME_CACHE,SCAN_CACHE];
+  for (const name of await caches.keys()) {
+    if (name.startsWith('afmc-neet-cbt-16-v') && !keep.includes(name)) await caches.delete(name);
   }
 }
 
-/* ----------------------------------------------------------------------------
- * Service Worker Lifecycle Events
- * ---------------------------------------------------------------------------- */
+async function appFile(url) {
+  const cache = await caches.open(STATIC_CACHE);
+  const existing = await cache.match(url);
+  if (existing) return existing;
+  try {
+    const res = await fetch(url);
+    if (res.ok) {
+      try { await cache.put(url,res.clone()); } catch {}
+    }
+    return res;
+  } catch {
+    return new Response(OFFLINE_FALLBACK_HTML, {status:503,headers:{'Content-Type':'text/html; charset=utf-8'}});
+  }
+}
 
-self.addEventListener('install', (event) => {
-  event.waitUntil(
-    precacheCoreAssets().then(() => self.skipWaiting())
-  );
+async function externalAsset(request) {
+  const cache = await caches.open(RUNTIME_CACHE);
+  const cached = await cache.match(request);
+  if (cached) return cached;
+  const response = await fetch(request);
+  if (response.ok || response.type === 'opaque') {
+    try { await cache.put(request,response.clone()); } catch {}
+  }
+  return response;
+}
+
+self.addEventListener('install',event=>{
+  event.waitUntil(precacheCoreAssets().then(()=>self.skipWaiting()));
 });
-
-self.addEventListener('activate', (event) => {
-  event.waitUntil(
-    cleanupOldCaches().then(() => self.clients.claim())
-  );
-});
-
-self.addEventListener('fetch', (event) => {
-  const { request } = event;
+self.addEventListener('activate',event=>event.waitUntil(self.clients.claim()));
+self.addEventListener('fetch',event=>{
+  const request=event.request;
   if (request.method !== 'GET') return;
-
-  const url = request.url;
-  if (!url.startsWith('http://') && !url.startsWith('https://')) return;
-
-  if (isNavigationRequest(request)) {
-    event.respondWith(handleNavigationRequest(request, event));
+  const url=new URL(request.url);
+  if (url.origin!==self.location.origin) {
+    if (request.destination==='script') event.respondWith(externalAsset(request));
     return;
   }
-
-  if (isSameOrigin(url) && isStaticAsset(url)) {
-    event.respondWith(handleStaticAsset(request, event));
-    return;
-  }
-
-  if (!isSameOrigin(url)) {
-    event.respondWith(handleExternalAsset(request));
-    return;
-  }
-
-  event.respondWith(handleStaticAsset(request, event));
+  url.search='';
+  if (request.mode==='navigate' && url.href===absolute('./')) url.pathname+='index.html';
+  if (core.has(url.href)) event.respondWith(appFile(url.href));
+  else if (scans.has(url.href)) event.respondWith(scanFile(url.href));
 });
 
 /* ----------------------------------------------------------------------------
@@ -276,6 +161,11 @@ self.addEventListener('fetch', (event) => {
 self.addEventListener('message', (event) => {
   const data = event.data || {};
 
+  if (data.type === 'PREPARE_OFFLINE_SCANS') {
+    event.waitUntil(offlineScans());
+    return;
+  }
+
   if (data.type === 'SKIP_WAITING') {
     self.skipWaiting();
     return;
@@ -283,7 +173,7 @@ self.addEventListener('message', (event) => {
 
   if (data.type === 'CLEAR_CACHE') {
     event.waitUntil(
-      caches.keys().then((keys) => Promise.all(keys.map((k) => caches.delete(k))))
+      caches.keys().then((keys) => Promise.all(keys.filter(k => [STATIC_CACHE,RUNTIME_CACHE,SCAN_CACHE].includes(k)).map(k => caches.delete(k))))
     );
     return;
   }
