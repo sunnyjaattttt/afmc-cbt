@@ -1,66 +1,133 @@
-/* Sunny Prep — 5 extra effects: tap sparkles, neon active tab, 3D scroll-reveal, header shimmer, scroll bar + rocket.
-   Off in timed exam views. Disable: localStorage.setItem('afmc_anim_off','1') */
-(function () {
-  'use strict';
-  try { if (localStorage.getItem('afmc_anim_off') === '1') return; } catch (e) {}
-  try { if (matchMedia('(prefers-reduced-motion: reduce)').matches) return; } catch (e) {}
-  function inExam() { try { var s = window.suiteState && window.suiteState.view; return s === 'cbt' || s === 'omr'; } catch (e) { return false; } }
-  var st = document.createElement('style');
-  st.textContent =
-    '@property --fxa{syntax:"<angle>";inherits:false;initial-value:0deg}' +
-    '@keyframes fxSpin{to{--fxa:360deg}}@keyframes fxSweep{0%{transform:translateX(-130%) skewX(-20deg)}60%,100%{transform:translateX(330%) skewX(-20deg)}}' +
-    '@keyframes fxFlip{from{opacity:0;transform:perspective(800px) rotateX(-22deg) translateY(30px)}to{opacity:1;transform:none}}' +
-    '@keyframes fxRock{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}' +
-    /* 2 neon active tab */
-    '#tab-tests.bg-amber-500,#tab-cbt.bg-amber-500,#tab-omr.bg-amber-500,#tab-analysis.bg-amber-500,#tab-mini.bg-amber-500,#tab-mistakes.bg-amber-500,#tab-vault.bg-amber-500,#tab-progress.bg-amber-500,#tab-spoken.bg-amber-500,#tab-prep.bg-amber-500,#tab-notes.bg-amber-500{box-shadow:0 0 0 2px #fff6,0 0 14px 2px #fbbf24aa,0 0 28px #f59e0b66}' +
-    '#sp-kban{border:2px solid transparent!important;background:linear-gradient(#2a0610,#2a0610) padding-box,conic-gradient(from var(--fxa),#fcd34d,#7a1530,#fff6c8,#7a1530,#fcd34d) border-box!important;animation:kIn .5s both!important}' +
-    /* 3 reveal */
-    '.fx-rv{opacity:0}.fx-rv.fx-on{animation:fxFlip .6s cubic-bezier(.2,.8,.2,1) both}' +
-    /* 4 header shimmer */
-    
-    /* 5 scroll bar + rocket */
-    '#fx-bar{position:fixed;left:0;top:0;height:3px;width:0;z-index:2147483200;background:linear-gradient(90deg,#fcd34d,#f97316,#ef4444);box-shadow:0 0 8px #f59e0b;pointer-events:none}' +
-    '#fx-up{position:fixed;right:12px;bottom:70px;z-index:9300;width:44px;height:44px;border-radius:50%;border:2px solid #fcd34d;background:linear-gradient(135deg,#7a1530,#3a0812);color:#fcd34d;font-size:20px;display:none;box-shadow:0 6px 18px #0007;animation:fxRock 1.8s ease-in-out infinite}';
-  document.head.appendChild(st);
-
-  /* 1. tap sparkles */
-  var cv = document.createElement('canvas'); cv.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:2147483100';
-  var cx = cv.getContext('2d'), P = [], run = 0;
-  function size() { cv.width = innerWidth; cv.height = innerHeight; } size(); addEventListener('resize', size);
-  document.addEventListener('DOMContentLoaded', function () { document.body.appendChild(cv); });
-  if (document.body) document.body.appendChild(cv);
-  function loop() {
-    cx.clearRect(0, 0, cv.width, cv.height);
-    P = P.filter(function (q) { return q.l > 0; });
-    P.forEach(function (q) { q.x += q.vx; q.y += q.vy; q.vy += .12; q.l -= 1; cx.globalAlpha = Math.max(0, q.l / 38); cx.fillStyle = q.c; cx.beginPath(); cx.arc(q.x, q.y, q.r, 0, 6.3); cx.fill(); });
-    if (P.length) requestAnimationFrame(loop); else run = 0;
+// Background light contours stay below the UI. Entry effects never hide content
+// while waiting for an observer, even if animation is off or a view is very tall.
+(() => {
+  const root=document.documentElement;
+  const $=s=>document.querySelector(s);
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+  const deckMotion=document.createElement('div');
+  deckMotion.className='sun-landscape';
+  deckMotion.setAttribute('aria-hidden','true');
+  function contour(i) {
+    const y=188+i*3;
+    return '<path d="M-100 '+y+' C210 '+(-140+i*9)+' 348 '+(355-i*6)+' 630 '+(162+i*3)+' S1060 '+(-170+i*12)+' 1470 '+y+'"/>';
   }
-  document.addEventListener('pointerdown', function (e) {
-    if (inExam()) return;
-    var cs = ['#fcd34d', '#f97316', '#fff6c8', '#f43f5e'];
-    for (var i = 0; i < 12; i++) { var a = Math.random() * 6.3, v = Math.random() * 3.4 + 1; P.push({ x: e.clientX, y: e.clientY, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 1.4, r: Math.random() * 2.2 + 1, l: 38, c: cs[i % 4] }); }
-    if (!run) { run = 1; requestAnimationFrame(loop); }
-  }, true);
-
-  /* 3. 3D reveal on scroll */
-  var io = 'IntersectionObserver' in window ? new IntersectionObserver(function (es) { es.forEach(function (en) { if (en.isIntersecting) { en.target.classList.add('fx-on'); io.unobserve(en.target); } }); }, { threshold: .08 }) : null;
-  function scan() {
-    if (!io || inExam()) return;
-    Array.prototype.forEach.call(document.querySelectorAll('#tests-grid>div,.rounded-xl.shadow-sm,.rounded-2xl.shadow-sm'), function (el) {
-      if (el.__fx || el.closest('#view-cbt,#view-omr')) return; el.__fx = 1;
-      var r = el.getBoundingClientRect(); if (r.top < innerHeight && r.bottom > 0 && el.offsetParent !== null) return;
-      el.classList.add('fx-rv'); io.observe(el);
-    });
+  deckMotion.innerHTML=`<svg viewBox="0 0 1360 360" fill="none" preserveAspectRatio="none">
+   <defs><linearGradient id="sun-ink"><stop stop-color="#26a5ec"/><stop offset=".37" stop-color="#8273ff"/><stop offset=".7" stop-color="#e384f5"/><stop offset="1" stop-color="#608aff"/></linearGradient></defs>
+   <g stroke="url(#sun-ink)" stroke-width="1">${Array.from({length:32},(_,i)=>contour(i)).join('')}</g></svg>`;
+  document.body.append(deckMotion);
+  const bar=document.createElement('div'), up=document.createElement('button');
+  bar.id='fx-bar';
+  up.id='fx-up';up.type='button';up.textContent='↑';up.setAttribute('aria-label','Scroll to top');
+  up.onclick=()=>scrollTo({top:0,behavior:root.hasAttribute('data-motion-off')?'instant':'smooth'});
+  document.body.append(bar,up);
+  function scroll(){
+    const h=root.scrollHeight-innerHeight;
+    bar.style.transform='scaleX('+Math.max(0,Math.min(1,h>0?scrollY/h:0))+')';
+    up.hidden=scrollY<720 || !!$('#view-cbt:not(.hidden),#view-omr:not(.hidden)');
   }
-  setInterval(function () { if (!document.hidden) scan(); }, 3000);
+  addEventListener('scroll',scroll,{passive:true});
+  addEventListener('resize',scroll,{passive:true});
+  scroll();
+  const active=new Set();
+  let off=false;
+  try{off=localStorage.getItem('afmc_anim_off')==='1'}catch{}
+  const toggle=document.createElement('button');
+  toggle.id='sun-pause';
+  toggle.type='button';
+  const replay=document.createElement('button');
+  replay.type='button';
+  replay.id='sun-replay';
+  replay.title='Replay intro';
+  replay.setAttribute('aria-label',replay.title);
+  replay.innerHTML='<svg width="16" height="16" viewBox="0 0 20 20" aria-hidden="true"><path d="M6 3L17 10L6 17Z" fill="currentColor"/></svg><span>Replay intro</span>';
+  replay.onclick=()=>window.sunnyLaunch?.();
+  const controls=document.createElement('div');
+  controls.className='sun-controls';
+  controls.append(replay,toggle);
+  $('header>div>div:first-child')?.append(controls);
+  function preference() {
+    const still=off||reduced.matches;
+    root.toggleAttribute('data-motion-off',still);
+    toggle.title=still?'Enable animations':'Pause animations';
+    toggle.setAttribute('aria-label',toggle.title);
+    toggle.hidden=reduced.matches;
+    replay.hidden=still;
+    toggle.innerHTML=still?'<svg width="17" height="17" viewBox="0 0 20 20" aria-hidden="true"><path d="M6 3L17 10L6 17Z" fill="currentColor"/></svg>':'<svg width="16" height="16" viewBox="0 0 20 20" aria-hidden="true"><path d="M6 4V16M14 4V16" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>';
+    if(still) active.forEach(a=>a.cancel());
+    document.dispatchEvent(new Event('sunny-motion'));
+  }
+  toggle.onclick=()=>{
+    off=!off;
+    try{localStorage.setItem('afmc_anim_off',off?'1':'0')}catch{}
+    preference();
+  };
+  reduced.addEventListener('change',preference);
+  preference();
 
-  /* 5. scroll bar + rocket */
-  var bar = document.createElement('div'); bar.id = 'fx-bar';
-  var up = document.createElement('button'); up.id = 'fx-up'; up.textContent = '🚀'; up.onclick = function () { scrollTo({ top: 0, behavior: 'smooth' }); };
-  function mount() { document.body.appendChild(bar); document.body.appendChild(up); }
-  if (document.body) mount(); else document.addEventListener('DOMContentLoaded', mount);
-  addEventListener('scroll', function () {
-    var h = document.documentElement.scrollHeight - innerHeight, y = scrollY;
-    bar.style.width = (h > 0 ? y / h * 100 : 0) + '%'; up.style.display = (y > 700 && !inExam()) ? 'block' : 'none';
-  }, { passive: true });
+  const play=(el,steps,ms,delay=0)=>{
+    if(!el || !el.animate || root.hasAttribute('data-motion-off') || document.hidden)return;
+    const a=el.animate(steps,{duration:ms,delay,easing:'cubic-bezier(.18,.77,.23,1)',fill:'backwards'});
+    active.add(a);
+    a.onfinish=a.oncancel=()=>active.delete(a);
+  };
+  const enter=(el,index)=>play(el,[{translate:'0 12px',opacity:.78},{translate:'0 0',opacity:1}],370,index*44);
+  let current;
+  const main=$('main');
+  function viewChange(){
+    const view=main.querySelector(':scope>section[id^="view-"]:not(.hidden)');
+    if(!view || current===view)return;
+    current=view;
+    const exam=['view-cbt','view-omr'].includes(view.id);
+    document.body.classList.toggle('sun-paper',exam);
+    if(!exam){
+      Array.from(view.children).filter(el=>!el.matches('.hidden,.fixed,.sun-scene') && !el.querySelector('.sun-scene')).slice(0,5).forEach(enter);
+    }
+    if(!exam) {
+      const scene=view.querySelector('.sun-scene');
+      if(scene)play(scene.querySelector('svg'),[{opacity:.4,transform:'scale(.7) rotate(-18deg)'},{opacity:1,transform:'none'}],550);
+    }
+    const selected=$('header .nav-scroll .bg-amber-500');
+    if(selected){
+      const nav=selected.parentNode;
+      if(nav.scrollWidth>nav.clientWidth){
+        const left=selected.getBoundingClientRect().left-nav.getBoundingClientRect().left;
+        if(left<0 || left+selected.offsetWidth>nav.clientWidth)
+          nav.scrollLeft+=left-(nav.clientWidth-selected.offsetWidth)/2;
+      }
+    }
+    scroll();
+  }
+  const watcher=new MutationObserver(viewChange);
+  function connect(){
+    main.querySelectorAll(':scope>section[id^="view-"]').forEach(el=>watcher.observe(el,{attributes:true,attributeFilter:['class']}));
+    viewChange();
+  }
+  new MutationObserver(connect).observe(main,{childList:true});
+  connect();
+  // React to question changes only, not the timer or every keystroke.
+  const number=$('#cbt-q-num');
+  let prev=number?.textContent;
+  if(number)new MutationObserver(()=>{
+    if(number.textContent===prev)return;
+    prev=number.textContent;
+    if(current?.id!=='view-cbt')return;
+    play(number,[{boxShadow:'0 0 0 1px #61d7ff'},{boxShadow:'0 0 0 10px #61d7ff00'}],480);
+    play($('#cbt-q-text'),[{opacity:.64},{opacity:1}],185);
+  }).observe(number,{childList:true});
+  document.addEventListener('click',e=>{
+    const el=e.target.closest('button,summary,.nh');
+    if(!el || el.disabled || el.closest('#sp-intro,.sun-controls'))return;
+    if(el.closest('#cbt-options,#omr-grid-container')){
+      const row=el.closest('#cbt-options,#omr-grid-container');
+      const index=Array.from(row.querySelectorAll('button')).indexOf(el);
+      // Rendering an answer replaces the buttons. Pulse just the chosen marker.
+      requestAnimationFrame(()=>{
+        const chosen=row.querySelectorAll('button')[index];
+        if(!chosen?.matches('.option-selected,.bg-blue-600'))return;
+        play(chosen.firstElementChild || chosen,[{scale:'.82'},{scale:'1.14'},{scale:'1'}],310);
+      });
+      return;
+    }
+    play(el,[{scale:'.97'},{scale:'1'}],200);
+  },true);
 })();

@@ -1,124 +1,113 @@
-/* Sunny Prep intro — runs on a Web Worker + OffscreenCanvas so the heavy app load on the
-   main thread can never make the animation stutter. */
+// A spinning double helix closes into a toroidal light field. All coordinates are
+// projected from 3D in the worker so that parsing the papers can't stall the scene.
 'use strict';
-var cv = null;
-onmessage = function (ev) {
-  var d = ev.data;
-  if (d && d.canvas) { cv = d.canvas; start(d.W, d.H, d.dpr); }
+const TAU = Math.PI * 2;
+const {sin,cos,pow,min,max} = Math;
+const blend = (a,b,k) => a+(b-a)*k;
+function ease(x,a,b) {
+  const f = min(1,max(0,(x-a)/(b-a)));
+  return f*f*(3-2*f);
+}
+let g, width, height, stamp, handle, duration;
+const colors = ['#49dfff','#a887ff','#ff65c7','#97ffec'];
+const motes = [];
+let seed=317;
+function rand() { seed=seed*16807%2147483647; return seed/2147483647; }
+for(let i=0;i<750;i++) motes.push([rand()*TAU,rand(),rand(),rand()]);
+function line(x,y,xx,yy,color,a,w) {
+  g.globalAlpha=a;
+  g.strokeStyle=color;
+  g.lineWidth=w;
+  g.beginPath(); g.moveTo(x,y); g.lineTo(xx,yy); g.stroke();
+}
+function glow(x,y,r,k,a) {
+  g.globalAlpha=a;
+  g.drawImage(lights[k],x-r,y-r,2*r,2*r);
+}
+const lights=colors.map(c=>{
+  const bitmap=new OffscreenCanvas(80,80), b=bitmap.getContext('2d');
+  const grad=b.createRadialGradient(40,40,0,40,40,40);
+  for(const [at,ink] of [[0,'#fff'],[.06,'#ffffffee'],[.16,c+'ba'],[.4,c+'3f'],[1,c+'00']]) grad.addColorStop(at,ink);
+  b.fillStyle=grad; b.fillRect(0,0,80,80);
+  return bitmap;
+});
+function frame(){
+  const t=(performance.timeOrigin+performance.now()-stamp)/duration;
+  if(t>1.05)return;
+  const unit=min(width,height), shape=ease(t,.28,.64), dive=ease(t,.81,1);
+  const burst=pow(1-ease(t,0,.26),2);
+  const pulse=Math.exp(-pow((t-.555)/.095,2));
+  const tilt=blend(-.84+.25*sin(t*7), .18*cos(t*6),shape);
+  const scale=unit*(1+burst*1.1+dive*2);
+  g.setTransform(1,0,0,1,0,0);
+  g.clearRect(0,0,width,height);
+  g.translate(width/2,height*.49);
+  g.globalCompositeOperation='lighter';
+  // The stars race past the camera at entry and exit.
+  for(let i=0;i<motes.length;i++){
+    const [p,z,m,f]=motes[i];
+    const angle=p+t*(.22+f*.17), d=(z+.22*t+.36*shape+.48*dive)%1;
+    const r=unit*(.09+1.55*d*d);
+    const x=r*cos(angle), y=r*sin(angle);
+    const len=.002+.12*(burst+pulse+dive);
+    line(x,y,x*(1+len),y*(1+len),colors[i%4],m*(.12+.62*d),max(.7,unit*.002*f));
+    if(i%17===0)glow(x,y,unit*.013,i%4,.56);
+  }
+  g.rotate(tilt);
+  // Strands keep their position along the same parametric curve as it bends.
+  const N = width<1050?160:220;
+  function project(u,phase){
+    const p=TAU*u;
+    const a=p*2.55-t*12+phase;
+    const b=p+t*3.8;
+    const helixX=(u-.5)*1.42;
+    const radius=.156+.013*sin(p*4+t*10);
+    const twist=3*p-t*9+phase;
+    const ring=.395+.057*cos(twist)+.018*sin(5*b);
+    const x=blend(helixX,ring*cos(b),shape);
+    const y=blend(radius*sin(a),ring*sin(b)*(.85+.1*sin(7*t)),shape);
+    const z=blend(radius*cos(a),.114*sin(twist)+.09*cos(b),shape);
+    const depth=2.2/(2.2-z);
+    return [scale*depth*x,scale*depth*y,depth,.5+z*1.9];
+  }
+  for(let side=0;side<2;side++){
+    const k=side*2, color=colors[k];
+    for(let strand=0;strand<8;strand++){
+      let last=null;
+      for(let i=0;i<=N;i++){
+        const u=i/N;
+        const pt=project(u,side*Math.PI+strand*(.055+shape*.063));
+        const [x,y,d,l]=pt;
+        if(last)line(last[0],last[1],x,y,strand%3===1?colors[1]:color,
+          strand===0?.26+.57*l:.09+.28*l,unit*(strand===0?.0024:.0012)*d);
+        if(!strand && i%(N/40|0)===0){
+          if(!side && shape<.98){
+            const q=project(u,Math.PI);
+            const midX=(x+q[0])/2, midY=(y+q[1])/2;
+            line(x,y,midX,midY,color,.52*(1-shape),unit*.0026);
+            line(midX,midY,q[0],q[1],colors[2],.52*(1-shape),unit*.0026);
+          }
+          glow(x,y,unit*(.014+.022*l),k,.8);
+        }
+        last=pt;
+      }
+    }
+  }
+  // Lens flare follows the energy release, far behind the wordmark.
+  g.rotate(-tilt);
+  if(pulse>.005){
+    g.scale(1,.06);glow(0,0,unit*1.5,1,pulse*.84);
+    g.scale(1,1/.06);glow(0,0,unit*.53,0,pulse*.56);
+  }
+  handle=setTimeout(frame,28);
+}
+onmessage=({data})=>{
+  if(data.canvas) {
+    g=data.canvas.getContext('2d');
+    stamp=data.stamp; duration=data.duration;
+  }
+  if(!g)return;
+  clearTimeout(handle);
+  width=g.canvas.width=data.width; height=g.canvas.height=data.height;
+  frame();
 };
-function raf(fn) { return (self.requestAnimationFrame ? self.requestAnimationFrame(fn) : setTimeout(function () { fn(performance.now()); }, 16)); }
-
-function start(W, H, dpr) {
-  fetch('icon-192.png').then(function (r) { return r.blob(); }).then(createImageBitmap)
-    .then(function (bm) { run(bm, W, H, dpr); }, function () { run(null, W, H, dpr); });
-}
-
-function run(logo, W, H, dpr) {
-  cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
-  var ctx = cv.getContext('2d'); ctx.scale(dpr, dpr);
-  var fam = 'Georgia, "Times New Roman", serif';
-
-  var logoS = Math.min(H * 0.30, W * 0.42, 260);
-  var logoX = W / 2 - logoS / 2, logoY = H * 0.07;
-  var big = Math.min(H * 0.105, 120);
-  var off = new OffscreenCanvas(W, H), o = off.getContext('2d');
-  o.fillStyle = '#fff'; o.textAlign = 'center'; o.textBaseline = 'middle';
-  o.font = 'bold ' + big + 'px ' + fam;
-  var mw = o.measureText('SUNNY PREP').width;
-  if (mw > W * 0.82) { big = big * (W * 0.82) / mw; o.font = 'bold ' + big + 'px ' + fam; }
-  var TY = logoY + logoS + big * 0.95;
-  o.fillText('SUNNY PREP', W / 2, TY);
-
-  var pts = [], shades = ['#fff0cc', '#ffd27a', '#f5b942', '#d9961a'];
-  var tStep = Math.max(2, Math.round(big / 34)), td = o.getImageData(0, 0, W, H).data;
-  for (var y = 0; y < H; y += tStep) for (var x = 0; x < W; x += tStep)
-    if (td[(y * W + x) * 4 + 3] > 128) pts.push([x, y, (Math.random() * 3) | 0, 0]);
-  var tDot = tStep * 0.42;
-
-  var lStep = Math.max(2, Math.round(logoS / 85));
-  if (logo) {
-    var ls = Math.round(logoS), lc = new OffscreenCanvas(ls, ls), l = lc.getContext('2d');
-    l.drawImage(logo, 0, 0, ls, ls);
-    var ld = l.getImageData(0, 0, ls, ls).data;
-    for (var yy = 0; yy < ls; yy += lStep) for (var xx = 0; xx < ls; xx += lStep) {
-      var i4 = (yy * ls + xx) * 4;
-      if (ld[i4 + 3] < 128) continue;
-      var lum = 0.3 * ld[i4] + 0.59 * ld[i4 + 1] + 0.11 * ld[i4 + 2];
-      var mx = Math.max(ld[i4], ld[i4 + 1], ld[i4 + 2]), mn = Math.min(ld[i4], ld[i4 + 1], ld[i4 + 2]);
-      if (lum < 95 || (mx - mn) / (mx || 1) < 0.26) continue;
-      pts.push([logoX + xx, logoY + yy, lum > 200 ? 0 : lum > 160 ? 1 : lum > 125 ? 2 : 3, 1]);
-    }
-  }
-  var lDot = lStep * 0.42;
-  if (!pts.length) { postMessage('done'); return; }
-
-  pts.sort(function (a, b) { return a[2] - b[2]; });
-  var N = pts.length, R = Math.max(W, H);
-  var tx = new Float32Array(N), ty = new Float32Array(N), sx = new Float32Array(N), sy = new Float32Array(N),
-      dl = new Float32Array(N), rr = new Float32Array(N), ci = new Uint8Array(N);
-  for (var m = 0; m < N; m++) {
-    var s0 = pts[m]; tx[m] = s0[0]; ty[m] = s0[1]; ci[m] = s0[2];
-    var a = Math.random() * 6.2832, r = R * (0.45 + Math.random() * 0.6);
-    sx[m] = W / 2 + Math.cos(a) * r; sy[m] = H / 2 + Math.sin(a) * r;
-    dl[m] = Math.random() * 450; rr[m] = s0[3] ? lDot : tDot;
-  }
-  pts = null;
-  var quotes = [
-    ['Aaj ka ek ghanta, kal ki rank badal deta hai.', 'Today’s one hour changes tomorrow’s rank.'],
-    ['Wardi ka sapna roz ki mehnat se banta hai.', 'The uniform is built one steady day at a time.'],
-    ['Thakna mana hai, rukna bilkul nahi.', 'Rest if you must, but never quit.'],
-    ['Har galat jawab ek seekh hai, har seekh ek number.', 'Every mistake is a lesson, every lesson a mark.'],
-    ['Jo aaj padhega, wahi kal pehchana jayega.', 'The one who studies today is the one remembered tomorrow.'],
-    ['Chhote kadam, roz ke — yahi manzil tak pahunchate hain.', 'Small steps, every day, reach the destination.'],
-    ['Bheed se alag soch, bheed se zyada mehnat.', 'Think apart from the crowd, work harder than it.'],
-    ['Aaj ka sangharsh, kal ki pehchan.', 'Today’s struggle is tomorrow’s identity.']
-  ];
-  var quote = quotes[(Math.random() * quotes.length) | 0];
-  var stars = [];
-  for (var k = 0; k < 60; k++) stars.push([Math.random() * W, Math.random() * H, 0.6 + Math.random() * 1.2, Math.random() * 6.28]);
-
-  var T0 = null, TRAVEL = 1400, HOLD = 3800, QY = TY + big * 1.35, sent = false;
-  function frame(now) {
-    if (T0 === null) T0 = now;
-    var el = now - T0;
-    ctx.clearRect(0, 0, W, H);
-    var k2, st;
-    ctx.fillStyle = '#ffe7b0';
-    for (k2 = 0; k2 < stars.length; k2++) {
-      st = stars[k2];
-      ctx.globalAlpha = 0.12 + 0.3 * (0.5 + 0.5 * Math.sin(el / 700 + st[3]));
-      ctx.fillRect(st[0], st[1], st[2], st[2]);
-    }
-    ctx.globalAlpha = Math.min(1, el / 350);
-    var cur = -1;
-    for (var j = 0; j < N; j++) {
-      if (ci[j] !== cur) { cur = ci[j]; ctx.fillStyle = shades[cur]; }
-      var t = (el - dl[j]) / TRAVEL; t = t < 0 ? 0 : t > 1 ? 1 : t;
-      var e = 1 - (1 - t) * (1 - t) * (1 - t);
-      var x = sx[j] + (tx[j] - sx[j]) * e, y = sy[j] + (ty[j] - sy[j]) * e, d = rr[j] * 2;
-      ctx.fillRect(x - rr[j], y - rr[j], d, d);
-    }
-    ctx.globalAlpha = 1;
-    var la = Math.min(1, Math.max(0, (el - (TRAVEL + 350)) / 600));
-    if (la > 0) {
-      var lw = W * 0.34 * la, ly = TY + big * 0.78;
-      var g = ctx.createLinearGradient(W / 2 - lw, 0, W / 2 + lw, 0);
-      g.addColorStop(0, 'rgba(245,185,66,0)'); g.addColorStop(0.5, 'rgba(255,215,130,.95)'); g.addColorStop(1, 'rgba(245,185,66,0)');
-      ctx.fillStyle = g; ctx.fillRect(W / 2 - lw, ly, lw * 2, 2);
-    }
-    var ta = Math.min(1, Math.max(0, (el - (TRAVEL + 700)) / 700));
-    if (ta > 0) {
-      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      var fs = Math.max(15, Math.min(W * 0.034, 28));
-      ctx.globalAlpha = ta; ctx.fillStyle = '#ffe7b0'; ctx.font = 'italic 600 ' + fs + 'px ' + fam;
-      ctx.fillText(quote[0], W / 2, QY, W * 0.9);
-      ctx.globalAlpha = ta * 0.7; ctx.fillStyle = '#f5c97a'; ctx.font = '500 ' + (fs * 0.72) + 'px sans-serif';
-      ctx.fillText(quote[1], W / 2, QY + fs * 1.6, W * 0.9);
-      ctx.globalAlpha = 1;
-    }
-    if (el > TRAVEL + 700 + HOLD) { if (!sent) { sent = true; postMessage('done'); } return; }
-    raf(frame);
-  }
-  postMessage('ready');
-  raf(frame);
-}

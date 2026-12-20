@@ -125,7 +125,7 @@
     html body #sp-kban .kseg button:not(.on){color:#e3eaff!important}
     html body #tests-grid.kg .btn-open-cbt{background:linear-gradient(110deg,#34308d,#5a38b7,#154fa1)!important;color:white!important}
     html body #tests-grid.kg>div:before{background:linear-gradient(#70e6ff,#9a81ff,#ff98d3)!important}
-    body main section:not(.hidden)>div:first-child:not(.fixed),#sp-home .w{animation:sunnyRise .42s ease-out}
+    body main .sun-scene h2{animation:sunnyRise .35s ease-out}
     body main button{transition:box-shadow .2s,scale .18s}
     body main button:active{scale:.97}
     #sp-home .sunny-sky,#sp-gate .sunny-sky{opacity:.45}
@@ -143,6 +143,13 @@
     @media(max-width:680px){body>header #header-timer-wrap:not(.hidden){flex-basis:100%}body>header img{width:34px!important;height:34px!important}}
     @media print{.sunny-sky{display:none}}
   `;
+  style.textContent += `
+    #sp-route .sunny-sky,.sun-daily .sunny-sky{opacity:.35}
+    html:root[data-motion-off] body *,html:root[data-motion-off] body *::before,html:root[data-motion-off] body *::after,
+    html:root[data-motion-off] body header #f3-brand,html:root[data-motion-off] body header .nav-scroll button.bg-amber-500,
+    html:root[data-motion-off] body #sp-kban .kseg button.on,html:root[data-motion-off] body #sp-kban h2,html:root[data-motion-off] body #sp-resume button{
+      animation:none!important;transition:none!important}
+  `;
   document.head.append(style);
   function decorate(el){
     if(!el || el.querySelector(':scope > .sunny-sky'))return;
@@ -152,18 +159,23 @@
     el.append(sky);
   }
   function refresh(){
-    document.querySelectorAll('body>header,#view-tests>div:first-child,#sp-resume,#device-app-bar,#sp-kban,#sp-gate,#sp-home').forEach(decorate);
+    document.querySelectorAll('body>header,#view-tests>div:first-child,#sp-resume,#device-app-bar,#sp-kban,#sp-gate,#sp-home,#sp-route,#sp-revision,.sun-daily').forEach(decorate);
     const exam=document.querySelector('#view-cbt:not(.hidden),#view-omr:not(.hidden)');
+    const notes=document.getElementById('sp-home');
+    if(notes && !notes.dataset.watchSky){
+      notes.dataset.watchSky='1';
+      new MutationObserver(()=>decorate(notes)).observe(notes,{childList:true});
+    }
     const banner=document.getElementById('sp-kban');
     if(banner && !banner.dataset.skyWatch){banner.dataset.skyWatch='1';watch.observe(banner,{childList:true})}
-    root.toggleAttribute('data-study-still',!!exam || document.hidden || disabled);
+    root.toggleAttribute('data-study-still',!!exam || document.hidden || root.hasAttribute("data-motion-off"));
   }
-  let disabled=false;
-  try{disabled=localStorage.getItem('afmc_anim_off')==='1'}catch{}
+  document.addEventListener('sunny-motion',refresh);
   const watch=new MutationObserver(refresh);
   for(const id of ['view-cbt','view-omr'])watch.observe(document.getElementById(id),{attributes:true,attributeFilter:['class']});
-  for(const node of [document.body,document.getElementById('view-tests')])watch.observe(node,{childList:true});
+  for(const node of [document.body,document.getElementById('view-tests'),document.getElementById('analysis-content-wrap')])watch.observe(node,{childList:true});
   document.addEventListener('visibilitychange',refresh);
   document.addEventListener('DOMContentLoaded',refresh);
   refresh();
 })();
+
