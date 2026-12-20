@@ -205,24 +205,24 @@
 
   function notesView(editId) {
     var all = loadN(), list = all.filter(function (n) { return (fsub === 'All' || n.s === fsub) && (!q || (n.t + ' ' + n.b).toLowerCase().indexOf(q.toLowerCase()) >= 0); });
-    var h = '<div class="w"><button class="bt s" id="nt-back">← Back</button><h1 style="font-size:clamp(24px,6vw,36px)">📝 Short Notes</h1><p class="sub">Tumhare apne notes. Sirf tumhare phone me save hote hain.</p>';
+    var h = '<div class="w"><button class="bt s" id="nt-back">← Back</button><h1 style="font-size:clamp(24px,6vw,36px)">📝 Short Notes</h1><p class="sub">Chapter dabao, notes khul jayenge.</p>';
     h += '<div>' + ['All'].concat(SUBJ).map(function (s) { return '<button class="ch' + (s === fsub ? ' on' : '') + '" data-f="' + s + '">' + s + '</button>'; }).join('') + '</div>';
-    h += '<input id="nt-q" placeholder="Search notes…" value="' + esc(q) + '"><button class="bt p" id="nt-new">+ Naya note</button>';
+    h += '<input id="nt-q" placeholder="Search notes…" value="' + esc(q) + '">';
     var ed = editId ? all.filter(function (n) { return n.id === editId; })[0] : null;
     if (editId === 'new' || ed) {
       ed = ed || { s: fsub === 'All' ? 'Physics' : fsub, t: '', b: '' };
       h += '<div class="nt"><select id="nt-s">' + SUBJ.map(function (s) { return '<option' + (s === ed.s ? ' selected' : '') + '>' + s + '</option>'; }).join('') + '</select><input id="nt-t" placeholder="Title (chapter / topic)" value="' + esc(ed.t) + '"><textarea id="nt-b" rows="8" placeholder="Apne notes yahan likho…">' + esc(ed.b) + '</textarea><button class="bt p" id="nt-save">Save</button><button class="bt s" id="nt-cancel">Cancel</button></div>';
     }
-    if (!list.length && !editId) h += '<div class="nt" style="text-align:center;color:#d9b9a8">Abhi koi note nahi. <b>+ Naya note</b> dabao aur apne khud ke notes likho.</div>';
+    if (!list.length && !editId) h += '<div class="nt" style="text-align:center;color:#d9b9a8">Is subject me abhi koi chapter nahi.</div>';
     list = list.map(function (n, i) { return [n, i]; }).sort(function (a, b) { return (SUBJ.indexOf(a[0].s) < 0 ? 9 : SUBJ.indexOf(a[0].s)) - (SUBJ.indexOf(b[0].s) < 0 ? 9 : SUBJ.indexOf(b[0].s)) || a[1] - b[1]; }).map(function (x) { return x[0]; });
     list.forEach(function (n) {
       var isOpen = !!openIds[n.id], mmOn = isOpen && (mmPref[n.id] != null ? mmPref[n.id] : n.s === 'Botany');
       h += '<div class="nt"><div class="nh" data-x="' + n.id + '"><span style="font-size:11px;color:#d9b9a8;display:block">' + esc(n.s) + '</span><b>' + esc(n.t || 'Untitled') + '</b><u class="ar">' + (isOpen ? '▾' : '▸') + '</u></div>' +
-        (isOpen ? '<div class="nb" data-mm="' + (mmOn ? 1 : 0) + '" style="margin-top:8px;font-size:15px;line-height:1.55">' + (!(n.b || '').trim() ? '<i style="opacity:.7">Abhi khali hai — Edit dabake apne notes likho.</i>' : (mmOn ? mmHtml(n) : md(n.b))) + '</div><button class="bt p" data-m="' + n.id + '">' + (mmOn ? '📄 Normal view' : '🧠 Mind map') + '</button><button class="bt s" data-e="' + n.id + '">Edit</button><button class="bt r" data-d="' + n.id + '">Delete</button>' : '') + '</div>';
+        (isOpen ? '<div class="nb" data-mm="' + (mmOn ? 1 : 0) + '" style="margin-top:8px;font-size:15px;line-height:1.55">' + (!(n.b || '').trim() ? '<i style="opacity:.7">Abhi khali hai — Edit dabake apne notes likho.</i>' : (mmOn ? mmHtml(n) : md(n.b))) + '</div><button class="bt p" data-m="' + n.id + '">' + (mmOn ? '📄 Normal view' : '🧠 Mind map') + '</button>' : '') + '</div>';
     });
     ov.innerHTML = h + '</div>';
     document.getElementById('nt-back').onclick = close;
-    document.getElementById('nt-new').onclick = function () { notesView('new'); };
+    var nn = document.getElementById('nt-new'); if (nn) nn.onclick = function () { notesView('new'); };
     document.getElementById('nt-q').oninput = function (e) { q = e.target.value; var p = e.target.selectionStart; notesView(editId); var el = document.getElementById('nt-q'); el.focus(); el.setSelectionRange(p, p); };
     Array.prototype.forEach.call(ov.querySelectorAll('[data-f]'), function (b) { b.onclick = function () { fsub = b.dataset.f; notesView(); }; });
     Array.prototype.forEach.call(ov.querySelectorAll('[data-x]'), function (hd) { hd.onclick = function () { var id = hd.getAttribute('data-x'); openIds[id] = !openIds[id]; var y = ov.scrollTop; notesView(); ov.scrollTop = y; }; });
