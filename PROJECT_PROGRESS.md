@@ -13,15 +13,15 @@ Base 8dcb224 on main. This is an incremental preview. No production reset.
 ## Delivery checklist
 
 1. Design system and accessible controls — in progress
-2. Plan entry, navigation and recovery — pending
-3. Exam isolation, timestamps, submission and results — pending
-4. IST countdown — pending official verification
+2. Plan entry, navigation and recovery — in progress
+3. Exam isolation, timestamps, submission and results — in progress
+4. IST countdown — personal target implemented, official date unverified
 5. English content, flashcards, quizzes and interviews — pending
-6. Real performance calculations, filters and charts — pending
+6. Real performance calculations, filters and charts — in progress
 7. Prep scheduling, revision and resources — pending
 8. Focus recovery and reports — pending
 9. Shared Pomodoro engine and Vault — pending
-10. Mistake history, practice and scheduling — pending
+10. Mistake history, practice and scheduling — in progress
 11. Backup, preview, explicit reset and recovery — pending. Do not execute on production.
 12. Responsive testing at 320, 360, 375, 390, 412, 430, 768, 1024 and 1440 px — pending
 
@@ -42,3 +42,7 @@ Removed OMR, pause and old reset controls. Added persistent expiry, recovery, gu
 IST date and time, milestones and completed state. No upcoming official date verified. Pending mobile verification and digit transition review.
 
 Local DOM checks passed for Commander, Warrior and Cadet. Checked paper counts 82, 16 and 66 respectively, navigation restriction, answer selection and expiry. No production attempts modified.
+
+### 6 and 10 · Reports and practice
+
+Added filtered charts, comparison, chapter recommendations and per-question retry records with categories, scheduling, bookmarks, notes and mastery. New mini submissions record history. All three plan smoke tests still pass. Pending numerical regression fixtures, English integration and older attempt history where data is unavailable.

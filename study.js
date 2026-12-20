@@ -276,9 +276,9 @@ function switchView(v) {
   }
   if (v === 'cbt') renderCBT();
   if (v === 'analysis') renderAnalysis();
-  if (v === 'mistakes' && typeof window.renderMistakesView === 'function') window.renderMistakesView();
+  if (v === 'mistakes') studyInsights.mistakes();
   if (v === 'vault' && typeof window.renderVaultView === 'function') window.renderVaultView();
-  if (v === 'progress' && typeof window.renderProgressView === 'function') window.renderProgressView();
+  if (v === 'progress') studyInsights.analytics();
   if (v === 'mini' && typeof window.initMiniTestView === 'function') window.initMiniTestView();
   if (v === 'spoken' && typeof window.initSpokenView === 'function') window.initSpokenView();
   const sfBtn = document.getElementById('btn-scratch-float');
@@ -1831,7 +1831,7 @@ if (typeof window.Chart === 'undefined') {
   let miniAns = {};
   let miniTimer = null;
   let miniSecLeft = 0;
-  let miniSubmitted = false;
+  let miniSubmitted = false, miniStartedAt;
 
   function loadMiniTracker() {
     try {
@@ -2041,6 +2041,7 @@ if (typeof window.Chart === 'undefined') {
   function finishMiniTest() {
     if (miniSubmitted) return;
     miniSubmitted = true;
+    recordMini(miniQs,miniAns,miniStartedAt);
     stopMiniTimer();
     const tr = loadMiniTracker();
     let c = 0, w = 0, s = 0, unkeyed = 0;
@@ -2184,7 +2185,7 @@ if (typeof window.Chart === 'undefined') {
 
     miniQs = selected;
     miniAns = {};
-    miniSubmitted = false;
+    miniSubmitted = false; miniStartedAt=Date.now();
     miniSecLeft = miniQs.length * 60;
     stopMiniTimer();
     const tb = document.getElementById('mini-timer-badge');
