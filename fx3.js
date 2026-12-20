@@ -12,10 +12,10 @@
     '#hdr-test-title,#hdr-test-badge{display:none!important}#f3-brand{font-weight:900;font-size:clamp(20px,5.4vw,30px);letter-spacing:.14em;line-height:1.1;background:linear-gradient(100deg,#b8862b 0%,#fff3c4 22%,#d4a037 40%,#fff8dc 55%,#b8862b 75%,#f6d36b 100%);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:f3Foil 6s linear infinite;filter:drop-shadow(0 1px 0 #00000066)}' +
     'header h2{background:linear-gradient(100deg,#b8862b 0%,#fff3c4 22%,#d4a037 40%,#fff8dc 55%,#b8862b 75%,#f6d36b 100%);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent!important;animation:f3Foil 6s linear infinite;filter:drop-shadow(0 1px 0 #00000055)}' +
     /* 2 frosted glass cards (tests view only) */
-    '#view-tests #tests-grid>div{background:linear-gradient(145deg,#ffffffee,#fff8e6cc)!important;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid #ffffffaa!important;box-shadow:0 8px 28px #4a0b1526,inset 0 1px 0 #fff,inset 0 -1px 0 #4a0b1514!important;transition:transform .2s,box-shadow .2s}' +
+    '#view-tests #tests-grid>div{background:linear-gradient(145deg,#ffffffee,#fff8e6cc)!important;border:1px solid #ffffffaa!important;box-shadow:0 8px 28px #4a0b1526,inset 0 1px 0 #fff,inset 0 -1px 0 #4a0b1514!important;transition:transform .2s,box-shadow .2s}' +
     '#view-tests #tests-grid>div:hover,#view-tests #tests-grid>div:active{transform:translateY(-3px);box-shadow:0 16px 36px #4a0b1540,inset 0 1px 0 #fff!important}' +
     /* 3 spotlight */
-    '#f3-spot{position:fixed;left:0;top:0;width:340px;height:340px;margin:-170px 0 0 -170px;border-radius:50%;pointer-events:none;z-index:2147483050;background:radial-gradient(circle,#ffd27a38 0%,#ffd27a14 40%,transparent 70%);mix-blend-mode:soft-light;opacity:0;transition:opacity .4s}' +
+    '#f3-spot{position:fixed;left:0;top:0;width:340px;height:340px;margin:-170px 0 0 -170px;border-radius:50%;pointer-events:none;z-index:2147483050;background:radial-gradient(circle,#ffd27a38 0%,#ffd27a14 40%,transparent 70%);opacity:0;transition:opacity .4s}' +
     /* 4 typewriter */
     '#f3-tw:after{content:"▌";margin-left:2px;color:#fcd34d;animation:f3Blink 1s steps(1) infinite}' +
     /* 5 glossy buttons */

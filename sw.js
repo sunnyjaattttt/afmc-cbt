@@ -3,7 +3,7 @@
  * Production-grade offline engine for Android Tablet Chrome PWA
  * ============================================================================ */
 
-const CACHE_VERSION = 'afmc-neet-cbt-16-v53';
+const CACHE_VERSION = 'afmc-neet-cbt-16-v54';
 const STATIC_CACHE = `${CACHE_VERSION}-static`;
 const RUNTIME_CACHE = `${CACHE_VERSION}-runtime`;
 
@@ -26,6 +26,7 @@ const PRECACHE_URLS = [
   './bgdots.js',
   './fx2.js',
   './fx3.js',
+  './fx4.js',
   './bg-worker.js',
   './manifest.json',
   './icon-192.png',

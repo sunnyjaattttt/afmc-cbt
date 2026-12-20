@@ -172,8 +172,7 @@
     '@keyframes hmGrad{0%{background-position:0 50%}100%{background-position:200% 50%}}@keyframes kIn{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}@keyframes kSh{0%{transform:translateX(-130%) skewX(-20deg)}55%,100%{transform:translateX(280%) skewX(-20deg)}}' +
     '#tests-grid.kg>div{position:relative;overflow:hidden;animation:kIn .5s both}#tests-grid.kg>div:nth-child(2){animation-delay:.05s}#tests-grid.kg>div:nth-child(3){animation-delay:.1s}#tests-grid.kg>div:nth-child(4){animation-delay:.15s}#tests-grid.kg>div:nth-child(n+5){animation-delay:.2s}' +
     '#tests-grid.kg>div:before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:linear-gradient(#fcd34d,#b45309)}' +
-    '#tests-grid.kg>div:after{content:"";position:absolute;top:0;left:0;width:35%;height:100%;pointer-events:none;background:linear-gradient(90deg,transparent,#fcd34d44,transparent);animation:kSh 6s ease-in-out infinite}' +
-    '#tests-grid.kg .btn-open-cbt{background:linear-gradient(135deg,#7a1530,#3a0812)!important;box-shadow:0 4px 12px #4a0b1555;font-size:13px!important;padding:11px 12px!important;border-radius:12px!important}' +
+        '#tests-grid.kg .btn-open-cbt{background:linear-gradient(135deg,#7a1530,#3a0812)!important;box-shadow:0 4px 12px #4a0b1555;font-size:13px!important;padding:11px 12px!important;border-radius:12px!important}' +
     '#sp-kban{animation:kIn .5s both}#sp-kban h2{background:linear-gradient(90deg,#fcd34d,#fff6d0,#fcd34d);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:hmGrad 4s linear infinite}' +
     '.nav-scroll{flex-wrap:nowrap!important;max-width:100%}.nav-scroll button{flex:0 0 auto;padding-left:7px!important;padding-right:7px!important}' +
     'body{padding-bottom:84px}';
@@ -184,14 +183,16 @@
     kStyle();
     var on = kMode(), n = 0;
     Array.prototype.forEach.call(g.children, function (c) {
+      if (!c.querySelector('.rb')) { var rb = document.createElement('i'); rb.className = 'rb'; c.appendChild(rb); }
+      c.querySelector('.rb').textContent = on ? 'PRO' : 'PLUS';
       var ok = on ? isFts(c) : !isFts(c); c.style.display = ok ? '' : 'none'; if (ok) n++;
     });
     g.classList.toggle('kg', on);
     var b = document.getElementById('sp-kban');
     if (!b) { b = document.createElement('div'); b.id = 'sp-kban'; g.parentNode.insertBefore(b, g); }
-    b.innerHTML = '<div class="kseg"><button data-k="1" class="' + (on ? 'on' : '') + '">💎 Khajana <small>FTS</small></button><button data-k="0" class="' + (on ? '' : 'on') + '">📘 Normal <small>PYQ</small></button></div>' +
-      (on ? '<h2>💎 KHAJANA</h2><p>Sirf full-length FTS & Pre-NEET tests — asli NTA CBT exam mode, +4 / −1.</p><div class="kr"><span class="kp">' + n + ' Full Tests</span><span class="kp">180 Qs each</span><span class="kp">Official solutions</span></div>'
-        : '<h2>📘 NORMAL TESTS</h2><p>Chapter-wise PYQ practice tests.</p><div class="kr"><span class="kp">' + n + ' Tests</span></div>');
+    b.innerHTML = '<div class="kseg"><button data-k="1" class="' + (on ? 'on' : '') + '">💎 Pro <small>FTS</small></button><button data-k="0" class="' + (on ? '' : 'on') + '">📘 Plus <small>PYQ</small></button></div>' +
+      (on ? '<h2>💎 PRO TESTS</h2><p>Sirf full-length FTS & Pre-NEET tests — asli NTA CBT exam mode, +4 / −1.</p><div class="kr"><span class="kp">' + n + ' Full Tests</span><span class="kp">180 Qs each</span><span class="kp">Official solutions</span></div>'
+        : '<h2>📘 PLUS TESTS</h2><p>Chapter-wise PYQ practice tests.</p><div class="kr"><span class="kp">' + n + ' Tests</span></div>');
     Array.prototype.forEach.call(b.querySelectorAll('[data-k]'), function (x) { x.onclick = function () { setK(x.getAttribute('data-k') === '1'); applyK(); }; });
   }
   function hookRender() {

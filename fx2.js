@@ -13,11 +13,11 @@
     '@keyframes fxRock{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}' +
     /* 2 neon active tab */
     '#tab-tests.bg-amber-500,#tab-cbt.bg-amber-500,#tab-omr.bg-amber-500,#tab-analysis.bg-amber-500,#tab-mini.bg-amber-500,#tab-mistakes.bg-amber-500,#tab-vault.bg-amber-500,#tab-progress.bg-amber-500,#tab-spoken.bg-amber-500,#tab-prep.bg-amber-500,#tab-notes.bg-amber-500{box-shadow:0 0 0 2px #fff6,0 0 14px 2px #fbbf24aa,0 0 28px #f59e0b66}' +
-    '#sp-kban{border:2px solid transparent!important;background:linear-gradient(#2a0610,#2a0610) padding-box,conic-gradient(from var(--fxa),#fcd34d,#7a1530,#fff6c8,#7a1530,#fcd34d) border-box!important;animation:fxSpin 5s linear infinite,kIn .5s both!important}' +
+    '#sp-kban{border:2px solid transparent!important;background:linear-gradient(#2a0610,#2a0610) padding-box,conic-gradient(from var(--fxa),#fcd34d,#7a1530,#fff6c8,#7a1530,#fcd34d) border-box!important;animation:kIn .5s both!important}' +
     /* 3 reveal */
     '.fx-rv{opacity:0}.fx-rv.fx-on{animation:fxFlip .6s cubic-bezier(.2,.8,.2,1) both}' +
     /* 4 header shimmer */
-    'header{position:relative;overflow:hidden}header:after{content:"";position:absolute;top:0;left:0;width:22%;height:100%;pointer-events:none;background:linear-gradient(90deg,transparent,#ffffff2e,transparent);animation:fxSweep 7s ease-in-out infinite}' +
+    
     /* 5 scroll bar + rocket */
     '#fx-bar{position:fixed;left:0;top:0;height:3px;width:0;z-index:2147483200;background:linear-gradient(90deg,#fcd34d,#f97316,#ef4444);box-shadow:0 0 8px #f59e0b;pointer-events:none}' +
     '#fx-up{position:fixed;right:12px;bottom:70px;z-index:9300;width:44px;height:44px;border-radius:50%;border:2px solid #fcd34d;background:linear-gradient(135deg,#7a1530,#3a0812);color:#fcd34d;font-size:20px;display:none;box-shadow:0 6px 18px #0007;animation:fxRock 1.8s ease-in-out infinite}';
@@ -52,7 +52,7 @@
       el.classList.add('fx-rv'); io.observe(el);
     });
   }
-  setInterval(scan, 900);
+  setInterval(function () { if (!document.hidden) scan(); }, 3000);
 
   /* 5. scroll bar + rocket */
   var bar = document.createElement('div'); bar.id = 'fx-bar';

@@ -2,7 +2,7 @@
    A flock of gold/crimson dots keeps morphing: heart -> DNA helix -> "AFMC" -> medical cross -> "700+" -> heartbeat line. */
 'use strict';
 var cv, ctx, W = 0, H = 0, dpr = 1, paused = false, rect = null, last = 0, lastNeed = 0, slow = 0;
-var N = 320, D = [], shapeI = 0, shapeT = 0, HOLD = 4200, tgt = null, tt = 0;
+var N = 200, D = [], shapeI = 0, shapeT = 0, HOLD = 4200, tgt = null, tt = 0;
 var COLS = ['#fcd34d', '#f5b942', '#fff1b8', '#f43f5e', '#fb923c'];
 
 onmessage = function (ev) {
@@ -42,7 +42,7 @@ function pointsFor(i, t) { if (i === 1) return dna(t); if (!CACHE[i]) CACHE[i] =
 function frame(now) {
   raf(frame);
   if (paused || !ctx) return;
-  var dt = last ? Math.min(50, now - last) : 16; last = now; var t0 = performance.now();
+  if (last && now - last < 30) return; var dt = last ? Math.min(60, now - last) : 16; last = now; var t0 = performance.now();
   ctx.clearRect(0, 0, W, H);
   if (!rect) { if (now - lastNeed > 4000) { lastNeed = now; postMessage('need'); } return; }
   shapeT += dt; tt += dt / 1000;
