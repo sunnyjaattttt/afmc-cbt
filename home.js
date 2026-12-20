@@ -49,15 +49,42 @@
     '#sp-home .nt{background:#3d0b1a;border:1px solid #ffffff1f;border-radius:14px;padding:12px 14px;margin:8px 0}#sp-home .nt h4{margin:0;font-size:17px;color:#fcd34d}#sp-home .nt pre{white-space:pre-wrap;word-break:break-word;font-family:inherit;margin:8px 0 0;font-size:15px;line-height:1.55}' +
     '#sp-home .ch{display:inline-block;padding:6px 13px;border-radius:99px;background:#ffffff1a;color:#fff4dc;font-size:13px;font-weight:700;margin:3px 5px 3px 0;border:0}#sp-home .ch.on{background:#f5b942;color:#2a0610}' +
     '#sp-homebtn{position:fixed;left:8px;bottom:40px;z-index:9400;padding:6px 11px;border-radius:99px;border:1px solid #0003;background:#fff;font-size:12px;font-weight:800;opacity:.6}';
+
+  CSS += '@keyframes hmUp{from{opacity:0;transform:translateY(26px) scale(.96)}to{opacity:1;transform:none}}' +
+    '@keyframes hmShine{0%{transform:translateX(-120%) skewX(-20deg)}60%,100%{transform:translateX(260%) skewX(-20deg)}}' +
+    '@keyframes hmFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-14px)}}' +
+    '@keyframes hmGrad{0%{background-position:0 50%}100%{background-position:200% 50%}}' +
+    '@keyframes hmPulse{0%,100%{box-shadow:0 10px 26px #0006,0 0 0 0 #f5b94255}50%{box-shadow:0 10px 26px #0006,0 0 0 10px #f5b94200}}' +
+    '#sp-home{background:radial-gradient(ellipse at 20% 0,#8a1a3a 0,transparent 55%),radial-gradient(ellipse at 90% 100%,#4a1070 0,transparent 55%),linear-gradient(#2a0610,#150208)!important}' +
+    '#sp-home .orb{position:fixed;border-radius:50%;filter:blur(40px);opacity:.35;pointer-events:none;animation:hmFloat 7s ease-in-out infinite}' +
+    '#sp-home h1{background:linear-gradient(90deg,#f5b942,#fff2c2,#f5b942,#ff9d5c,#f5b942);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent!important;animation:hmGrad 5s linear infinite;text-shadow:none}' +
+    '#sp-home .hello{text-align:center;font-size:15px;color:#ffd9a8;margin:0;font-weight:700}' +
+    '#sp-home .stats{display:flex;gap:8px;margin:0 0 14px}#sp-home .stat{flex:1;text-align:center;padding:10px 4px;border-radius:14px;background:#ffffff12;border:1px solid #ffffff22;backdrop-filter:blur(6px)}' +
+    '#sp-home .stat b{display:block;font-size:clamp(17px,5vw,24px);color:#fcd34d;font-weight:900}#sp-home .stat i{font-style:normal;font-size:11px;opacity:.8;letter-spacing:.06em;text-transform:uppercase}' +
+    '#sp-home .hc{position:relative;overflow:hidden;border:1px solid #ffffff33!important;animation:hmUp .6s cubic-bezier(.2,.9,.3,1) both}' +
+    '#sp-home .hc.c1{animation-delay:.1s}#sp-home .hc.c2{animation-delay:.22s,0s;animation-name:hmUp,hmPulse;animation-duration:.6s,2.6s;animation-iteration-count:1,infinite}#sp-home .hc.c3{animation-delay:.34s}' +
+    '#sp-home .hc:after{content:"";position:absolute;top:0;left:0;width:40%;height:100%;background:linear-gradient(90deg,transparent,#ffffff55,transparent);animation:hmShine 4.5s ease-in-out infinite}' +
+    '#sp-home .hc.c2:after{animation-delay:1.2s}#sp-home .hc.c3:after{animation-delay:2.4s}' +
+    '#sp-home .hc span.ic{display:block;margin:0;font-size:54px;position:absolute;right:14px;top:50%;transform:translateY(-50%);font-size:54px;opacity:.22}' +
+    '#sp-home .quote{text-align:center;margin:22px 8px 0;font-size:13px;color:#d9b9a8;font-style:italic;line-height:1.5}' +
+    '#sp-home .nt{animation:hmUp .4s both}';
   function css() { try { kStyle(); } catch (e) {} if (document.getElementById('sp-home-css')) return; var s = document.createElement('style'); s.id = 'sp-home-css'; s.textContent = CSS; document.head.appendChild(s); }
   function close() { if (ov) { ov.remove(); ov = null; } }
   function go(v) { close(); try { window.switchView(v); window.scrollTo(0, 0); } catch (e) {} }
 
+  var QUOTES = ['Roz ka 1% better — 700+ yahin se banta hai.', 'Aaj ka pasina, kal ki AFMC seat.', 'Jo aaj padhega, wahi kal white coat pehnega.', 'Mehnat chhupti nahi — result bolega.', 'Ek aur test, ek aur step AFMC ke paas.'];
+  function txt(id, d) { var e = document.getElementById(id); return e && e.textContent.trim() || d; }
   function homeView() {
-    ov.innerHTML = '<div class="w"><h1>SUNNY PREP</h1><p class="sub">Aaj kya karna hai?</p>' +
-      '<button class="hc c1" id="hm-n"><b>📘 NORMAL</b><span>Practice, Planner, Timers, English, Revise</span></button>' +
-      '<button class="hc c2" id="hm-k"><b>💎 KHAJANA <i class="tag" style="font-style:normal">PRO</i></b><span>Full Tests — FTS aur Pre-NEET, asli CBT exam mode</span></button>' +
-      '<button class="hc c3" id="hm-s"><b>📝 SHORT NOTES</b><span>Apne khud ke chhote notes — subject ke hisaab se</span></button>' +
+    var hr = new Date().getHours(), gr = hr < 5 ? '🌙 Raat ko bhi mehnat?' : hr < 12 ? '🌅 Good morning, Sunny' : hr < 17 ? '☀️ Good afternoon, Sunny' : hr < 21 ? '🌇 Good evening, Sunny' : '🌙 Late night grind, Sunny';
+    var done = 0; try { var ss = window.suiteState; if (ss && ss.tests) Object.keys(ss.tests).forEach(function (k) { if (ss.tests[k] && ss.tests[k].submitted) done++; }); } catch (e) {}
+    var qt = QUOTES[new Date().getDate() % QUOTES.length];
+    ov.innerHTML = '<div class="orb" style="width:220px;height:220px;background:#f5b942;left:-70px;top:12%"></div><div class="orb" style="width:260px;height:260px;background:#7c3aed;right:-90px;bottom:8%;animation-delay:-3s"></div>' +
+      '<div class="w"><p class="hello">' + gr + '</p><h1>SUNNY PREP</h1><p class="sub">Aaj kya karna hai?</p>' +
+      '<div class="stats"><div class="stat"><b>' + esc(txt('v4-countdown-val', '—')) + '</b><i>NEET me</i></div><div class="stat"><b>' + esc(txt('v4-streak-val', '1 Day 🔥')) + '</b><i>Streak</i></div><div class="stat"><b>' + done + '</b><i>Tests done</i></div></div>' +
+      '<button class="hc c1" id="hm-n"><span class="ic">📘</span><b>📘 NORMAL</b><span>Practice, Planner, Timers, English, Revise</span></button>' +
+      '<button class="hc c2" id="hm-k"><span class="ic">💎</span><b>💎 KHAJANA <i class="tag" style="font-style:normal">PRO</i></b><span>Full Tests — FTS aur Pre-NEET, asli CBT exam mode</span></button>' +
+      '<button class="hc c3" id="hm-s"><span class="ic">📝</span><b>📝 SHORT NOTES</b><span>Apne khud ke chhote notes — subject ke hisaab se</span></button>' +
+      '<p class="quote">“' + qt + '”</p>' +
       '<button class="sk" id="hm-x">Seedha app kholo →</button></div>';
     ov.scrollTop = 0;
     document.getElementById('hm-n').onclick = function () { setK(false); go('prep'); };
@@ -79,6 +106,12 @@
     '#sp-kban button{margin-left:auto;padding:7px 13px;border-radius:99px;border:0;background:#fcd34d;color:#3a0812;font-weight:900;font-size:12px}' +
     '#tests-grid.kg>div{border-radius:18px!important;border:1px solid #fcd34d88!important;box-shadow:0 6px 18px #4a0b1522!important;background:linear-gradient(180deg,#fff,#fff8e8)!important;transition:transform .15s}' +
     '#tests-grid.kg>div:active{transform:scale(.985)}' +
+    '@keyframes hmGrad{0%{background-position:0 50%}100%{background-position:200% 50%}}@keyframes kIn{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}@keyframes kSh{0%{transform:translateX(-130%) skewX(-20deg)}55%,100%{transform:translateX(280%) skewX(-20deg)}}' +
+    '#tests-grid.kg>div{position:relative;overflow:hidden;animation:kIn .5s both}#tests-grid.kg>div:nth-child(2){animation-delay:.05s}#tests-grid.kg>div:nth-child(3){animation-delay:.1s}#tests-grid.kg>div:nth-child(4){animation-delay:.15s}#tests-grid.kg>div:nth-child(n+5){animation-delay:.2s}' +
+    '#tests-grid.kg>div:before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:linear-gradient(#fcd34d,#b45309)}' +
+    '#tests-grid.kg>div:after{content:"";position:absolute;top:0;left:0;width:35%;height:100%;pointer-events:none;background:linear-gradient(90deg,transparent,#fcd34d44,transparent);animation:kSh 6s ease-in-out infinite}' +
+    '#tests-grid.kg .btn-open-cbt{background:linear-gradient(135deg,#7a1530,#3a0812)!important;box-shadow:0 4px 12px #4a0b1555;font-size:13px!important;padding:11px 12px!important;border-radius:12px!important}' +
+    '#sp-kban{animation:kIn .5s both}#sp-kban h2{background:linear-gradient(90deg,#fcd34d,#fff6d0,#fcd34d);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:hmGrad 4s linear infinite}' +
     'body{padding-bottom:84px}';
   function kStyle() { if (document.getElementById('sp-k-css')) return; var st = document.createElement('style'); st.id = 'sp-k-css'; st.textContent = kcss; document.head.appendChild(st); }
   function isFts(c) { var m = c.querySelector('span'); return m && /^(FTS|PRENEET)-/i.test((m.textContent || '').trim()); }
