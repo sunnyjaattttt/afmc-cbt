@@ -597,3 +597,13 @@ html[data-motion=still] :is(.particle-stream,.nucleus,.nav-scroll,.nav-scroll bu
 html[data-motion=still] :is(.particle-stream,.nucleus,.nav-scroll,.nav-scroll button,.kseg button,body>header>div>div:last-child)::after,
 html[data-motion=still] body>header>div>div:last-child::after{animation-play-state:paused!important}
 @media print{.particle-stream{display:none!important}}
+
+/* Paper catalog */
+#test-finder select{max-width:100%;padding:8px 12px;border:1px solid var(--edge);border-radius:10px;color:var(--ink);background:var(--surface);font-size:15px}
+#test-finder select[hidden]{display:none}
+.paper-edition,.paper-summary,.paper-topics{display:block;font-size:13px;line-height:1.5;color:var(--sub);margin-top:6px}
+.paper-topics summary{font-weight:650;cursor:pointer;color:var(--brand);padding-block:10px;min-height:44px}
+body.dark-mode .paper-topics summary{color:#aed3ff}
+.paper-topics[open]>div{margin-block:6px}
+#tests-grid [data-kind=part] h3,#tests-grid [data-kind=full] h3{font-size:17px;letter-spacing:-.025em}
+@media(max-width:520px){#test-finder select{width:100%}}

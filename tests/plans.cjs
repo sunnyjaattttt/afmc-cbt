@@ -33,6 +33,7 @@ function open(localStorage, sessionStorage=storage()) {
   vm.runInContext(platform,ctx);
   return {ids, scripts, messages, service, get reloads(){return reloads},
     get choice(){return vm.runInContext('Platform.plan',ctx)},
+    allows:id=>vm.runInContext('Platform.allows('+JSON.stringify(id)+')',ctx),
     choose:plan=>ids.plans.onclick({target:{closest:()=>({dataset:{plan}})}}),
     async loginGate(){assert.deepEqual(scripts,['auth.js']);vm.runInContext(auth,ctx);await new Promise(setImmediate)}
   };
@@ -57,6 +58,9 @@ function open(localStorage, sessionStorage=storage()) {
     data.setItem(TESTS,'{"tests":{"FTS-01":{"submitted":true}}}');
     const signedIn=open(data);
     assert.equal(signedIn.choice,id);
+    for(const paper of ['PLUS-PART-01','PLUS-FULL-06'])assert.equal(signedIn.allows(paper),id!=='warrior');
+    for(const paper of ['FTS-01','PRO-FULL-05'])assert.equal(signedIn.allows(paper),id!=='cadet');
+    for(const paper of ['PHY-PYQ-01','BIO-PYQ-XI-14','unknown'])assert(!signedIn.allows(paper));
     assert(!signedIn.ids.plans);
     await signedIn.loginGate();
     assert(signedIn.ids['pl-lo']);

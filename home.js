@@ -241,12 +241,15 @@
     if (!bar) {
       bar = document.createElement('div');
       bar.id = 'test-finder';
-      bar.innerHTML = '<input type="search" aria-label="Search tests by paper or topic" placeholder="Search paper or topic…">' +
+      bar.innerHTML = '<select aria-label="Plus syllabus"><option value="all">All Plus tests</option><option value="part">Part syllabus</option><option value="full">Full syllabus</option></select>' +
+        '<input type="search" aria-label="Search tests by paper or topic" placeholder="Search paper or topic…">' +
         '<output aria-live="polite"></output><button type="button">Clear</button>';
       grid.parentNode.insertBefore(bar, grid);
     }
     var input = bar.querySelector('input');
-    if (bar.dataset.mode !== String(pro)) input.value = '';
+    const scope=bar.querySelector('select');
+    scope.hidden=pro;
+    if (bar.dataset.mode !== String(pro)) {input.value = '';scope.value='all'}
     bar.dataset.mode = String(pro);
     function normalize(value) {
       return value.toLowerCase().replace(/[\s-]+/g, '');
@@ -255,14 +258,15 @@
       var term = normalize(input.value), count = 0;
       Array.prototype.forEach.call(grid.children, function (card) {
         if (!card.searchText) card.searchText = normalize(card.textContent);
-        var match = !!isFts(card) === pro && card.searchText.includes(term);
+        var match = !!isFts(card) === pro && (pro || scope.value==='all' || card.dataset.kind===scope.value) && card.searchText.includes(term);
         if ((card.style.display === 'none') === match) card.style.display = match ? '' : 'none';
         if (match) count++;
       });
       bar.querySelector('output').textContent = count ? count + ' of ' + total : 'No matching tests';
     }
     input.oninput = filter;
-    bar.querySelector('button').onclick = function () { input.value = ''; filter(); input.focus(); };
+    scope.onchange=filter;
+    bar.querySelector('button').onclick = function () { input.value = '';scope.value='all'; filter(); input.focus(); };
     filter();
   }
   function applyK() {
@@ -283,7 +287,7 @@
       var ok = on ? isFts(c) : !isFts(c); c.style.display = ok ? '' : 'none'; if (ok) n++;
     });
     g.classList.toggle('kg', on);
-    document.getElementById('test-count').textContent = (on?'Pro':'Plus')+' · '+n+' papers';
+    document.getElementById('test-count').textContent = on?'Pro · '+n+' papers':'Plus · 6 part + 6 full';
     var b = document.getElementById('sp-kban');
     if (!b) { b = document.createElement('div'); b.id = 'sp-kban'; g.parentNode.insertBefore(b, g); }
     b.hidden=Platform.plan!=='commander';

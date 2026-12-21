@@ -26,13 +26,15 @@ const TESTS = {
   };
 });
 
-// All 14 base tests loaded (no placeholders)
+// Only full test-series papers and Plus part papers belong in TEST_IDS.
 const TEST_IDS = ["FTS-01", "FTS-02", "FTS-03", "FTS-04", "FTS-05", "FTS-06", "FTS-07", "FTS-08", "FTS-09", "FTS-10", "FTS-11", "FTS-12", "PRENEET-01", "PRENEET-02"];
-// Chapter PYQs and the text for FTS-13 and FTS-14.
+// Keep the original PYQ references for Mini, history and interrupted legacy attempts.
+const MINI_IDS = [];
 Object.keys(window.EXTRA_TESTS_2 || {}).forEach(tid => {
   const t = window.EXTRA_TESTS_2[tid];
   TESTS[tid] = { id: t.id, title: t.title, date: t.date, ready: true, chapters: t.chapters, questions: t.questions };
-  TEST_IDS.push(tid);
+  if(tid.includes('-PYQ-'))MINI_IDS.push(tid);
+  else TEST_IDS.push(tid);
 });
 
 // Scan keys are compact references. Image bytes stay on disk until needed.
@@ -45,12 +47,30 @@ delete window.SPScanIndex;
 // STATE MANAGEMENT (PER-TEST PERSISTENCE)
 // =========================================================================
 window.SPText?.prepare(TESTS);
+for(const paper of SPPractice.papers){
+  TESTS[paper.id]=paper;
+  TEST_IDS.push(paper.id);
+}
+// Some PYQs are indexed under two numbers or chapters. Keep both source
+// records for old reports but only draw one member of each pair in new sets.
+const MINI_ALIASES = new Map([
+  ['PHY-PYQ-05#36','PHY-PYQ-05#29'], ['PHY-PYQ-06#47','PHY-PYQ-06#44'],
+  ['BIO-PYQ-XI-03#140','BIO-PYQ-XI-03#112'], ['BIO-PYQ-XI-08#42','BIO-PYQ-XI-08#34'],
+  ['BIO-PYQ-XI-10#8','BIO-PYQ-XI-10#5'], ['BIO-PYQ-XI-10#68','BIO-PYQ-XI-10#54'],
+  ['BIO-PYQ-XI-02#138','BIO-PYQ-XI-12#70'], ['BIO-PYQ-XII-03#11','BIO-PYQ-XII-03#10'],
+  ['BIO-PYQ-XII-03#24','BIO-PYQ-XII-03#18'], ['BIO-PYQ-XII-04#45','BIO-PYQ-XII-04#39'],
+  ['BIO-PYQ-XII-13#18','BIO-PYQ-XII-13#16'], ['BIO-PYQ-XII-13#53','BIO-PYQ-XII-13#51']
+]);
+const MINI_POOL = Object.fromEntries(MINI_IDS.map(tid=>[
+  tid, TESTS[tid].questions.filter(q=>!MINI_ALIASES.has(tid+'#'+q.n))
+]));
 const SUITE_STORAGE_KEY = 'fts_suite_14_state_v2';
 const LEGACY_FTS01_KEY = 'fts01a_cbt_state_v1';
 
 function createDefaultTestState(testId) {
   const t = TESTS[testId];
   const st = {
+    edition: t?.edition,
     currentQ: 1,
     currentSub: 'Physics',
     responses: {},
@@ -75,7 +95,7 @@ function createDefaultTestState(testId) {
 
 let suiteState = {
   activeTestId: 'FTS-01',
-  view: 'tests', // Start on 15-test dashboard or last active view
+  view: 'tests',
   tests: {}
 };
 
@@ -94,8 +114,11 @@ try {
   }
 } catch (e) {}
 
-if (!TESTS[suiteState.activeTestId] || !TESTS[suiteState.activeTestId].ready) {
-  suiteState.activeTestId = 'FTS-01';
+SPPractice.revise(TESTS,suiteState.tests);
+const restoredAttempt=suiteState.tests[suiteState.activeTestId];
+if (!TESTS[suiteState.activeTestId]?.ready ||
+    (!Platform.allows(suiteState.activeTestId) && !(restoredAttempt?.examStarted && !restoredAttempt.submitted))) {
+  suiteState.activeTestId = TEST_IDS.find(Platform.allows);
 }
 
 function getTestState(tid) {
@@ -141,14 +164,16 @@ function selectTest(tid, targetView) {
 
 function updateHeaderMeta() {
   const t = activeTest();
-  document.getElementById('hdr-test-title').textContent = `${t.title} — CBT Exam & Analyzer`;
-  document.getElementById('hdr-test-badge').textContent = t.id;
-  document.getElementById('lockdown-test-subtitle').textContent = `${t.title} • ${t.date} • 180 Min • +4 / −1 Marking`;
+  const title = Platform.title(t.id);
+  const edition = t.edition ? 'Revised practice edition' : t.date;
+  document.getElementById('hdr-test-title').textContent = `${title} — CBT Exam & Analyzer`;
+  document.getElementById('hdr-test-badge').textContent = title;
+  document.getElementById('lockdown-test-subtitle').textContent = `${title} • ${edition} • 180 Min • +4 / −1 Marking`;
   document.getElementById('sub-banner-info').innerHTML =
-    `<strong>Active Paper: ${t.title} (${t.date})</strong> • All <strong>180 questions</strong> &amp; official solutions loaded. Answers stay <strong>locked until submission</strong>.`;
-  document.getElementById('analysis-report-title').textContent = `${t.title} Paper Analysis Report`;
+    `<strong>Active Paper: ${Platform.title(t.id)}</strong> • <strong>${t.questions.length} questions</strong>. Solutions unlock after submission.`;
+  document.getElementById('analysis-report-title').textContent = `${title} Paper Analysis Report`;
   const scopeSel = document.getElementById('analysis-scope');
-  if (t.id !== 'FTS-01') {
+  if (t.id !== 'FTS-01' || t.edition) {
     scopeSel.value = '180';
     scopeSel.classList.add('hidden');
   } else {
@@ -307,6 +332,7 @@ function renderTestsDashboard() {
     if (!first && grid.children[i].dataset.cardKey === key) return;
     const card = document.createElement('div');
     card.dataset.paper = tid;
+    card.dataset.kind = t.kind || 'original';
     card.dataset.cardKey = key;
     if (t.ready) {
       let badgeHtml = `<span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-bold">Ready · ${t.questions.length} questions</span>`;
@@ -337,7 +363,9 @@ function renderTestsDashboard() {
             ${badgeHtml}
           </div>
           <h3 class="text-sm font-extrabold text-slate-900">${Platform.title(tid)}</h3>
-          <div class="mt-2 space-y-1 text-[11px] leading-snug">${chapList}</div>
+          ${t.kind==='full' ? '<p class="paper-summary">Physics, Chemistry, Botany and Zoology · 45 questions each</p><details class="paper-topics"><summary>View chapters</summary>'+chapList+'</details>' :
+            '<div class="mt-2 space-y-1 text-[11px] leading-snug">'+chapList+'</div>'}
+          ${t.edition?'<small class="paper-edition">Revised practice edition</small>':''}
         </div>
         <div class="pt-3 border-t border-slate-100 flex flex-wrap gap-2">
           <button class="btn-open-cbt flex-1 py-2 px-3 rounded-lg bg-[#4a0b15] hover:bg-[#66111f] text-amber-300 text-xs font-bold transition">${st.submitted ? 'Review result' : 'Open CBT Exam'}</button>
@@ -516,7 +544,7 @@ function moveRelative(delta) {
 // =========================================================================
 function getScopeQuestions() {
   const qs = activeQuestions();
-  if (activeTest().id === 'FTS-01' && document.getElementById('analysis-scope').value === '140') {
+  if (activeTest().id === 'FTS-01' && !activeTest().edition && document.getElementById('analysis-scope').value === '140') {
     return qs.filter(q => q.sc);
   }
   return qs;
@@ -585,7 +613,7 @@ function renderAnalysis() {
   const t = activeTest();
 
   document.getElementById('analysis-subtitle').textContent =
-    `Paper: ${t.title} (${t.date}) • Scope: ${st.total} Questions (Max ${st.maxMarks} Marks) • Marking: +4 Correct, −1 Incorrect, 0 Missed • Window Switches: ${state.violations || 0}`;
+    `Paper: ${Platform.title(t.id)} (${t.edition?'Revised practice edition':t.date}) • Scope: ${st.total} Questions (Max ${st.maxMarks} Marks) • Marking: +4 Correct, −1 Incorrect, 0 Missed • Window Switches: ${state.violations || 0}`;
 
   document.getElementById('kpi-score').textContent = `${st.score} / ${st.maxMarks}`;
   document.getElementById('kpi-pct').textContent = `${((st.score / Math.max(1, st.maxMarks)) * 100).toFixed(1)}% of max`;
@@ -802,7 +830,7 @@ function renderReviewList(qsInput) {
       <div class="text-xs text-slate-800 whitespace-pre-line font-medium">${q.sc === false ? '[Not in PDF scan] Refer to offline paper for question stem.' : String(q.q).replace(/</g,'&lt;')}</div>
       ${(q.img && (document.getElementById('toggle-show-qimg')?.checked || !q.q)) ? `<sunny-scan data-ref="${q.img}" alt="Question diagram" class="max-w-full max-h-64 rounded border border-slate-200 bg-white p-1"></sunny-scan>` : (window.SPText?.scan(q) || '')}
       <div class="text-xs bg-slate-50 border border-slate-200 rounded-lg p-2.5 text-slate-700">
-        <strong class="text-slate-900">Official Solution:</strong> ${q.simg ? `<sunny-scan data-ref="${q.simg}" alt="Solution" class="max-w-full mt-1 rounded border border-slate-200 bg-white"></sunny-scan>` : q.sol}
+        <strong class="text-slate-900">Solution</strong> ${q.simg ? `<sunny-scan data-ref="${q.simg}" alt="Solution" class="max-w-full mt-1 rounded border border-slate-200 bg-white"></sunny-scan>` : q.sol}
       </div>
     `;
     wrap.appendChild(card);
@@ -1165,7 +1193,7 @@ if (typeof window.Chart === 'undefined') {
       });
       const statsEl = document.getElementById('dev-stats-line');
       const bestEl = document.getElementById('dev-best-badge');
-      if (statsEl) statsEl.textContent = `${completed} / ${TEST_IDS.length} Completed`;
+      if (statsEl) statsEl.textContent = `${completed} / ${TEST_IDS.filter(Platform.allows).length} Completed`;
       if (bestEl) bestEl.textContent = best === null ? 'Best: —' : `Best: ${best} / 720`;
     } catch (e) {}
   }
@@ -1562,7 +1590,7 @@ if (typeof window.Chart === 'undefined') {
     const avgTimeQ = totTimeQs ? Math.round(totTime / totTimeQs) : null;
 
     kpiEl.innerHTML = [
-      ['Submitted Tests', `${rows.length} / ${TEST_IDS.length}`, 'bg-slate-900 text-white'],
+      ['Submitted Tests', `${rows.length} / ${TEST_IDS.filter(Platform.allows).length}`, 'bg-slate-900 text-white'],
       ['Best Score', best === null ? '—' : `${best} / 720`, 'bg-emerald-50 text-emerald-900 border border-emerald-200'],
       ['Average Score', avgScore === null ? '—' : `${avgScore} / 720`, 'bg-amber-50 text-amber-900 border border-amber-200'],
       ['Avg Time / Q', avgTimeQ === null ? '—' : `${avgTimeQ}s`, 'bg-blue-50 text-blue-900 border border-blue-200']
@@ -1830,7 +1858,7 @@ if (typeof window.Chart === 'undefined') {
     if (d) d.classList.remove('open');
   };
 
-  // ---- Custom Mini-Test Generator (PCB 4,605 Pool + Smart Rotation & Wrong Repeat) ----
+  // ---- Custom Mini-Test Generator (Unseen PYQs and optional mistake review) ----
   const MINI_STORE_KEY = 'pcb_mini_tracker_v1';
   let miniQs = [];
   let miniAns = {};
@@ -1843,11 +1871,15 @@ if (typeof window.Chart === 'undefined') {
       const raw = localStorage.getItem(MINI_STORE_KEY);
       if (!raw) return { seen: {}, wrong: {}, correct: {} };
       const parsed = JSON.parse(raw);
-      return {
-        seen: parsed.seen || {},
-        wrong: parsed.wrong || {},
-        correct: parsed.correct || {}
-      };
+      const tr = {seen:parsed.seen||{}, wrong:parsed.wrong||{}, correct:parsed.correct||{}};
+      for(const [alias,key] of MINI_ALIASES){
+        if(tr.seen[alias] && !tr.seen[key]){
+          tr.seen[key]=1;
+          if(tr.wrong[alias])tr.wrong[key]=tr.wrong[alias];
+          else if(tr.correct[alias])tr.correct[key]=1;
+        }
+      }
+      return tr;
     } catch (e) {
       return { seen: {}, wrong: {}, correct: {} };
     }
@@ -1864,9 +1896,7 @@ if (typeof window.Chart === 'undefined') {
   }
 
   function getPcbPyqIds() {
-    return TEST_IDS.filter(tid =>
-      tid.startsWith('PHY-PYQ-') || tid.startsWith('CHEM-PYQ-') || tid.startsWith('BIO-PYQ-')
-    );
+    return Platform.can('mini') ? MINI_IDS : [];
   }
 
   function matchesMiniSubject(q, sub) {
@@ -1880,7 +1910,7 @@ if (typeof window.Chart === 'undefined') {
     const tr = loadMiniTracker();
     let total = 0, seen = 0, correct = 0, wrong = 0;
     pyqIds.forEach(tid => {
-      ((TESTS[tid] && TESTS[tid].questions) || []).forEach(q => {
+      MINI_POOL[tid].forEach(q => {
         total++;
         const k = getMiniQKey(tid, q);
         if (tr.wrong[k]) wrong++;
@@ -1908,7 +1938,7 @@ if (typeof window.Chart === 'undefined') {
     const srcSel = document.getElementById('mini-source');
     if (!srcSel) return;
     const pyqIds = getPcbPyqIds();
-    const totalQs = pyqIds.reduce((sum, tid) => sum + ((TESTS[tid] && TESTS[tid].questions) ? TESTS[tid].questions.length : 0), 0);
+    const totalQs = pyqIds.reduce((sum, tid) => sum + MINI_POOL[tid].length, 0);
     srcSel.innerHTML = '';
 
     const allOpt = document.createElement('option');
@@ -1930,7 +1960,7 @@ if (typeof window.Chart === 'undefined') {
         (t.chapters.Chemistry && t.chapters.Chemistry[0]) ||
         (t.chapters.Biology && t.chapters.Biology[0])
       )) || tid;
-      opt.textContent = `${tid} — ${chName} (${(t.questions || []).length} Qs)`;
+      opt.textContent = `${tid} — ${chName} (${MINI_POOL[tid].length} Qs)`;
       srcSel.appendChild(opt);
     });
 
@@ -2104,6 +2134,7 @@ if (typeof window.Chart === 'undefined') {
   }
 
   function startMiniTest() {
+    if(!Platform.can('mini') || (miniQs.length && !miniSubmitted))return;
     const sub = (document.getElementById('mini-sub') || {}).value || 'ALL';
     const count = parseInt((document.getElementById('mini-count') || {}).value || '20', 10);
     const src = (document.getElementById('mini-source') || {}).value || 'ALL';
@@ -2113,12 +2144,11 @@ if (typeof window.Chart === 'undefined') {
     const tr = loadMiniTracker();
     const wrongPool = [];
     const unseenPool = [];
-    const seenCorrectPool = [];
     const pyqIds = getPcbPyqIds();
 
     pyqIds.forEach(tid => {
       if (src !== 'ALL' && src !== 'WRONG_ONLY' && tid !== src) return;
-      ((TESTS[tid] && TESTS[tid].questions) || []).forEach(q => {
+      MINI_POOL[tid].forEach(q => {
         if (!matchesMiniSubject(q, sub)) return;
         if (kw) {
           const hay = `${q.q || ''} ${q.c || ''} ${q.t || ''}`.toLowerCase();
@@ -2129,8 +2159,6 @@ if (typeof window.Chart === 'undefined') {
           wrongPool.push({ tid, q, isRepeat: true });
         } else if (!tr.seen[k]) {
           unseenPool.push({ tid, q, isRepeat: false });
-        } else {
-          seenCorrectPool.push({ tid, q, isRepeat: false });
         }
       });
     });
@@ -2146,7 +2174,6 @@ if (typeof window.Chart === 'undefined') {
     } else {
       shuffleArr(wrongPool);
       shuffleArr(unseenPool);
-      shuffleArr(seenCorrectPool);
 
       // 1. Prioritize wrong questions (up to 40% of the quiz) if Auto-Repeat is ON
       if (repeatWrong && wrongPool.length) {
@@ -2160,7 +2187,7 @@ if (typeof window.Chart === 'undefined') {
         selected.push(...unseenPool.slice(0, needUnseen));
       }
 
-      // 3. If unseen ran out, fill with remaining wrong questions, then recycle seen-correct
+      // A student can opt in to retries. Never silently recycle a completed set.
       if (selected.length < count && repeatWrong && wrongPool.length > selected.filter(x => x.isRepeat).length) {
         const usedKeys = new Set(selected.map(x => getMiniQKey(x.tid, x.q)));
         for (const item of wrongPool) {
@@ -2171,23 +2198,17 @@ if (typeof window.Chart === 'undefined') {
           }
         }
       }
-      if (selected.length < count && seenCorrectPool.length) {
-        // Auto-cycle: reset seen flag for mastered questions in this filter when exhausted
-        const needMore = count - selected.length;
-        selected.push(...seenCorrectPool.slice(0, needMore));
-        if (unseenPool.length === 0) {
-          if (typeof showToast === 'function') showToast('All questions in this filter completed — cycling fresh set!');
-        }
-      }
-
       if (!selected.length) {
-        if (typeof showToast === 'function') showToast('No matching questions found. Try clearing keyword.');
+        showToast('No unseen PYQs here. Broaden the filter or choose wrong-question practice.');
         return;
       }
 
       shuffleArr(selected);
     }
 
+    for(const {tid,q} of selected)tr.seen[getMiniQKey(tid,q)]=1;
+    saveMiniTracker(tr);
+    updateMiniStatsUI();
     miniQs = selected;
     miniAns = {};
     miniSubmitted = false; miniStartedAt=Date.now();
@@ -2986,6 +3007,7 @@ if (typeof window.Chart === 'undefined') {
   document.body.appendChild(printArea);
 
   function findQ(tid, n) {
+    if(!Platform.allows(tid) || (state.examStarted && !state.submitted && activeTest().id!==tid))return null;
     const t = TESTS[tid]; return t && t.questions ? t.questions.find(x => x.n == n) : null;
   }
   function openBm() {
@@ -3116,7 +3138,7 @@ if (typeof window.Chart === 'undefined') {
   if (!setup) return;
   const bar = document.createElement('div');
   bar.className = 'flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl border border-amber-500/40 bg-[#4a0b15] text-amber-100';
-  bar.innerHTML = '<div><div class="text-sm font-extrabold text-amber-300">🎯 Today’s Mini-Test</div><div class="text-[11px] text-amber-100/80">20 new questions from all tests, one tap</div></div>';
+  bar.innerHTML = '<div><div class="text-sm font-extrabold text-amber-300">Today’s Mini-Test</div><div class="text-[11px] text-amber-100/80">Up to 20 unseen PYQs from all subjects</div></div>';
   const btn = document.createElement('button');
   btn.id = 'btn-daily-mini'; btn.type = 'button';
   btn.textContent = 'Start (20 questions)';
@@ -3126,6 +3148,9 @@ if (typeof window.Chart === 'undefined') {
   btn.addEventListener('click', () => {
     const src = document.getElementById('mini-source'), cnt = document.getElementById('mini-count');
     if (src) src.value = 'ALL';
+    document.getElementById('mini-sub').value='ALL';
+    document.getElementById('mini-keyword').value='';
+    document.getElementById('mini-wrong-repeat-chk').checked=false;
     if (cnt) cnt.value = '20';
     document.getElementById('btn-start-mini').click();
   });

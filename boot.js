@@ -16,7 +16,7 @@
       // Request in parallel. Ordered scripts execute after their dependencies.
       await Promise.all([
         'papers.js', 'question-text.js', 'scan-index.js', 'scans.js', 'english-data.js',
-        'study.js', 'deck.js', 'insights.js', 'sessions.js', 'recovery.js', 'features.js', 'readmark.js', 'notes-botany.js', 'notes-others.js', 'home.js'
+        'problem-sets.js', 'concept-sets.js', 'practice.js', 'study.js', 'deck.js', 'insights.js', 'sessions.js', 'recovery.js', 'features.js', 'readmark.js', 'notes-botany.js', 'notes-others.js', 'home.js'
       ].map(src => include(src)));
       document.body.removeAttribute('data-starting');
       window.startStudy();

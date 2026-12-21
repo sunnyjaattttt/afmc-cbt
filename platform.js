@@ -3,11 +3,11 @@ const Platform = (() => {
   const neetTarget = Date.parse(document.getElementById('target-date').getAttribute('datetime'));
   const remaining = (now=Date.now()) => Math.max(0,Math.ceil((neetTarget-now)/1000));
   const plans = {
-    commander: ['Commander','Complete preparation','All tools for tests, revision and interview practice.',
+    commander: ['Commander','Complete preparation','All 33 papers, PYQ mini tests, revision and interview practice.',
       ['Pro Tests','Plus Tests','Mini Tests','Analytics','Mistakes','English Learning','Short Notes','Prep & Focus','Vault & Strategy'],24000,2400],
-    warrior: ['Warrior','Full-paper practice','Build speed and accuracy with timed mock exams.',
+    warrior: ['Warrior','Full-paper practice','21 Pro papers and chapter-wise PYQ mini tests.',
       ['Pro Tests','Mini Tests','Analytics','Mistakes'],12000,1200],
-    cadet: ['Cadet','Chapter practice','Strengthen individual chapters at your own pace.',
+    cadet: ['Cadet','Advanced practice','6 part tests and 6 full-syllabus papers for NEET.',
       ['Plus Tests','Analytics','Mistakes'],8000,800]
   };
   const $ = id => document.getElementById(id);
@@ -41,15 +41,18 @@ const Platform = (() => {
   try{saved=JSON.parse(get('fts_suite_14_state_v2'))}catch{}
   const running=saved?.tests?.[saved.activeTestId];
   const recovering=running?.examStarted && !running.submitted;
-  const pro=id=>/^(FTS|PRENEET)-/.test(id);
-  const allows=id=>plans[selected][3].includes(pro(id)?'Pro Tests':'Plus Tests');
+  const pro=id=>/^(FTS|PRENEET|PRO-FULL)-/.test(id);
+  const allows=id=>pro(id)?plans[selected][3].includes('Pro Tests'):
+    /^PLUS-(PART|FULL)-/.test(id)&&plans[selected][3].includes('Plus Tests');
   const routes={tests:'Tests',mini:'Mini Tests',progress:'Analytics',mistakes:'Mistakes',spoken:'English Learning',vault:'Vault & Strategy',notes:'Short Notes',prep:'Prep & Focus'};
   function can(view){
     if(state.examStarted&&!state.submitted)return view==='cbt';
-    if(view==='cbt'||view==='analysis')return allows(activeTest().id);
+    if(view==='cbt'||view==='analysis')return allows(activeTest().id)||
+      (view==='analysis' && recovering && state.submitted && saved.activeTestId===activeTest().id);
     return view==='tests'||plans[selected][3].includes(routes[view]);
   }
   function title(id){
+    if(TESTS[id]?.kind)return TESTS[id].title;
     return pro(id)?'Pro Test '+String(TEST_IDS.filter(pro).indexOf(id)+1).padStart(2,'0'):
       Object.values(TESTS[id].chapters||{}).flat().join(' · ')||'Plus Test';
   }
