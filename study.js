@@ -2865,6 +2865,10 @@ if (typeof window.Chart === 'undefined') {
     });
     if (rendered === mode+'|'+query) return;
     rendered = mode+'|'+query;
+    if(mode==='sent'||mode==='words'){
+      return studyCards(list,mode,mode==='sent'?SENT.flatMap(g=>g.items):WORDS,query,speak,
+        ([en,hi,ex])=>card(en,hi+(ex?' · '+ex:''),mode==='sent',en));
+    }
     const filtered = query ? entries[mode].filter(item=>item.text?.includes(query)) : entries[mode];
     list.replaceChildren();
     if (!filtered.length) list.textContent = 'No matching entries.';
@@ -3229,6 +3233,14 @@ if (typeof window.Chart === 'undefined') {
   function quiz(items, title, kind) {
     const wrap = document.createElement('div'); wrap.className = 'space-y-2';
     const h = document.createElement('h3'); h.className = 'text-xs font-bold text-slate-600'; h.textContent = title; wrap.appendChild(h);
+    wrap.classList.add('study-quiz');
+    const key='afmc_eng_errors_v1_'+kind;
+    const errors=load(key,{});
+    const retry=document.createElement('button');
+    const missed=()=>items.filter(([q])=>errors[q]?.open);
+    const updateRetry=()=>{retry.textContent='Retry incorrect ('+missed().length+')';retry.disabled=!missed().length};
+    retry.onclick=()=>{wrap._stopPaging?.();wrap.replaceWith(quiz(missed(),title,kind))};
+    updateRetry();wrap.append(retry);
     let score = 0; const total = items.length; let answered = 0;
     const sc = document.createElement('div'); sc.className = 'text-xs font-bold text-emerald-700';
     const upd = () => { sc.textContent = `स्कोर: ${score} / ${total} (जवाब ${answered})`; };
@@ -3236,6 +3248,7 @@ if (typeof window.Chart === 'undefined') {
     renderBatches(wrap,items,([qText, opts, ai]) => {
       const card = document.createElement('div'); card.className = 'p-3 rounded-lg border border-slate-200 bg-white space-y-1.5';
       const qd = document.createElement('div'); qd.className = 'text-sm font-semibold text-slate-900'; qd.textContent = qText;
+      if(errors[qText])qd.textContent='↺ Previously missed · '+qText;
       card.appendChild(qd);
       if (kind === 'fill') {
         const pl = document.createElement('button'); pl.type = 'button'; pl.textContent = '▶ Listen';
@@ -3251,6 +3264,15 @@ if (typeof window.Chart === 'undefined') {
           if (row.dataset.done) return; row.dataset.done = '1'; answered++;
           if (i === ai) { score++; b.className = 'px-2.5 py-1 rounded-md bg-emerald-600 text-white text-xs'; }
           else { b.className = 'px-2.5 py-1 rounded-md bg-rose-600 text-white text-xs'; row.children[ai].className = 'px-2.5 py-1 rounded-md bg-emerald-600 text-white text-xs'; }
+          const feedback=document.createElement('p');
+          feedback.setAttribute('role','status');
+          feedback.textContent=(i===ai?'Correct · ':'Review · ')+(qText.includes('___')?qText.replace('___',opts[ai]):opts[ai]);
+          if(i!==ai||errors[qText]){
+            const entry=errors[qText]||{attempts:[]};
+            entry.open=i!==ai;entry.attempts.push({at:Date.now(),chosen:o,answer:opts[ai]});
+            errors[qText]=entry;save(key,errors);updateRetry();
+          }
+          card.append(feedback);
           upd();
         });
         row.appendChild(b);

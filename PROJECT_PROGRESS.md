@@ -16,7 +16,7 @@ Base 8dcb224 on main. This is an incremental preview. No production reset.
 2. Plan entry, navigation and recovery — in progress
 3. Exam isolation, timestamps, submission and results — in progress
 4. IST countdown — personal target implemented, official date unverified
-5. English content, flashcards, quizzes and interviews — pending
+5. English content, flashcards, quizzes and interviews — in progress
 6. Real performance calculations, filters and charts — in progress
 7. Prep scheduling, revision and resources — pending
 8. Focus recovery and reports — in progress
@@ -54,3 +54,7 @@ Replaced separate countdowns with one timestamp engine, optional audio, wake loc
 ### 11 · Device recovery
 
 Commander → Attempt recovery. Exact before/after preview, typed confirmation, verified local archive and restore. No reset was performed on user data. Shared SRS entries remain because they also include manual bookmarks. Close other tabs before use. Run node tests/recovery.cjs for the in-memory tests covering quota failures, stale plans, one-time execution, preservation and restore. Device UI verification pending.
+
+### 5 · English interaction pass
+
+Added Hindi-first sentence and vocabulary decks, tap states, filters, resume, pronunciation, swipe, bookmarks and due dates. Original list view retained. Quiz error flags with attempts and retry. DOM harness verified reveal, learned and revision states on both decks. Chat and diary removed from navigation. New 500-item set, vocabulary enrichment, detailed grammar feedback, listening and guided speaking/interviews pending.

@@ -91,3 +91,12 @@ html body #btn-dark-mode{background:var(--paper);color:var(--ink);border:1px sol
 .attempt-dialog :is(button,input){border:1px solid #879bb9;min-height:44px;padding:.5rem;border-radius:10px;margin:.35rem;max-width:96%}
 .attempt-dialog :disabled{opacity:.45}
 .attempt-dialog label{display:block}
+.study-deck :is(nav,footer):not([hidden]){display:flex;gap:.45rem;flex-wrap:wrap}
+.study-deck [hidden]{display:none!important}
+.study-deck :is(button,select),.study-quiz button{min-height:44px;padding:.6rem .95rem;font-size:1rem;border-radius:12px;border:1px solid #7892c0}
+.study-deck output{display:block;margin:1rem 0}
+.study-deck .card-face{display:block;font-weight:600;font-size:clamp(1.12rem,3vw,1.65rem);width:100%;min-height:190px;white-space:pre-line;line-height:1.65;background:#edf3ff;color:#17356a}
+.study-deck [data-status=Learned]{color:#065538;background:#dbfce9}
+.study-deck [data-status=Revision]{color:#981c34;background:#ffe8eb}
+.study-deck p,.study-quiz p{margin-block:1rem}
+.study-quiz .text-sm{font-size:1.125rem;line-height:1.6}
