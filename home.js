@@ -225,39 +225,31 @@
 
 
   /* Khajana mode: Tests tab shows only FTS / Pre-NEET full tests, with a banner. */
-  function kMode() { try { return sessionStorage.getItem('sp_mode') !== 'n'; } catch (e) { return false; } }
+  function kMode() { if(Platform.plan!=='commander')return Platform.plan==='warrior'; try { return sessionStorage.getItem('sp_mode') !== 'n'; } catch (e) { return false; } }
   function setK(v) { try { sessionStorage.setItem('sp_mode', v ? 'k' : 'n'); } catch (e) {} }
-  var kcss = '#sp-kban{margin:0 0 14px;border-radius:18px;padding:18px 18px 16px;color:#fff;background:radial-gradient(120% 140% at 0% 0%,#7a1530 0%,#3a0812 55%,#1b0408 100%);border:1px solid #fcd34d55;box-shadow:0 10px 30px #4a0b1566,inset 0 1px 0 #ffffff22;position:relative;overflow:hidden}' +
-    '#sp-kban:before{content:"";position:absolute;right:-40px;top:-40px;width:160px;height:160px;border-radius:50%;background:radial-gradient(circle,#fcd34d55,transparent 70%)}' +
-    '#sp-kban h2{margin:0;font-size:clamp(20px,5vw,26px);font-weight:900;letter-spacing:.5px;color:#fcd34d}' +
-    '#sp-kban p{margin:4px 0 12px;font-size:13px;opacity:.85}' +
-    '#sp-kban .kr{display:flex;flex-wrap:wrap;gap:8px;align-items:center}' +
-    '#sp-kban .kp{padding:4px 11px;border-radius:99px;background:#ffffff18;border:1px solid #ffffff2a;font-size:12px;font-weight:800}' +
-    '#sp-kban .kseg{display:flex;gap:6px;margin:0 0 14px;padding:4px;border-radius:14px;background:#00000040;position:relative;z-index:1}#sp-kban .kseg button{flex:1;padding:10px 6px;border-radius:11px;border:0;background:transparent;color:#ffe9b8;font-weight:900;font-size:14px;transition:.2s}#sp-kban .kseg button small{display:block;font-size:10px;opacity:.75;font-weight:700}#sp-kban .kseg button.on{background:linear-gradient(135deg,#fcd34d,#f59e0b);color:#3a0812;box-shadow:0 4px 14px #f59e0b66}' +
-    '#tests-grid.kg>div{border-radius:18px!important;border:1px solid #fcd34d88!important;box-shadow:0 6px 18px #4a0b1522!important;background:linear-gradient(180deg,#fff,#fff8e8)!important;transition:transform .15s}' +
+  var kcss = '#tests-grid.kg>div{border-radius:18px!important;border:1px solid #fcd34d88!important;box-shadow:0 6px 18px #4a0b1522!important;background:linear-gradient(180deg,#fff,#fff8e8)!important;transition:transform .15s}' +
     '#tests-grid.kg>div:active{transform:scale(.985)}' +
     '@keyframes hmGrad{0%{background-position:0 50%}100%{background-position:200% 50%}}@keyframes kIn{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}@keyframes kSh{0%{transform:translateX(-130%) skewX(-20deg)}55%,100%{transform:translateX(280%) skewX(-20deg)}}' +
     '#tests-grid.kg>div{position:relative;overflow:hidden;animation:kIn .5s both}#tests-grid.kg>div:nth-child(2){animation-delay:.05s}#tests-grid.kg>div:nth-child(3){animation-delay:.1s}#tests-grid.kg>div:nth-child(4){animation-delay:.15s}#tests-grid.kg>div:nth-child(n+5){animation-delay:.2s}' +
     '#tests-grid.kg>div:before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:linear-gradient(#fcd34d,#b45309)}' +
         '#tests-grid.kg .btn-open-cbt{background:linear-gradient(135deg,#7a1530,#3a0812)!important;box-shadow:0 4px 12px #4a0b1555;font-size:13px!important;padding:11px 12px!important;border-radius:12px!important}' +
-    '#sp-kban{animation:kIn .5s both}#sp-kban h2{background:linear-gradient(90deg,#fcd34d,#fff6d0,#fcd34d);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:hmGrad 4s linear infinite}' +
-    '.nav-scroll{flex-wrap:nowrap!important;max-width:100%}.nav-scroll button{flex:0 0 auto;padding-left:7px!important;padding-right:7px!important}' +
     'body{padding-bottom:84px}';
   function kStyle() { if (document.getElementById('sp-k-css')) return; var st = document.createElement('style'); st.id = 'sp-k-css'; st.textContent = kcss; document.head.appendChild(st); }
-  function isFts(c) { var m = c.querySelector('span'); return m && /^(FTS|PRENEET)-/i.test((m.textContent || '').trim()); }
+  function isFts(c){return Platform.pro(c.dataset.paper)}
   function testFinder(grid, pro, total) {
     var bar = document.getElementById('test-finder');
     if (!bar) {
       bar = document.createElement('div');
       bar.id = 'test-finder';
-      bar.style.cssText = 'display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:16px';
-      bar.innerHTML = '<input type="search" aria-label="Search tests by paper or topic" placeholder="Search paper or topic…" style="flex:1 1 200px;min-width:0;padding:12px;border:1px solid #94a3b8;border-radius:12px;background:white;color:#24121a;font-size:16px">' +
-        '<output aria-live="polite" style="font-size:14px;font-weight:600"></output>' +
-        '<button type="button" style="padding:12px;color:white;background:#721932;border-radius:12px">Clear</button>';
+      bar.innerHTML = '<select aria-label="Plus syllabus"><option value="all">All Plus tests</option><option value="part">Part syllabus</option><option value="full">Full syllabus</option></select>' +
+        '<input type="search" aria-label="Search tests by paper or topic" placeholder="Search paper or topic…">' +
+        '<output aria-live="polite"></output><button type="button">Clear</button>';
       grid.parentNode.insertBefore(bar, grid);
     }
     var input = bar.querySelector('input');
-    if (bar.dataset.mode !== String(pro)) input.value = '';
+    const scope=bar.querySelector('select');
+    scope.hidden=pro;
+    if (bar.dataset.mode !== String(pro)) {input.value = '';scope.value='all'}
     bar.dataset.mode = String(pro);
     function normalize(value) {
       return value.toLowerCase().replace(/[\s-]+/g, '');
@@ -266,14 +258,15 @@
       var term = normalize(input.value), count = 0;
       Array.prototype.forEach.call(grid.children, function (card) {
         if (!card.searchText) card.searchText = normalize(card.textContent);
-        var match = !!isFts(card) === pro && card.searchText.includes(term);
+        var match = !!isFts(card) === pro && (pro || scope.value==='all' || card.dataset.kind===scope.value) && card.searchText.includes(term);
         if ((card.style.display === 'none') === match) card.style.display = match ? '' : 'none';
         if (match) count++;
       });
       bar.querySelector('output').textContent = count ? count + ' of ' + total : 'No matching tests';
     }
     input.oninput = filter;
-    bar.querySelector('button').onclick = function () { input.value = ''; filter(); input.focus(); };
+    scope.onchange=filter;
+    bar.querySelector('button').onclick = function () { input.value = '';scope.value='all'; filter(); input.focus(); };
     filter();
   }
   function applyK() {
@@ -286,6 +279,7 @@
       return;
     }
     g.dataset.pro = String(on);
+    document.querySelector('#countdown .orbit-slot').dataset.scene = on ? 'pro' : 'plus';
     Array.prototype.forEach.call(g.children, function (c) {
       if (!c.querySelector('.rb')) { var rb = document.createElement('i'); rb.className = 'rb'; c.appendChild(rb); }
       c.dataset.tagged = '1';
@@ -293,21 +287,27 @@
       var ok = on ? isFts(c) : !isFts(c); c.style.display = ok ? '' : 'none'; if (ok) n++;
     });
     g.classList.toggle('kg', on);
-    var full = on ? n : g.children.length - n;
-    var summary = document.querySelector('#view-tests > div:first-child');
-    if (summary && full) {
-      document.title = 'Sunny Prep | NEET 2026 • ' + full + ' full tests';
-      summary.querySelector('h2').textContent = 'NEET 2026 • Test library';
-      summary.querySelector('p').textContent = 'Full tests include 180 questions each. Switch to Plus for chapter-wise PYQs.';
-      summary.querySelector('span').textContent = full + ' full tests • ' + (g.children.length - full) + ' practice tests';
-    }
+    document.getElementById('test-count').textContent = on?'Pro · '+n+' papers':'Plus · 6 part + 6 full';
     var b = document.getElementById('sp-kban');
     if (!b) { b = document.createElement('div'); b.id = 'sp-kban'; g.parentNode.insertBefore(b, g); }
-    b.innerHTML = '<div class="kseg"><button data-k="1" class="' + (on ? 'on' : '') + '">💎 Pro <small>FTS</small></button><button data-k="0" class="' + (on ? '' : 'on') + '">📘 Plus <small>PYQ</small></button></div>' +
-      (on ? '<h2>💎 PRO TESTS</h2><p>Sirf full-length FTS & Pre-NEET tests — asli NTA CBT exam mode, +4 / −1.</p><div class="kr"><span class="kp">' + n + ' Full Tests</span><span class="kp">180 Qs each</span><span class="kp">Official solutions</span></div>'
-        : '<h2>📘 PLUS TESTS</h2><p>Chapter-wise PYQ practice tests.</p><div class="kr"><span class="kp">' + n + ' Tests</span></div>');
+    b.hidden=Platform.plan!=='commander';
+    if(!b.hidden){
+      if(!b.firstElementChild){
+        b.innerHTML='<div class="kseg" role="group" aria-label="Test series">'+
+          '<button type="button" data-k="1">Pro Tests</button>'+
+          '<i class="nucleus" aria-hidden="true"><i></i></i>'+
+          '<button type="button" data-k="0">Plus Tests</button></div>';
+        b.querySelectorAll('[data-k]').forEach(x=>{
+          x.onclick=()=>{setK(x.dataset.k==='1');applyK()};
+        });
+      }
+      b.querySelectorAll('[data-k]').forEach(x=>{
+        const current=(x.dataset.k==='1')===on;
+        x.classList.toggle('on',current);
+        x.setAttribute('aria-pressed',String(current));
+      });
+    }
     testFinder(g, on, n);
-    Array.prototype.forEach.call(b.querySelectorAll('[data-k]'), function (x) { x.onclick = function () { setK(x.getAttribute('data-k') === '1'); applyK(); }; });
   }
   function hookRender() {
     if (typeof window.renderTestsDashboard !== 'function' || window.renderTestsDashboard.__k) return;
@@ -319,7 +319,7 @@
 
   function notesView(editId) {
     var all = loadN().map(withGuide), list = all.filter(n => fsub === 'All' || n.s === fsub);
-    var h = '<div class="w"><button class="bt s" id="nt-back">← Back</button><h1 style="font-size:clamp(24px,6vw,36px)">📝 Short Notes</h1><p class="sub">Chapter dabao, notes khul jayenge.</p>';
+    var h = '<div class="starfield" aria-hidden="true"></div><div class="w"><div class="launch-nav"><button class="bt s" id="nt-back">← Back</button><button class="motion-toggle" type="button" aria-pressed="true" aria-label="Animations" hidden></button></div><div class="orbit-banner"><div><h1>Short Notes</h1><p>Choose a chapter to revise.</p></div><div class="orbit-slot" data-scene="notes" aria-hidden="true"></div></div>';
     h += '<div>' + ['All'].concat(SUBJ).map(function (s) { return '<button class="ch' + (s === fsub ? ' on' : '') + '" data-f="' + s + '">' + s + '</button>'; }).join('') + '</div>';
     h += '<input id="nt-q" placeholder="Search notes…" value="' + esc(q) + '">';
     if (fsub === 'Physics') h += '<div class="phy-index"><span>'+list.length+(list.length === 1 ? ' chapter' : ' chapters')+(list.length ? ' · Tap a chapter to revise' : '')+'</span><a href="https://neet.nta.nic.in/document/syllabus-for-neet-ug-2026-examination/" target="_blank" rel="noopener noreferrer">NEET UG 2026 syllabus</a></div>';
@@ -335,9 +335,10 @@
       return '<div class="nh" role="button" tabindex="0" aria-expanded="' + isOpen + '" data-x="' + esc(n.id) + '"><span style="font-size:11px;color:#d9b9a8;display:block">' + esc(n.s) + '</span><b>' + esc(n.t || 'Untitled') + '</b><u class="ar">' + (isOpen ? '▾' : '▸') + '</u></div>' +
         (isOpen ? '<div class="nb" data-mm="' + (mmOn ? 1 : 0) + '" style="margin-top:8px;font-size:15px;line-height:1.55">' + (!(n.b || '').trim() ? '<i style="opacity:.7">Abhi khali hai — Edit dabake apne notes likho.</i>' : revisionHtml(n, mmOn)) + '</div><button class="bt p" data-m="' + esc(n.id) + '">' + (mmOn ? '📄 Normal view' : '🧠 Mind map') + '</button>' : '');
     }
-    list.forEach(n => { h += '<div class="nt" data-chapter>' + chapter(n) + '</div>'; });
+    list.forEach(n => { h += '<div class="nt" data-chapter data-subject="' + esc(n.s) + '">' + chapter(n) + '</div>'; });
 
     ov.innerHTML = h + '</div>';
+    ov.querySelector('.orbit-slot').dataset.subject = fsub;
     document.getElementById('nt-back').onclick = close;
     var nn = document.getElementById('nt-new'); if (nn) nn.onclick = function () { notesView('new'); };
     // Keep the input, scroll position and other open notes intact while the
@@ -394,7 +395,7 @@
     }
   }
 
-  function open() { css(); seed(); close(); ov = document.createElement('div'); ov.id = 'sp-home'; document.body.appendChild(ov); notesView(); }
+  function open() { if(!Platform.can('notes'))return; css(); seed(); close(); ov = document.createElement('div'); ov.id = 'sp-home'; document.body.appendChild(ov); notesView(); }
   window.spOpenHome = open;
   function addTab() {
     if (document.getElementById('tab-notes')) return true;
@@ -426,14 +427,12 @@
     #sp-revision .sp-row{border-top:1px solid #ffffff33;padding-top:10px;overflow-wrap:anywhere}
     #view-tests #tests-grid>div{border-radius:18px;box-shadow:0 4px 16px #30091b10}
     #test-finder input:focus,.sp-panel button:focus-visible,#view-cbt button:focus-visible{outline:3px solid #3396ef;outline-offset:2px}
-    body.dark-mode #test-finder input{background:#151f31!important;color:white!important}
     #cbt-options>label,#cbt-options>button,#view-cbt .cbt-sub-tab,#tests-grid button{min-height:44px}
     #view-cbt .cbt-sub-tab{flex:1}
     @media(max-width:600px){
       #tests-grid{grid-template-columns:minmax(0,1fr)!important}
       #cbt-subject-tabs{display:grid;width:100%;grid-template-columns:repeat(2,minmax(0,1fr))}
       #view-cbt :is(#btn-save-next,#btn-save-mark,#btn-clear,#btn-mark-next,#btn-prev,#btn-next-nav){min-height:44px;flex:1 1 42%;padding:8px;font-size:12px}
-      #test-finder input{flex-basis:100%!important}
       .sp-panel{padding:14px}
     }
     @media(prefers-reduced-motion:reduce){#view-tests *,#view-cbt *{animation:none!important;transition:none!important}}
@@ -464,7 +463,7 @@
   }
   function route() {
     const box = byId('sp-route') || panel('sp-route', byId('cbt-subject-tabs').parentElement,
-      '<div class="sp-row"><b></b><span></span></div><progress aria-label="Paper progress"></progress><div class="sp-row"><button type="button">Next unanswered</button><button type="button">Next flagged</button></div>');
+      '<div class="orbit-slot" data-scene="cbt" aria-hidden="true"></div><div class="sp-row"><b></b><span></span></div><progress aria-label="Paper progress"></progress><div class="sp-row"><button type="button">Next unanswered</button><button type="button">Next flagged</button></div>');
     box.hidden = !!state.submitted;
     box.style.display = state.submitted ? 'none' : 'grid';
     if (state.submitted) return;
@@ -473,7 +472,7 @@
     const flagged = q => ['marked','answered-marked'].includes(state.status[q.n]);
     const done = qs.length - qs.filter(pending).length;
     box.querySelector('b').textContent = done + ' / ' + qs.length + ' answered';
-    box.querySelector('span').textContent = qs.filter(flagged).length + ' flagged';
+    box.querySelector('.sp-row span').textContent = qs.filter(flagged).length + ' flagged';
     const meter = box.querySelector('progress');
     meter.max = qs.length || 1;
     meter.value = done;
@@ -492,7 +491,7 @@
     const loss = x => 5 * x.incorrect + 4 * x.missed;
     const chapters = Object.values(stats.byCh).filter(loss).sort((a,b) => loss(b)-loss(a)).slice(0,3);
     const box = panel('sp-revision', byId('analysis-content-wrap').firstElementChild,
-      '<small>REVISION PLAN</small><strong></strong><span></span>');
+      '<div class="orbit-slot" data-scene="review" aria-hidden="true"></div><small>REVISION PLAN</small><strong></strong><span></span>');
     box.querySelector('strong').textContent = chapters.length ? 'Chapters to revisit first' : stats.total ? 'All answers correct' : 'No questions in this scope';
     box.querySelector('span').textContent = (stats.attempted ? Math.round(100*stats.correct/stats.attempted) + '% accuracy' : 'No attempts') +
       ' · ' + stats.incorrect + ' wrong · ' + stats.missed + ' skipped';

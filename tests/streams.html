@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Study animation layout fixture</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../utilities.css">
+<link rel="stylesheet" href="../platform.css">
+<link rel="stylesheet" href="../motion.css">
+<link rel="stylesheet" href="../scenes.css">
+<style>
+  body{min-height:100vh;display:flex;flex-direction:column;position:relative}
+  .hidden{display:none!important}
+  .flex-wrap{flex-wrap:wrap}
+  header,header *{min-width:0;max-width:100%}
+  .max-w-7xl{max-width:80rem;margin:auto}
+  body>main.flex-1{margin-block:0}
+</style>
+</head>
+<!-- Static layout fixture for use with viewport.html?streams. No auth, exams or stored records. -->
+<body data-plan="commander" data-view="tests">
+<div id="lockdown-start-overlay" class="hidden"></div>
+<div class="starfield" aria-hidden="true"></div>
+<header>
+  <div class="max-w-7xl flex px-3 sm:px-6 py-2.5 flex-wrap items-center justify-between gap-2">
+    <div class="study-brand flex"><img class="sunny-mark" width="40" height="40" src="../icon-192.png?v=2" alt="">
+      <div><strong>Sunny Prep</strong><p>AFMC Commander</p></div>
+      <div aria-hidden="true" class="particle-stream"><i class="nucleus"><i></i></i></div>
+    </div>
+    <div class="flex flex-wrap items-center gap-2">
+      <div class="nav-scroll">
+        <button class="bg-amber-500">Tests</button><button>Mini Tests</button><button>Short Notes</button>
+        <button>Mistakes</button><button>Vault &amp; Strategy</button><button>English Learning</button>
+        <button>Prep &amp; Focus</button><button>Analytics</button>
+      </div>
+      <div id="sp-pill"><button id="pl-lo">Logout</button></div>
+      <button id="btn-dark-mode" class="px-2.5 rounded-lg text-xs">Dark theme</button>
+      <button class="motion-toggle" aria-label="Animations" hidden></button>
+    </div>
+  </div>
+</header>
+<main class="max-w-7xl w-full px-3 sm:px-6 py-4 flex-1">
+  <section>
+    <div id="sp-kban"><div class="kseg"><button class="on">Pro Tests</button><i class="nucleus" aria-hidden="true"><i></i></i><button>Plus Tests</button></div></div>
+    <div id="test-finder"><select aria-label="Plus syllabus"><option value="all">All Plus tests</option><option value="part">Part syllabus</option><option value="full">Full syllabus</option></select><input type="search" aria-label="Search" placeholder="Search paper or topic…"><output>No matching tests</output><button>Clear</button></div>
+    <div class="academic filters"><label>Subject<select><option>All</option></select></label><label>Chapter<select><option>All</option></select></label><label>Test type<select><option>All</option></select></label></div>
+    <div class="academic"><h3>No matching results</h3><p>Submit a test or broaden your filters.</p></div>
+  </section>
+  <div aria-hidden="true" class="particle-stream"><i class="nucleus"><i></i></i></div>
+</main>
+<script src="../scenes.js"></script>
+<script src="../motion.js"></script>
+<script>
+document.querySelector('#btn-dark-mode').onclick=e=>{
+  e.target.textContent=document.body.classList.toggle('dark-mode')?'Light theme':'Dark theme';
+};
+</script>
+</body>
+</html>

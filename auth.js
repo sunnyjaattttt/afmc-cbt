@@ -14,7 +14,7 @@
   function load(src) { return new Promise(function (res, rej) { var s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = function () { rej(new Error('sdk')); }; document.head.appendChild(s); }); }
   // Show a usable form while Firebase connects, sharing one SDK request
   // between the initial session check and any early login attempt.
-  var connecting;
+  var connecting, loggingOut = false;
   function sdk() {
     if (connecting) return connecting;
     connecting = (async function () {
@@ -25,6 +25,7 @@
       ]);
       if (!firebase.apps.length) firebase.initializeApp(CFG);
       firebase.auth().onAuthStateChanged(function (u) {
+        if (loggingOut) return;
         if (u) check(u); else { clearCache(); if (pill) { pill.remove(); pill = null; } if (!$('ga-e')) loginForm(); }
       });
     })().catch(function (e) { connecting = null; throw e; });
@@ -39,7 +40,6 @@
     '#sp-gate button,.sp-ab{padding:10px 16px;border-radius:10px;border:0;font-weight:800;font-size:14px;cursor:pointer;margin:4px 6px 0 0}' +
     '.sp-p{background:#f5b942;color:#2a0610}.sp-s{background:#ffffff1f;color:#fff4dc}.sp-r{background:#dc2626;color:#fff}' +
     '#sp-gate .er{color:#fca5a5;font-size:13px;min-height:18px;margin-top:6px}' +
-    '#sp-pill{position:fixed;left:8px;bottom:8px;z-index:9500;display:flex;gap:6px;opacity:.55}#sp-pill button{padding:6px 10px;border-radius:99px;border:1px solid #0003;background:#fff;font-size:12px;font-weight:700}' +
     '#sp-adm{position:fixed;inset:0;z-index:2147483500;background:#0b1220;color:#fff;overflow:auto;padding:16px;font-family:system-ui,sans-serif}' +
     '#sp-adm .w{max-width:640px;margin:0 auto}#sp-adm h2{margin:0 0 10px;color:#f5b942}#sp-adm h3{margin:18px 0 6px;font-size:15px;color:#fcd34d}' +
     '#sp-adm .row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:#1e293b;border-radius:10px;padding:9px 11px;margin:5px 0;font-size:14px}#sp-adm .row b{flex:1;min-width:150px;word-break:break-all}' +
@@ -47,13 +47,15 @@
   function ensureCss() { if (document.getElementById('sp-auth-css')) return; var s = document.createElement('style'); s.id = 'sp-auth-css'; s.textContent = CSS; document.head.appendChild(s); }
   function showGate(html) {
     ensureCss(); if (!gate) { gate = document.createElement('div'); gate.id = 'sp-gate'; document.body.appendChild(gate); }
-    gate.innerHTML = '<div class="bx"><h2>SUNNY PREP</h2>' + html + '</div>';
+    gate.innerHTML = '<div class="starfield" aria-hidden="true"></div><div class="bx"><div class="orbit-slot" data-scene="signin" aria-hidden="true"></div><div class="launch-nav"><h2>Sunny Prep</h2><button class="motion-toggle" type="button" aria-pressed="true" aria-label="Animations" hidden></button></div>' + html + '</div>';
   }
   function hideGate() { if (gate) { gate.remove(); gate = null; } }
   function $(id) { return document.getElementById(id); }
 
   function loginForm(msg) {
-    showGate('<p>Log in to continue. Access is granted by the admin.</p><input id="ga-e" type="email" placeholder="Email" autocomplete="username"><input id="ga-p" type="password" placeholder="Password (min 6 characters)" autocomplete="current-password"><div><button class="sp-p" id="ga-in">Login</button><button class="sp-s" id="ga-up">Create account</button><button class="sp-s" id="ga-fp">Forgot password</button></div><div class="er" id="ga-er">' + esc(msg || '') + '</div>');
+    showGate('<p>Log in to continue. Access is granted by the admin.</p><input id="ga-e" type="email" placeholder="Email" autocomplete="username"><input id="ga-p" type="password" placeholder="Password (min 6 characters)" autocomplete="current-password"><div><button class="sp-p" id="ga-in">Login</button><button class="sp-s" id="ga-up">Create account</button><button class="sp-s" id="ga-fp">Forgot password</button></div><div class="er" id="ga-er">' + esc(msg || '') + '</div>' +
+      '<div class="login-plan"><b>' + esc(Platform.planName) + '</b><button class="sp-s" id="ga-lo">Logout</button></div>');
+    $('ga-lo').onclick = logout;
     function creds() { return [$('ga-e').value.trim().toLowerCase(), $('ga-p').value]; }
     function fail(e) { $('ga-er').textContent = nice(e); }
     $('ga-in').onclick = function () { var c = creds(); sdk().then(function () { return firebase.auth().signInWithEmailAndPassword(c[0], c[1]); }).catch(fail); };
@@ -66,7 +68,21 @@
     if (c.indexOf('invalid-email') >= 0) return 'Enter a valid email.'; if (c.indexOf('network') >= 0 || (e && e.message === 'sdk')) return 'Internet is needed for the first login.'; if (c.indexOf('too-many') >= 0) return 'Too many attempts, try again later.';
     return 'Error: ' + (c || (e && e.message) || 'unknown');
   }
-  function logout() { clearCache(); try { if (window.firebase && firebase.apps.length) firebase.auth().signOut(); } catch (e) {} location.reload(); }
+  async function logout() {
+    if (loggingOut) return;
+    loggingOut = true;
+    try {
+      await sdk();
+      await firebase.auth().signOut();
+    } catch (error) {
+      loggingOut = false;
+      alert('Could not log out. Check your connection and try again.');
+      return;
+    }
+    clearCache();
+    Platform.clearPlanOnLogout();
+    location.reload();
+  }
 
   /* ---------- access check ---------- */
   function verifyPanel(user) {
@@ -79,7 +95,7 @@
     showGate('<p>' + esc(why) + '</p><p><b>' + esc(user.email) + '</b></p><div><button class="sp-p" id="gp-re">Check again</button><button class="sp-s" id="gp-lo">Logout</button></div>');
     $('gp-re').onclick = function () { check(user); }; $('gp-lo').onclick = logout;
   }
-  function allow(email) { setCache(email); isAdmin = email === ADMIN; hideGate(); addPill(); }
+  function allow(email) { if (loggingOut) return; setCache(email); isAdmin = email === ADMIN; hideGate(); addPill(); }
   function check(user) {
     var email = (user.email || '').toLowerCase();
     if (!user.emailVerified) return verifyPanel(user);
@@ -97,8 +113,8 @@
   /* ---------- admin panel ---------- */
   function addPill() {
     ensureCss(); if (pill) pill.remove(); pill = document.createElement('div'); pill.id = 'sp-pill';
-    pill.innerHTML = (isAdmin ? '<button id="pl-ad">⚙ Admin</button>' : '') + '<button id="pl-lo">⏻ Logout</button>';
-    document.body.appendChild(pill); $('pl-lo').onclick = logout; if (isAdmin) $('pl-ad').onclick = openAdmin;
+    pill.innerHTML = (isAdmin ? '<button id="pl-ad">Admin</button>' : '') + '<button id="pl-lo">Logout</button>';
+    $('btn-dark-mode').before(pill); $('pl-lo').onclick = logout; if (isAdmin) $('pl-ad').onclick = openAdmin;
   }
   function openAdmin() {
     ensureCss(); sdk().then(function () {

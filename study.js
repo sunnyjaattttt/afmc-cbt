@@ -26,13 +26,15 @@ const TESTS = {
   };
 });
 
-// All 14 base tests loaded (no placeholders)
+// Only full test-series papers and Plus part papers belong in TEST_IDS.
 const TEST_IDS = ["FTS-01", "FTS-02", "FTS-03", "FTS-04", "FTS-05", "FTS-06", "FTS-07", "FTS-08", "FTS-09", "FTS-10", "FTS-11", "FTS-12", "PRENEET-01", "PRENEET-02"];
-// Chapter PYQs and the text for FTS-13 and FTS-14.
+// Keep the original PYQ references for Mini, history and interrupted legacy attempts.
+const MINI_IDS = [];
 Object.keys(window.EXTRA_TESTS_2 || {}).forEach(tid => {
   const t = window.EXTRA_TESTS_2[tid];
   TESTS[tid] = { id: t.id, title: t.title, date: t.date, ready: true, chapters: t.chapters, questions: t.questions };
-  TEST_IDS.push(tid);
+  if(tid.includes('-PYQ-'))MINI_IDS.push(tid);
+  else TEST_IDS.push(tid);
 });
 
 // Scan keys are compact references. Image bytes stay on disk until needed.
@@ -45,28 +47,30 @@ delete window.SPScanIndex;
 // STATE MANAGEMENT (PER-TEST PERSISTENCE)
 // =========================================================================
 window.SPText?.prepare(TESTS);
+for(const paper of SPPractice.papers){
+  TESTS[paper.id]=paper;
+  TEST_IDS.push(paper.id);
+}
+// Some PYQs are indexed under two numbers or chapters. Keep both source
+// records for old reports but only draw one member of each pair in new sets.
+const MINI_ALIASES = new Map([
+  ['PHY-PYQ-05#36','PHY-PYQ-05#29'], ['PHY-PYQ-06#47','PHY-PYQ-06#44'],
+  ['BIO-PYQ-XI-03#140','BIO-PYQ-XI-03#112'], ['BIO-PYQ-XI-08#42','BIO-PYQ-XI-08#34'],
+  ['BIO-PYQ-XI-10#8','BIO-PYQ-XI-10#5'], ['BIO-PYQ-XI-10#68','BIO-PYQ-XI-10#54'],
+  ['BIO-PYQ-XI-02#138','BIO-PYQ-XI-12#70'], ['BIO-PYQ-XII-03#11','BIO-PYQ-XII-03#10'],
+  ['BIO-PYQ-XII-03#24','BIO-PYQ-XII-03#18'], ['BIO-PYQ-XII-04#45','BIO-PYQ-XII-04#39'],
+  ['BIO-PYQ-XII-13#18','BIO-PYQ-XII-13#16'], ['BIO-PYQ-XII-13#53','BIO-PYQ-XII-13#51']
+]);
+const MINI_POOL = Object.fromEntries(MINI_IDS.map(tid=>[
+  tid, TESTS[tid].questions.filter(q=>!MINI_ALIASES.has(tid+'#'+q.n))
+]));
 const SUITE_STORAGE_KEY = 'fts_suite_14_state_v2';
-try {
-  // One-time clean reset of old storage so FTS-01 starts completely fresh
-  if (!localStorage.getItem('fts01_reset_v2_done')) {
-    const oldRaw = localStorage.getItem('fts_suite_15_state_v1');
-    if (oldRaw) {
-      try {
-        const parsed = JSON.parse(oldRaw);
-        if (parsed && parsed.tests && parsed.tests['FTS-01']) {
-          delete parsed.tests['FTS-01'];
-          localStorage.setItem(SUITE_STORAGE_KEY, JSON.stringify(parsed));
-        }
-      } catch(e) {}
-    }
-    localStorage.setItem('fts01_reset_v2_done', '1');
-  }
-} catch(e) {}
 const LEGACY_FTS01_KEY = 'fts01a_cbt_state_v1';
 
 function createDefaultTestState(testId) {
   const t = TESTS[testId];
   const st = {
+    edition: t?.edition,
     currentQ: 1,
     currentSub: 'Physics',
     responses: {},
@@ -91,7 +95,7 @@ function createDefaultTestState(testId) {
 
 let suiteState = {
   activeTestId: 'FTS-01',
-  view: 'tests', // Start on 15-test dashboard or last active view
+  view: 'tests',
   tests: {}
 };
 
@@ -110,8 +114,11 @@ try {
   }
 } catch (e) {}
 
-if (!TESTS[suiteState.activeTestId] || !TESTS[suiteState.activeTestId].ready) {
-  suiteState.activeTestId = 'FTS-01';
+SPPractice.revise(TESTS,suiteState.tests);
+const restoredAttempt=suiteState.tests[suiteState.activeTestId];
+if (!TESTS[suiteState.activeTestId]?.ready ||
+    (!Platform.allows(suiteState.activeTestId) && !(restoredAttempt?.examStarted && !restoredAttempt.submitted))) {
+  suiteState.activeTestId = TEST_IDS.find(Platform.allows);
 }
 
 function getTestState(tid) {
@@ -142,6 +149,7 @@ function saveState() {
 }
 
 function selectTest(tid, targetView) {
+  if (!Platform.allows(tid) || (state.examStarted && !state.submitted)) return;
   if (!TESTS[tid] || !TESTS[tid].ready) {
     showToast(`${tid} is a placeholder slot. Upload its PDF & Answer Key next!`);
     return;
@@ -156,15 +164,16 @@ function selectTest(tid, targetView) {
 
 function updateHeaderMeta() {
   const t = activeTest();
-  document.getElementById('hdr-test-title').textContent = `${t.title} — CBT Exam & Analyzer`;
-  document.getElementById('hdr-test-badge').textContent = t.id;
-  document.getElementById('lockdown-test-subtitle').textContent = `${t.title} • ${t.date} • 180 Min • +4 / −1 Marking`;
+  const title = Platform.title(t.id);
+  const edition = t.edition ? 'Revised practice edition' : t.date;
+  document.getElementById('hdr-test-title').textContent = `${title} — CBT Exam & Analyzer`;
+  document.getElementById('hdr-test-badge').textContent = title;
+  document.getElementById('lockdown-test-subtitle').textContent = `${title} • ${edition} • 180 Min • +4 / −1 Marking`;
   document.getElementById('sub-banner-info').innerHTML =
-    `<strong>Active Paper: ${t.title} (${t.date})</strong> • All <strong>180 questions</strong> &amp; official solutions loaded. Answers stay <strong>locked until submission</strong>.`;
-  document.getElementById('omr-title').textContent = `${t.id} Quick OMR Entry — All 180 Questions`;
-  document.getElementById('analysis-report-title').textContent = `${t.title} Paper Analysis Report`;
+    `<strong>Active Paper: ${Platform.title(t.id)}</strong> • <strong>${t.questions.length} questions</strong>. Solutions unlock after submission.`;
+  document.getElementById('analysis-report-title').textContent = `${title} Paper Analysis Report`;
   const scopeSel = document.getElementById('analysis-scope');
-  if (t.id !== 'FTS-01') {
+  if (t.id !== 'FTS-01' || t.edition) {
     scopeSel.value = '180';
     scopeSel.classList.add('hidden');
   } else {
@@ -192,25 +201,59 @@ function formatMinSec(sec) {
   return m > 0 ? `${m}m ${s}s` : `${s}s`;
 }
 
-function startTimers() {
-  if (mainTimerInterval) clearInterval(mainTimerInterval);
-  mainTimerInterval = setInterval(() => {
-    if (suiteState.view === 'cbt' && state.examStarted && !state.paused && !state.submitted) {
-      if (state.timerSec > 0) {
-        state.timerSec--;
-        document.dispatchEvent(new Event('sunny-tick'));
-        state.timeSpent[state.currentQ] = (state.timeSpent[state.currentQ] || 0) + 1;
-        document.getElementById('timer-display').textContent = formatHMS(state.timerSec);
-        document.getElementById('q-timer-display').textContent = `${state.timeSpent[state.currentQ]}s`;
-        if (state.timerSec % 5 === 0) saveState();
-      } else {
-        state.submitted = true;
-        saveState();
-        showToast('Time is up! Submitting test for analysis.');
-        switchView('analysis');
-      }
-    }
-  }, 1000);
+function ensureClock(){
+  if (!state.expiresAt) {
+    state.startedAt=Date.now();
+    state.expiresAt=state.startedAt+state.timerSec*1000;
+    saveState();
+  }
+}
+function finishExam(){
+  if (state.submitted || !state.examStarted) return;
+  state.submittedAt=Math.min(Date.now(),state.expiresAt);
+  state.submitted=true;
+  state.examStarted=false;
+  document.getElementById('confirm-modal').classList.add('hidden');
+  document.getElementById('lockdown-violation-overlay').classList.add('hidden');
+  modalAction=null;
+  saveState();
+  exitFullscreenSafe();
+  switchView('analysis');
+}
+function tick(){
+  if (!state.examStarted || state.submitted) return;
+  ensureClock();
+  const remaining=Math.max(0,Math.ceil((state.expiresAt-Date.now())/1000));
+  const elapsed=Math.max(0,state.timerSec-remaining);
+  if (elapsed) {
+    state.timerSec=remaining;
+    const n=state.currentQ;
+    state.timeSpent[n]=(state.timeSpent[n]||0)+elapsed;
+    document.getElementById('timer-display').textContent=formatHMS(remaining);
+    document.getElementById('q-timer-display').textContent=state.timeSpent[n]+'s';
+    document.dispatchEvent(new Event('sunny-tick'));
+    if (remaining%5===0)saveState();
+  }
+  if (!remaining)finishExam();
+}
+function startTimers(){
+  tick();
+  mainTimerInterval=setInterval(tick,500);
+  window.addEventListener('pageshow',tick);
+  document.addEventListener('visibilitychange',tick);
+  document.addEventListener('click',e=>{
+    if (!state.examStarted || state.submitted) return;
+    tick();
+    if (state.submitted) {e.preventDefault();e.stopImmediatePropagation()}
+  },true);
+}
+function handleSubmitPrompt(){
+  tick();
+  if (!state.examStarted || state.submitted) return;
+  const total=activeQuestions().length;
+  const answered=Object.keys(state.responses).length;
+  const marked=Object.values(state.status).filter(v=>v.includes('marked')).length;
+  openConfirm('Submit examination?', `${total} questions · ${answered} answered · ${total-answered} unanswered · ${marked} marked for review · ${formatHMS(state.timerSec)} remaining`, 'Submit examination', finishExam);
 }
 
 function showToast(msg) {
@@ -234,9 +277,11 @@ function updateAnalysisTabLabel() {
 }
 
 function switchView(v) {
+  if (!Platform.can(v)) return;
+  if (v==='cbt' && state.submitted) v='analysis';
   suiteState.view = v;
   updateAnalysisTabLabel();
-  ['tests', 'cbt', 'omr', 'analysis', 'mini', 'mistakes', 'vault', 'progress', 'spoken'].forEach(id => {
+  ['tests', 'cbt', 'analysis', 'mini', 'mistakes', 'vault', 'progress', 'spoken'].forEach(id => {
     const viewEl = document.getElementById(`view-${id}`);
     const btn = document.getElementById(`tab-${id}`);
     if (viewEl) viewEl.classList.toggle('hidden', id !== v);
@@ -255,11 +300,10 @@ function switchView(v) {
     document.dispatchEvent(new Event('sunny-dashboard'));
   }
   if (v === 'cbt') renderCBT();
-  if (v === 'omr') renderOMR();
   if (v === 'analysis') renderAnalysis();
-  if (v === 'mistakes' && typeof window.renderMistakesView === 'function') window.renderMistakesView();
+  if (v === 'mistakes') studyInsights.mistakes();
   if (v === 'vault' && typeof window.renderVaultView === 'function') window.renderVaultView();
-  if (v === 'progress' && typeof window.renderProgressView === 'function') window.renderProgressView();
+  if (v === 'progress') studyInsights.analytics();
   if (v === 'mini' && typeof window.initMiniTestView === 'function') window.initMiniTestView();
   if (v === 'spoken' && typeof window.initSpokenView === 'function') window.initSpokenView();
   const sfBtn = document.getElementById('btn-scratch-float');
@@ -267,6 +311,7 @@ function switchView(v) {
   if (v !== 'cbt' && typeof window.closeScratchpad === 'function') window.closeScratchpad();
   updateLockUI();
   saveState();
+  document.body.dataset.view = v;
 }
 
 // =========================================================================
@@ -274,9 +319,10 @@ function switchView(v) {
 // =========================================================================
 function renderTestsDashboard() {
   const grid = document.getElementById('tests-grid');
-  const first = grid.children.length !== TEST_IDS.length;
+  const visible = TEST_IDS.filter(Platform.allows);
+  const first = grid.children.length !== visible.length;
   if (first) grid.replaceChildren();
-  TEST_IDS.forEach((tid, i) => {
+  visible.forEach((tid, i) => {
     const t = TESTS[tid];
     const st = suiteState.tests[tid] || {};
     const attCount = Object.keys(st.responses || {}).length;
@@ -285,9 +331,11 @@ function renderTestsDashboard() {
     const key = [tid, isAct, attCount, st.submitted ? JSON.stringify(st.responses) : ''].join('|');
     if (!first && grid.children[i].dataset.cardKey === key) return;
     const card = document.createElement('div');
+    card.dataset.paper = tid;
+    card.dataset.kind = t.kind || 'original';
     card.dataset.cardKey = key;
     if (t.ready) {
-      let badgeHtml = `<span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-bold">Ready • 180 Qs</span>`;
+      let badgeHtml = `<span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-bold">Ready · ${t.questions.length} questions</span>`;
       if (st.submitted) {
         let corr = 0, inc = 0;
         t.questions.forEach(q => {
@@ -295,9 +343,9 @@ function renderTestsDashboard() {
           if (r) { if (r === q.a) corr++; else inc++; }
         });
         const sc = corr * 4 - inc;
-        badgeHtml = `<span class="px-2 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200 text-[11px] font-bold">Submitted • ${sc}/720</span>`;
+        badgeHtml = `<span class="px-2 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200 text-[11px] font-bold">Submitted • ${sc}/${t.questions.length*4}</span>`;
       } else if (attCount > 0) {
-        badgeHtml = `<span class="px-2 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200 text-[11px] font-bold">In Progress • ${attCount}/180</span>`;
+        badgeHtml = `<span class="px-2 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200 text-[11px] font-bold">In Progress • ${attCount}/${t.questions.length}</span>`;
       }
 
       const chapList = Object.entries(t.chapters).map(([s, chs]) =>
@@ -309,22 +357,22 @@ function renderTestsDashboard() {
         <div>
           <div class="flex items-center justify-between gap-2 mb-1.5">
             <div class="flex items-center gap-2">
-              <span class="px-2 py-0.5 rounded bg-[#4a0b15] text-amber-300 text-xs font-bold">${t.id}</span>
+              <span class="px-2 py-0.5 rounded bg-[#4a0b15] text-amber-300 text-xs font-bold">${Platform.pro(tid)?'Pro':'Plus'}</span>
               <span class="text-xs text-slate-500 font-medium">${t.date}</span>
             </div>
             ${badgeHtml}
           </div>
-          <h3 class="text-sm font-extrabold text-slate-900">${t.title}</h3>
-          <div class="mt-2 space-y-1 text-[11px] leading-snug">${chapList}</div>
+          <h3 class="text-sm font-extrabold text-slate-900">${Platform.title(tid)}</h3>
+          ${t.kind==='full' ? '<p class="paper-summary">Physics, Chemistry, Botany and Zoology · 45 questions each</p><details class="paper-topics"><summary>View chapters</summary>'+chapList+'</details>' :
+            '<div class="mt-2 space-y-1 text-[11px] leading-snug">'+chapList+'</div>'}
+          ${t.edition?'<small class="paper-edition">Revised practice edition</small>':''}
         </div>
         <div class="pt-3 border-t border-slate-100 flex flex-wrap gap-2">
-          <button class="btn-open-cbt flex-1 py-2 px-3 rounded-lg bg-[#4a0b15] hover:bg-[#66111f] text-amber-300 text-xs font-bold transition">${st.submitted ? 'Review CBT' : 'Open CBT Exam'}</button>
-          <button class="btn-open-omr py-2 px-3 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold transition">OMR</button>
+          <button class="btn-open-cbt flex-1 py-2 px-3 rounded-lg bg-[#4a0b15] hover:bg-[#66111f] text-amber-300 text-xs font-bold transition">${st.submitted ? 'Review result' : 'Open CBT Exam'}</button>
           ${st.submitted ? '<button class="btn-open-ana py-2 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition">Analysis</button>' : ''}
         </div>
       `;
       card.querySelector('.btn-open-cbt').addEventListener('click', () => selectTest(tid, 'cbt'));
-      card.querySelector('.btn-open-omr').addEventListener('click', () => selectTest(tid, 'omr'));
       const anaBtn = card.querySelector('.btn-open-ana');
       if (anaBtn) anaBtn.addEventListener('click', () => selectTest(tid, 'analysis'));
     } else {
@@ -332,11 +380,11 @@ function renderTestsDashboard() {
       card.innerHTML = `
         <div>
           <div class="flex items-center justify-between gap-2 mb-1.5">
-            <span class="px-2 py-0.5 rounded bg-slate-200 text-slate-700 text-xs font-bold">${t.id}</span>
+            <span class="px-2 py-0.5 rounded bg-slate-200 text-slate-700 text-xs font-bold">${Platform.pro(tid)?'Pro':'Plus'}</span>
             <span class="px-2 py-0.5 rounded bg-slate-200 text-slate-600 text-[11px] font-semibold">Slot Ready</span>
           </div>
-          <h3 class="text-sm font-bold text-slate-700">${t.title}</h3>
-          <p class="text-[11px] text-slate-500 mt-1.5">Upload <strong>${t.id}.pdf</strong>, <strong>${t.id} ANSWER KEY.pdf</strong>, and <strong>MASK ${t.id}.pdf</strong> in chat to populate all 180 questions into this slot.</p>
+          <h3 class="text-sm font-bold text-slate-700">${Platform.title(tid)}</h3>
+          <p class="text-[11px] text-slate-500 mt-1.5">Upload <strong>${Platform.pro(tid)?'Pro':'Plus'}.pdf</strong>, <strong>${Platform.pro(tid)?'Pro':'Plus'} ANSWER KEY.pdf</strong>, and <strong>MASK ${Platform.pro(tid)?'Pro':'Plus'}.pdf</strong> in chat to populate all 180 questions into this slot.</p>
         </div>
       `;
     }
@@ -492,85 +540,11 @@ function moveRelative(delta) {
 }
 
 // =========================================================================
-// QUICK OMR RENDERING (ALL 180 QUESTIONS)
-// =========================================================================
-function syncOMR(buttons, selected) {
-  for (const button of buttons.children) {
-    const on = Number(button.textContent) === selected;
-    if (button.getAttribute('aria-pressed') === String(on)) continue;
-    button.setAttribute('aria-pressed', String(on));
-    button.className = 'w-7 h-7 rounded-full text-xs font-bold border transition ' +
-      (on ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-slate-600 border-slate-300 hover:border-blue-400');
-  }
-}
-function renderOMR() {
-  const container = document.getElementById('omr-grid-container');
-  const total = document.getElementById('omr-attempted-cnt');
-  total.textContent = Object.keys(state.responses).length;
-  if (container.dataset.paper === activeTest().id) {
-    for (const group of container.querySelectorAll('[data-number]')) {
-      syncOMR(group, state.responses[group.dataset.number]);
-    }
-    return;
-  }
-  container.dataset.paper = activeTest().id;
-  container.replaceChildren();
-  container.onclick = event => {
-    const button = event.target.closest('button');
-    if (!button) return;
-    const buttons = button.parentElement;
-    const n = buttons.dataset.number, opt = Number(button.textContent);
-    if (state.responses[n] === opt) {
-      delete state.responses[n];
-      state.status[n] = 'not-answered';
-    } else {
-      state.responses[n] = opt;
-      state.status[n] = 'answered';
-    }
-    syncOMR(buttons,state.responses[n]);
-    total.textContent = Object.keys(state.responses).length;
-    saveState();
-  };
-  const qs = activeQuestions();
-  const subjects = [...new Set(qs.map(q => q.s))];
-  for (const sub of subjects) {
-    const rows = qs.filter(q => q.s === sub);
-    const card = document.createElement('div');
-    card.className = 'bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden';
-    card.innerHTML = '<div class="px-4 py-2.5 bg-slate-900 text-white text-xs font-bold flex justify-between"><span></span><span>' +
-      rows.length + ' Qs</span></div><div class="divide-y divide-slate-100 max-h-[540px] overflow-y-auto p-2 space-y-1"></div>';
-    card.querySelector('span').textContent = sub;
-    const list = card.lastElementChild;
-    container.appendChild(card);
-    // Fill the visible rows first. Remaining rows do not block first paint.
-    let cursor = 0;
-    function addRows() {
-      if (!card.isConnected) return;
-      const batch = document.createDocumentFragment();
-      for (const q of rows.slice(cursor, cursor + 16)) {
-        const row = document.createElement('div');
-        row.className = 'flex items-center justify-between py-1 px-2 rounded hover:bg-slate-50';
-        row.innerHTML = '<div class="text-xs font-semibold text-slate-700 w-16 shrink-0">Q.' + Number(q.n) +
-          '</div><div class="flex gap-1.5"><button type="button">1</button><button type="button">2</button><button type="button">3</button><button type="button">4</button></div>';
-        const buttons = row.lastElementChild;
-        buttons.dataset.number = q.n;
-        syncOMR(buttons,state.responses[q.n]);
-        batch.appendChild(row);
-      }
-      list.appendChild(batch);
-      cursor += 16;
-      if (cursor < rows.length) requestAnimationFrame(addRows);
-    }
-    addRows();
-  }
-}
-
-// =========================================================================
 // ANALYSIS ENGINE
 // =========================================================================
 function getScopeQuestions() {
   const qs = activeQuestions();
-  if (activeTest().id === 'FTS-01' && document.getElementById('analysis-scope').value === '140') {
+  if (activeTest().id === 'FTS-01' && !activeTest().edition && document.getElementById('analysis-scope').value === '140') {
     return qs.filter(q => q.sc);
   }
   return qs;
@@ -639,7 +613,7 @@ function renderAnalysis() {
   const t = activeTest();
 
   document.getElementById('analysis-subtitle').textContent =
-    `Paper: ${t.title} (${t.date}) • Scope: ${st.total} Questions (Max ${st.maxMarks} Marks) • Marking: +4 Correct, −1 Incorrect, 0 Missed • Window Switches: ${state.violations || 0}`;
+    `Paper: ${Platform.title(t.id)} (${t.edition?'Revised practice edition':t.date}) • Scope: ${st.total} Questions (Max ${st.maxMarks} Marks) • Marking: +4 Correct, −1 Incorrect, 0 Missed • Window Switches: ${state.violations || 0}`;
 
   document.getElementById('kpi-score').textContent = `${st.score} / ${st.maxMarks}`;
   document.getElementById('kpi-pct').textContent = `${((st.score / Math.max(1, st.maxMarks)) * 100).toFixed(1)}% of max`;
@@ -856,7 +830,7 @@ function renderReviewList(qsInput) {
       <div class="text-xs text-slate-800 whitespace-pre-line font-medium">${q.sc === false ? '[Not in PDF scan] Refer to offline paper for question stem.' : String(q.q).replace(/</g,'&lt;')}</div>
       ${(q.img && (document.getElementById('toggle-show-qimg')?.checked || !q.q)) ? `<sunny-scan data-ref="${q.img}" alt="Question diagram" class="max-w-full max-h-64 rounded border border-slate-200 bg-white p-1"></sunny-scan>` : (window.SPText?.scan(q) || '')}
       <div class="text-xs bg-slate-50 border border-slate-200 rounded-lg p-2.5 text-slate-700">
-        <strong class="text-slate-900">Official Solution:</strong> ${q.simg ? `<sunny-scan data-ref="${q.simg}" alt="Solution" class="max-w-full mt-1 rounded border border-slate-200 bg-white"></sunny-scan>` : q.sol}
+        <strong class="text-slate-900">Solution</strong> ${q.simg ? `<sunny-scan data-ref="${q.simg}" alt="Solution" class="max-w-full mt-1 rounded border border-slate-200 bg-white"></sunny-scan>` : q.sol}
       </div>
     `;
     wrap.appendChild(card);
@@ -917,13 +891,6 @@ document.getElementById('tab-tests').addEventListener('click', () => {
   switchView('tests');
 });
 document.getElementById('tab-cbt').addEventListener('click', () => switchView('cbt'));
-document.getElementById('tab-omr').addEventListener('click', () => {
-  if (state.examStarted && !state.submitted && suiteState.view === 'cbt') {
-    showToast('Exam Lockdown active! Submit the test before opening Quick OMR.');
-    return;
-  }
-  switchView('omr');
-});
 document.getElementById('tab-analysis').addEventListener('click', () => {
   if (state.examStarted && !state.submitted && suiteState.view === 'cbt') {
     showToast('Analysis is locked during the CBT exam. Submit your test first.');
@@ -966,80 +933,8 @@ document.getElementById('btn-save-next').addEventListener('click', () => {
 
 document.getElementById('toggle-show-tags').addEventListener('change', () => renderCBT());
 
-document.getElementById('btn-pause').addEventListener('click', (e) => {
-  state.paused = !state.paused;
-  e.target.textContent = state.paused ? 'Resume' : 'Pause';
-  saveState();
-  showToast(state.paused ? 'Exam timer paused.' : 'Exam timer resumed.');
-});
-
-function handleSubmitPrompt() {
-  const total = activeQuestions().length;
-  const att = Object.keys(state.responses).length;
-  const miss = total - att;
-  openConfirm(
-    `Submit ${activeTest().id} & Unlock Analysis?`,
-    `You have attempted ${att} out of ${total} questions (${miss} missed). Submitting will unlock the official answer key, solutions, and weak-area report.`,
-    'Yes, Submit & Analyze',
-    () => {
-      state.submitted = true;
-      state.examStarted = false;
-      exitFullscreenSafe();
-      saveState();
-      switchView('analysis');
-      showToast('Exam submitted! Analysis & Answer Key unlocked.');
-    }
-  );
-}
-
 document.getElementById('btn-submit-top').addEventListener('click', handleSubmitPrompt);
 document.getElementById('btn-submit-side').addEventListener('click', handleSubmitPrompt);
-document.getElementById('btn-omr-analyze').addEventListener('click', () => {
-  const att = Object.keys(state.responses).length;
-  openConfirm(
-    `Submit ${activeTest().id} OMR & Unlock Analysis?`,
-    `You have marked ${att} / 180 OMR bubbles. Submitting will lock in your responses and unlock the official answer key and weak-area report.`,
-    'Submit & Unlock Analysis',
-    () => {
-      state.submitted = true;
-      state.examStarted = false;
-      saveState();
-      switchView('analysis');
-      showToast('OMR submitted! Analysis unlocked.');
-    }
-  );
-});
-
-document.getElementById('btn-omr-demo').addEventListener('click', () => {
-  activeQuestions().forEach((q, idx) => {
-    const r = idx % 10;
-    if (r < 6) { state.responses[q.n] = q.a; state.status[q.n] = 'answered'; }
-    else if (r < 8) { state.responses[q.n] = (q.a % 4) + 1; state.status[q.n] = 'answered'; }
-    else { delete state.responses[q.n]; state.status[q.n] = 'not-answered'; }
-  });
-  saveState();
-  renderOMR();
-  showToast(`Loaded demo attempt for ${activeTest().id} (144 attempted, 36 missed).`);
-});
-
-document.getElementById('btn-reset-all').addEventListener('click', () => {
-  if (state.examStarted && !state.submitted && suiteState.view === 'cbt') {
-    showToast('Reset is locked during active CBT exam.');
-    return;
-  }
-  openConfirm(
-    `Reset ${activeTest().id} Progress?`,
-    `This will clear all saved answers, OMR entries, and timers for ${activeTest().id} only.`,
-    'Reset Test',
-    () => {
-      state = createDefaultTestState(activeTest().id);
-      saveState();
-      switchView('cbt');
-      showToast(`${activeTest().id} progress cleared.`);
-    }
-  );
-});
-
 document.getElementById('analysis-scope').addEventListener('change', () => renderAnalysis());
 document.getElementById('rev-filter-status').addEventListener('change', () => renderReviewList());
 document.getElementById('rev-filter-sub').addEventListener('change', () => renderReviewList());
@@ -1074,7 +969,7 @@ function updateLockUI() {
   document.body.classList.toggle('exam-locked', activeLock);
   document.getElementById('hdr-violations').textContent = `${state.violations || 0}/3`;
   document.getElementById('lockdown-start-overlay').classList.toggle('hidden', state.examStarted || state.submitted || suiteState.view !== 'cbt');
-  ['tab-tests', 'tab-omr', 'tab-analysis'].forEach(id => {
+  ['tab-tests'].forEach(id => {
     const b = document.getElementById(id);
     if (activeLock) b.classList.add('opacity-50', 'cursor-not-allowed');
     else b.classList.remove('opacity-50', 'cursor-not-allowed');
@@ -1095,11 +990,7 @@ function recordViolation(reason) {
 
   if (state.autoSubmitViolations && state.violations >= 3) {
     document.getElementById('lockdown-violation-overlay').classList.add('hidden');
-    state.submitted = true;
-    state.examStarted = false;
-    exitFullscreenSafe();
-    saveState();
-    switchView('analysis');
+    finishExam();
     showToast('Exam auto-submitted after 3 window/tab violations.');
     return;
   }
@@ -1111,7 +1002,9 @@ function recordViolation(reason) {
 
 document.getElementById('btn-start-lockdown').addEventListener('click', () => {
   state.autoSubmitViolations = document.getElementById('chk-auto-submit-violations').checked;
+  if(state.examStarted||state.submitted)return;
   state.examStarted = true;
+  ensureClock();
   state.paused = false;
   saveState();
   enterFullscreen();
@@ -1121,11 +1014,6 @@ document.getElementById('btn-start-lockdown').addEventListener('click', () => {
 document.getElementById('btn-start-tests-instead').addEventListener('click', () => {
   document.getElementById('lockdown-start-overlay').classList.add('hidden');
   switchView('tests');
-});
-
-document.getElementById('btn-start-omr-instead').addEventListener('click', () => {
-  document.getElementById('lockdown-start-overlay').classList.add('hidden');
-  switchView('omr');
 });
 
 document.getElementById('btn-resume-fullscreen').addEventListener('click', () => {
@@ -1173,6 +1061,12 @@ document.addEventListener('keydown', (e) => {
 
 // All extension hooks are registered before the single initial render.
 window.startStudy = function () {
+  if (state.examStarted && !state.submitted) {
+    suiteState.view='cbt';
+    state.paused=false;
+    ensureClock();
+  }
+  Platform.setup();
   updateHeaderMeta();
   document.dispatchEvent(new Event('sunny-ready'));
   switchView(suiteState.view || 'tests');
@@ -1282,7 +1176,7 @@ if (typeof window.Chart === 'undefined') {
       const tmap = suiteState.tests;
       let completed = 0;
       let best = null;
-      TEST_IDS.forEach(tid => {
+      TEST_IDS.filter(Platform.allows).forEach(tid => {
         const st = tmap[tid];
         const t = TESTS[tid];
         if (st && st.submitted && t && t.questions) {
@@ -1299,7 +1193,7 @@ if (typeof window.Chart === 'undefined') {
       });
       const statsEl = document.getElementById('dev-stats-line');
       const bestEl = document.getElementById('dev-best-badge');
-      if (statsEl) statsEl.textContent = `${completed} / ${TEST_IDS.length} Completed`;
+      if (statsEl) statsEl.textContent = `${completed} / ${TEST_IDS.filter(Platform.allows).length} Completed`;
       if (bestEl) bestEl.textContent = best === null ? 'Best: —' : `Best: ${best} / 720`;
     } catch (e) {}
   }
@@ -1382,23 +1276,6 @@ if (typeof window.Chart === 'undefined') {
       });
     }
 
-    // One-tap Reset Test 01
-    const r1Btn = document.getElementById('btn-reset-t1');
-    if (r1Btn) {
-      r1Btn.addEventListener('click', () => {
-        try {
-          const raw = localStorage.getItem(SUITE_STORAGE_KEY);
-          const parsed = raw ? JSON.parse(raw) : { tests: {} };
-          if (parsed && parsed.tests && parsed.tests['FTS-01']) {
-            delete parsed.tests['FTS-01'];
-            localStorage.setItem(SUITE_STORAGE_KEY, JSON.stringify(parsed));
-          }
-          if (typeof showToast === 'function') showToast('Test 01 reset! Reloading...');
-          setTimeout(() => location.reload(), 500);
-        } catch (e) {}
-      });
-    }
-
     // Keep screen awake during active CBT
     document.addEventListener('click', () => {
       const cbtSec = document.getElementById('view-cbt');
@@ -1407,7 +1284,7 @@ if (typeof window.Chart === 'undefined') {
 
     // Register Service Worker if opened via http/https localhost
     if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.protocol === 'http:')) {
-      navigator.serviceWorker.register('./sw.js').then(() => {
+      navigator.serviceWorker.register('./sw.js', {updateViaCache:'none'}).then(() => {
         const prepare = () => navigator.serviceWorker.ready.then(reg => reg.active?.postMessage({type:'PREPARE_OFFLINE_SCANS'}));
         navigator.serviceWorker.addEventListener('controllerchange',prepare,{once:true});
         if (navigator.serviceWorker.controller) prepare();
@@ -1460,7 +1337,7 @@ if (typeof window.Chart === 'undefined') {
   function collectMistakes() {
     const mastered = loadJsonSet(MASTERED_KEY);
     const items = [];
-    TEST_IDS.forEach(tid => {
+    TEST_IDS.filter(Platform.allows).forEach(tid => {
       const st = suiteState.tests[tid];
       const t = TESTS[tid];
       if (!st || !st.submitted || !t || !t.questions) return;
@@ -1493,7 +1370,7 @@ if (typeof window.Chart === 'undefined') {
     // Populate test dropdown preserving selection
     if (testSel) {
       const prev = testSel.value || 'ALL';
-      const subTids = TEST_IDS.filter(tid => suiteState.tests[tid] && suiteState.tests[tid].submitted);
+      const subTids = TEST_IDS.filter(Platform.allows).filter(tid => suiteState.tests[tid] && suiteState.tests[tid].submitted);
       testSel.innerHTML = '<option value="ALL">All Submitted Tests (' + subTids.length + ')</option>' +
         subTids.map(tid => `<option value="${tid}">${tid}</option>`).join('');
       if (Array.from(testSel.options).some(o => o.value === prev)) testSel.value = prev;
@@ -1647,7 +1524,7 @@ if (typeof window.Chart === 'undefined') {
 
     grid.innerHTML = filtered.map(c => {
       const isSaved = saved.has(c.id);
-      return `<div class="vault-card ${isSaved ? 'saved' : ''}">
+      return `<div data-vault-topic="${c.cat}" class="vault-card ${isSaved ? 'saved' : ''}">
         <div class="flex items-start justify-between gap-2 mb-1.5">
           <div>
             <span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">${c.cat}</span>
@@ -1685,7 +1562,7 @@ if (typeof window.Chart === 'undefined') {
     };
     let totTime = 0, totTimeQs = 0;
 
-    TEST_IDS.forEach(tid => {
+    TEST_IDS.filter(Platform.allows).forEach(tid => {
       const st = suiteState.tests[tid];
       const t = TESTS[tid];
       if (!st || !st.submitted || !t || !t.questions) return;
@@ -1713,7 +1590,7 @@ if (typeof window.Chart === 'undefined') {
     const avgTimeQ = totTimeQs ? Math.round(totTime / totTimeQs) : null;
 
     kpiEl.innerHTML = [
-      ['Submitted Tests', `${rows.length} / ${TEST_IDS.length}`, 'bg-slate-900 text-white'],
+      ['Submitted Tests', `${rows.length} / ${TEST_IDS.filter(Platform.allows).length}`, 'bg-slate-900 text-white'],
       ['Best Score', best === null ? '—' : `${best} / 720`, 'bg-emerald-50 text-emerald-900 border border-emerald-200'],
       ['Average Score', avgScore === null ? '—' : `${avgScore} / 720`, 'bg-amber-50 text-amber-900 border border-amber-200'],
       ['Avg Time / Q', avgTimeQ === null ? '—' : `${avgTimeQ}s`, 'bg-blue-50 text-blue-900 border border-blue-200']
@@ -1878,6 +1755,10 @@ if (typeof window.Chart === 'undefined') {
     document.querySelectorAll('.vault-tab').forEach(btn => {
       btn.addEventListener('click', () => {
         activeVaultCat = btn.dataset.vcat;
+        const art = document.querySelector('#view-vault .orbit-banner .orbit-slot');
+        art.dataset.subject = activeVaultCat;
+        art.dataset.scene = activeVaultCat === 'Strategy' ? 'route' :
+          ['Physics','Chemistry','Botany','Zoology'].includes(activeVaultCat) ? 'formula' : 'vault';
         document.querySelectorAll('.vault-tab').forEach(b => {
           b.className = b === btn
             ? 'vault-tab px-3 py-1.5 rounded-lg bg-[#4a0b15] text-amber-200 font-bold'
@@ -1903,7 +1784,7 @@ if (typeof window.Chart === 'undefined') {
   function applyDarkMode(on) {
     document.body.classList.toggle('dark-mode', !!on);
     const btn = document.getElementById('btn-dark-mode');
-    if (btn) btn.textContent = on ? '☀️' : '🌙';
+    if (btn) btn.textContent = on ? 'Light theme' : 'Dark theme';
     try { localStorage.setItem(DARK_KEY, on ? '1' : '0'); } catch (e) {}
   }
 
@@ -1977,24 +1858,28 @@ if (typeof window.Chart === 'undefined') {
     if (d) d.classList.remove('open');
   };
 
-  // ---- Custom Mini-Test Generator (PCB 4,605 Pool + Smart Rotation & Wrong Repeat) ----
+  // ---- Custom Mini-Test Generator (Unseen PYQs and optional mistake review) ----
   const MINI_STORE_KEY = 'pcb_mini_tracker_v1';
   let miniQs = [];
   let miniAns = {};
   let miniTimer = null;
   let miniSecLeft = 0;
-  let miniSubmitted = false;
+  let miniSubmitted = false, miniStartedAt;
 
   function loadMiniTracker() {
     try {
       const raw = localStorage.getItem(MINI_STORE_KEY);
       if (!raw) return { seen: {}, wrong: {}, correct: {} };
       const parsed = JSON.parse(raw);
-      return {
-        seen: parsed.seen || {},
-        wrong: parsed.wrong || {},
-        correct: parsed.correct || {}
-      };
+      const tr = {seen:parsed.seen||{}, wrong:parsed.wrong||{}, correct:parsed.correct||{}};
+      for(const [alias,key] of MINI_ALIASES){
+        if(tr.seen[alias] && !tr.seen[key]){
+          tr.seen[key]=1;
+          if(tr.wrong[alias])tr.wrong[key]=tr.wrong[alias];
+          else if(tr.correct[alias])tr.correct[key]=1;
+        }
+      }
+      return tr;
     } catch (e) {
       return { seen: {}, wrong: {}, correct: {} };
     }
@@ -2011,9 +1896,7 @@ if (typeof window.Chart === 'undefined') {
   }
 
   function getPcbPyqIds() {
-    return TEST_IDS.filter(tid =>
-      tid.startsWith('PHY-PYQ-') || tid.startsWith('CHEM-PYQ-') || tid.startsWith('BIO-PYQ-')
-    );
+    return Platform.can('mini') ? MINI_IDS : [];
   }
 
   function matchesMiniSubject(q, sub) {
@@ -2027,7 +1910,7 @@ if (typeof window.Chart === 'undefined') {
     const tr = loadMiniTracker();
     let total = 0, seen = 0, correct = 0, wrong = 0;
     pyqIds.forEach(tid => {
-      ((TESTS[tid] && TESTS[tid].questions) || []).forEach(q => {
+      MINI_POOL[tid].forEach(q => {
         total++;
         const k = getMiniQKey(tid, q);
         if (tr.wrong[k]) wrong++;
@@ -2055,7 +1938,7 @@ if (typeof window.Chart === 'undefined') {
     const srcSel = document.getElementById('mini-source');
     if (!srcSel) return;
     const pyqIds = getPcbPyqIds();
-    const totalQs = pyqIds.reduce((sum, tid) => sum + ((TESTS[tid] && TESTS[tid].questions) ? TESTS[tid].questions.length : 0), 0);
+    const totalQs = pyqIds.reduce((sum, tid) => sum + MINI_POOL[tid].length, 0);
     srcSel.innerHTML = '';
 
     const allOpt = document.createElement('option');
@@ -2077,7 +1960,7 @@ if (typeof window.Chart === 'undefined') {
         (t.chapters.Chemistry && t.chapters.Chemistry[0]) ||
         (t.chapters.Biology && t.chapters.Biology[0])
       )) || tid;
-      opt.textContent = `${tid} — ${chName} (${(t.questions || []).length} Qs)`;
+      opt.textContent = `${tid} — ${chName} (${MINI_POOL[tid].length} Qs)`;
       srcSel.appendChild(opt);
     });
 
@@ -2193,6 +2076,7 @@ if (typeof window.Chart === 'undefined') {
   function finishMiniTest() {
     if (miniSubmitted) return;
     miniSubmitted = true;
+    recordMini(miniQs,miniAns,miniStartedAt);
     stopMiniTimer();
     const tr = loadMiniTracker();
     let c = 0, w = 0, s = 0, unkeyed = 0;
@@ -2250,6 +2134,7 @@ if (typeof window.Chart === 'undefined') {
   }
 
   function startMiniTest() {
+    if(!Platform.can('mini') || (miniQs.length && !miniSubmitted))return;
     const sub = (document.getElementById('mini-sub') || {}).value || 'ALL';
     const count = parseInt((document.getElementById('mini-count') || {}).value || '20', 10);
     const src = (document.getElementById('mini-source') || {}).value || 'ALL';
@@ -2259,12 +2144,11 @@ if (typeof window.Chart === 'undefined') {
     const tr = loadMiniTracker();
     const wrongPool = [];
     const unseenPool = [];
-    const seenCorrectPool = [];
     const pyqIds = getPcbPyqIds();
 
     pyqIds.forEach(tid => {
       if (src !== 'ALL' && src !== 'WRONG_ONLY' && tid !== src) return;
-      ((TESTS[tid] && TESTS[tid].questions) || []).forEach(q => {
+      MINI_POOL[tid].forEach(q => {
         if (!matchesMiniSubject(q, sub)) return;
         if (kw) {
           const hay = `${q.q || ''} ${q.c || ''} ${q.t || ''}`.toLowerCase();
@@ -2275,8 +2159,6 @@ if (typeof window.Chart === 'undefined') {
           wrongPool.push({ tid, q, isRepeat: true });
         } else if (!tr.seen[k]) {
           unseenPool.push({ tid, q, isRepeat: false });
-        } else {
-          seenCorrectPool.push({ tid, q, isRepeat: false });
         }
       });
     });
@@ -2292,7 +2174,6 @@ if (typeof window.Chart === 'undefined') {
     } else {
       shuffleArr(wrongPool);
       shuffleArr(unseenPool);
-      shuffleArr(seenCorrectPool);
 
       // 1. Prioritize wrong questions (up to 40% of the quiz) if Auto-Repeat is ON
       if (repeatWrong && wrongPool.length) {
@@ -2306,7 +2187,7 @@ if (typeof window.Chart === 'undefined') {
         selected.push(...unseenPool.slice(0, needUnseen));
       }
 
-      // 3. If unseen ran out, fill with remaining wrong questions, then recycle seen-correct
+      // A student can opt in to retries. Never silently recycle a completed set.
       if (selected.length < count && repeatWrong && wrongPool.length > selected.filter(x => x.isRepeat).length) {
         const usedKeys = new Set(selected.map(x => getMiniQKey(x.tid, x.q)));
         for (const item of wrongPool) {
@@ -2317,26 +2198,20 @@ if (typeof window.Chart === 'undefined') {
           }
         }
       }
-      if (selected.length < count && seenCorrectPool.length) {
-        // Auto-cycle: reset seen flag for mastered questions in this filter when exhausted
-        const needMore = count - selected.length;
-        selected.push(...seenCorrectPool.slice(0, needMore));
-        if (unseenPool.length === 0) {
-          if (typeof showToast === 'function') showToast('All questions in this filter completed — cycling fresh set!');
-        }
-      }
-
       if (!selected.length) {
-        if (typeof showToast === 'function') showToast('No matching questions found. Try clearing keyword.');
+        showToast('No unseen PYQs here. Broaden the filter or choose wrong-question practice.');
         return;
       }
 
       shuffleArr(selected);
     }
 
+    for(const {tid,q} of selected)tr.seen[getMiniQKey(tid,q)]=1;
+    saveMiniTracker(tr);
+    updateMiniStatsUI();
     miniQs = selected;
     miniAns = {};
-    miniSubmitted = false;
+    miniSubmitted = false; miniStartedAt=Date.now();
     miniSecLeft = miniQs.length * 60;
     stopMiniTimer();
     const tb = document.getElementById('mini-timer-badge');
@@ -2356,7 +2231,7 @@ if (typeof window.Chart === 'undefined') {
 
   document.addEventListener('sunny-ready', () => {
     // Dark mode init
-    applyDarkMode(localStorage.getItem(DARK_KEY) === '1');
+    applyDarkMode(localStorage.getItem(DARK_KEY) !== '0');
     const dmBtn = document.getElementById('btn-dark-mode');
     if (dmBtn) dmBtn.addEventListener('click', () => applyDarkMode(!document.body.classList.contains('dark-mode')));
 
@@ -2493,85 +2368,13 @@ if (typeof window.Chart === 'undefined') {
 
 
 // =========================================================================
-// v4 UPGRADE: Weak-Zone Heatmap, Audio Time Alerts (60/30/10/5m),
-// NEET Countdown + Daily Streak + Target Meter, Spaced-Repetition Flashcards
+// Audio time alerts and spaced repetition
 // =========================================================================
 (function() {
-  const EXAM_DATE_KEY = 'afmc_cbt_exam_date_v1';
-  const TARGET_KEY = 'afmc_cbt_target_score_v1';
-  const STREAK_KEY = 'afmc_cbt_streak_v1';
   const ALERT_KEY = 'afmc_cbt_audio_alerts_v1';
   const SR_KEY = 'afmc_cbt_sr_cards_v1';
 
-  // ---- 1. NEET Countdown, Streak & Target Meter ----
-  function updateStreak() {
-    try {
-      const today = new Date().toISOString().slice(0, 10);
-      const raw = JSON.parse(localStorage.getItem(STREAK_KEY) || '{}');
-      if (raw.lastDate === today) return raw.count || 1;
-      const y = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
-      const next = (raw.lastDate === y) ? ((raw.count || 1) + 1) : 1;
-      localStorage.setItem(STREAK_KEY, JSON.stringify({ lastDate: today, count: next }));
-      return next;
-    } catch (e) { return 1; }
-  }
-
-  function refreshGoalBar() {
-    const dStr = localStorage.getItem(EXAM_DATE_KEY) || '2026-05-03';
-    const dIn = document.getElementById('v4-exam-date-in');
-    const dLbl = document.getElementById('v4-exam-date-lbl');
-    const cdVal = document.getElementById('v4-countdown-val');
-    if (dIn && !dIn.value) dIn.value = dStr;
-    if (dLbl) dLbl.textContent = dStr;
-    if (cdVal) {
-      const targetMs = new Date(dStr + 'T00:00:00').getTime();
-      const days = Math.ceil((targetMs - Date.now()) / 86400000);
-      cdVal.textContent = days > 0 ? `${days} Days` : (days === 0 ? 'Exam Day!' : `${Math.abs(days)}d ago`);
-    }
-
-    const stVal = document.getElementById('v4-streak-val');
-    if (stVal) {
-      const s = updateStreak();
-      stVal.textContent = `${s} ${s === 1 ? 'Day' : 'Days'} 🔥`;
-    }
-
-    const tgt = Math.max(100, Math.min(720, parseInt(localStorage.getItem(TARGET_KEY) || '650', 10) || 650));
-    const tIn = document.getElementById('v4-target-in');
-    if (tIn && document.activeElement !== tIn) tIn.value = String(tgt);
-
-    let best = null;
-    try {
-      TEST_IDS.forEach(tid => {
-        const st = suiteState.tests[tid];
-        const t = TESTS[tid];
-        if (!st || !st.submitted || !t || !t.questions) return;
-        let score = 0;
-        t.questions.forEach(q => {
-          const r = st.responses ? st.responses[q.n] : undefined;
-          if (r !== undefined && r !== null) score += (Number(r) === Number(q.a)) ? 4 : -1;
-        });
-        if (best === null || score > best) best = score;
-      });
-    } catch (e) {}
-
-    const fill = document.getElementById('v4-target-fill');
-    const msg = document.getElementById('v4-target-msg');
-    if (fill && msg) {
-      if (best === null) {
-        fill.style.width = '0%';
-        msg.textContent = `Target: ${tgt}/720 — submit a test to track your gap.`;
-      } else {
-        const pct = Math.max(0, Math.min(100, (best / tgt) * 100));
-        fill.style.width = pct.toFixed(1) + '%';
-        const diff = tgt - best;
-        msg.textContent = diff <= 0
-          ? `Best ${best}/720 — AFMC Target Achieved! (+${Math.abs(diff)})`
-          : `Best ${best}/720 — ${diff} marks away from target (${tgt})`;
-      }
-    }
-  }
-
-  // ---- 2. Exam-Day Audio Beep Alerts (Web Audio API, 100% offline) ----
+  // Timing reminders
   let alertFired = {};
   function playChime(beeps) {
     try {
@@ -2633,7 +2436,7 @@ if (typeof window.Chart === 'undefined') {
     if (!grid) return;
     const subFilter = (document.getElementById('hm-sub-filter') || {}).value || 'ALL';
     const map = {};
-    TEST_IDS.forEach(tid => {
+    TEST_IDS.filter(Platform.allows).forEach(tid => {
       const st = suiteState.tests[tid];
       const t = TESTS[tid];
       if (!st || !st.submitted || !t || !t.questions) return;
@@ -2739,20 +2542,6 @@ if (typeof window.Chart === 'undefined') {
     updateAlertsBtn();
     updateDueBadge();
 
-    const dIn = document.getElementById('v4-exam-date-in');
-    if (dIn) dIn.addEventListener('change', () => {
-      if (dIn.value) localStorage.setItem(EXAM_DATE_KEY, dIn.value);
-      refreshGoalBar();
-    });
-    const tIn = document.getElementById('v4-target-in');
-    if (tIn) tIn.addEventListener('input', () => {
-      const v = parseInt(tIn.value, 10);
-      if (v >= 100 && v <= 720) {
-        localStorage.setItem(TARGET_KEY, String(v));
-        refreshGoalBar();
-      }
-    });
-
     const ab = document.getElementById('btn-audio-alerts');
     if (ab) ab.addEventListener('click', () => {
       const next = !isAlertsOn();
@@ -2762,11 +2551,6 @@ if (typeof window.Chart === 'undefined') {
     });
 
     document.addEventListener('sunny-tick',checkTimerAlerts);
-    document.addEventListener('sunny-dashboard', refreshGoalBar);
-    document.addEventListener('visibilitychange', () => {
-      if (!document.hidden && suiteState.view === 'tests') refreshGoalBar();
-    });
-
     // Hook heatmap into renderProgressView
     const origProg = window.renderProgressView;
     if (typeof origProg === 'function') {
@@ -2831,7 +2615,6 @@ if (typeof window.Chart === 'undefined') {
 // =========================================================================
 (function() {
   const CONF_KEY = 'afmc_cbt_confidence_v1';
-  const POMO_KEY = 'afmc_cbt_pomo_v1';
 
   // ---- 1. Confidence Tagging ----
   function loadConfMap() {
@@ -2872,7 +2655,7 @@ if (typeof window.Chart === 'undefined') {
       fifty: { label: '~ 50-50', c: 0, w: 0, cls: 'bg-amber-50 border-amber-200 text-amber-900' },
       guess: { label: '? Guess', c: 0, w: 0, cls: 'bg-rose-50 border-rose-200 text-rose-900' }
     };
-    TEST_IDS.forEach(tid => {
+    TEST_IDS.filter(Platform.allows).forEach(tid => {
       const st = suiteState.tests[tid];
       const t = TESTS[tid];
       if (!st || !st.submitted || !t || !t.questions) return;
@@ -2896,289 +2679,8 @@ if (typeof window.Chart === 'undefined') {
     }).join('');
   }
 
-  // ---- 2. Pomodoro Timer ----
-  let pomoFocusMin = 25, pomoBreakMin = 5, pomoPhase = 'focus';
-  let pomoSecLeft = 25 * 60, pomoInterval = null;
-
-  function loadPomoCount() {
-    try {
-      const today = new Date().toISOString().slice(0, 10);
-      const raw = JSON.parse(localStorage.getItem(POMO_KEY) || '{}');
-      return raw.date === today ? (raw.count || 0) : 0;
-    } catch (e) { return 0; }
-  }
-  function incPomoCount() {
-    try {
-      const today = new Date().toISOString().slice(0, 10);
-      const n = loadPomoCount() + 1;
-      localStorage.setItem(POMO_KEY, JSON.stringify({ date: today, count: n }));
-      return n;
-    } catch (e) { return 1; }
-  }
-  function playPomoChime() {
-    try {
-      const AC = window.AudioContext || window.webkitAudioContext;
-      if (!AC) return;
-      const ctx = new AC();
-      [523, 659, 784].forEach((freq, i) => {
-        const osc = ctx.createOscillator();
-        const g = ctx.createGain();
-        osc.type = 'sine'; osc.frequency.value = freq; g.gain.value = 0.08;
-        osc.connect(g); g.connect(ctx.destination);
-        osc.start(ctx.currentTime + i * 0.18);
-        osc.stop(ctx.currentTime + i * 0.18 + 0.16);
-      });
-    } catch (e) {}
-  }
-  function formatPomoMMSS(sec) {
-    const safe = Math.max(0, sec);
-    const m = Math.floor(safe / 60);
-    const s = safe % 60;
-    return `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
-  }
-  function updatePomoUI() {
-    const formatted = formatPomoMMSS(pomoSecLeft);
-    const countStr = String(loadPomoCount());
-    const running = !!pomoInterval;
-    const totalSec = Math.max(1, (pomoPhase === 'focus' ? pomoFocusMin : pomoBreakMin) * 60);
-    const pct = Math.min(100, Math.max(0, ((totalSec - pomoSecLeft) / totalSec) * 100));
-
-    const d = document.getElementById('pomo-display');
-    const ph = document.getElementById('pomo-phase');
-    const c = document.getElementById('pomo-count');
-    const btn = document.getElementById('btn-pomo-start');
-    if (d) d.textContent = formatted;
-    if (ph) {
-      ph.textContent = pomoPhase === 'focus' ? 'Focus' : 'Break';
-      ph.className = pomoPhase === 'focus' ? 'text-emerald-700' : 'text-amber-600';
-    }
-    if (c) c.textContent = countStr;
-    if (btn) btn.textContent = running ? 'Pause' : 'Start';
-
-    // Sync Fullscreen Overlay
-    const fsOverlay = document.getElementById('pomo-fullscreen-overlay');
-    const fsD = document.getElementById('pomo-fs-display');
-    const fsPh = document.getElementById('pomo-fs-phase');
-    const fsC = document.getElementById('pomo-fs-count');
-    const fsStart = document.getElementById('btn-pomo-fs-start');
-    const fsPresetLbl = document.getElementById('pomo-fs-preset-label');
-    const fsProg = document.getElementById('pomo-fs-progress');
-    if (fsOverlay) fsOverlay.classList.toggle('is-break', pomoPhase !== 'focus');
-    if (fsD) fsD.textContent = formatted;
-    if (fsPh) {
-      fsPh.textContent = pomoPhase === 'focus' ? 'Focus Session' : 'Short Break';
-      if (pomoPhase === 'focus') {
-        fsPh.style.background = 'rgba(252,211,77,0.16)';
-        fsPh.style.color = '#fcd34d';
-        fsPh.style.borderColor = 'rgba(252,211,77,0.4)';
-      } else {
-        fsPh.style.background = 'rgba(110,231,183,0.16)';
-        fsPh.style.color = '#6ee7b7';
-        fsPh.style.borderColor = 'rgba(110,231,183,0.4)';
-      }
-    }
-    if (fsC) fsC.textContent = countStr;
-    if (fsPresetLbl) fsPresetLbl.textContent = `${pomoFocusMin} / ${pomoBreakMin} min`;
-    if (fsStart) {
-      fsStart.textContent = running ? 'Pause' : 'Start';
-      fsStart.style.background = running ? '#f59e0b' : '#10b981';
-      fsStart.style.color = running ? '#1c1917' : '#042f2e';
-    }
-    if (fsProg) fsProg.style.width = `${pct.toFixed(2)}%`;
-
-    if (!pomoInterval) pomoPersist(false);
-    document.body.classList.toggle('pomo-running', !!pomoInterval);
-    document.querySelectorAll('.pomo-preset, .pomo-preset-fs').forEach(b => {
-      const pf = parseInt(b.dataset.pf, 10);
-      const pb = parseInt(b.dataset.pb, 10);
-      b.classList.toggle('is-active', pf === pomoFocusMin && pb === pomoBreakMin);
-    });
-  }
-  /* ===== Background-safe Pomodoro: absolute end time + keep-alive audio + loud alarm + notification ===== */
-  const POMO_STATE_KEY = 'afmc_pomo_state_v1';
-  let pomoEndAt = 0, pomoAudio = null, pomoAC = null, pomoAlarmGain = null, pomoWake = null, pomoBanner = null;
-  function pomoDurSec() { return (pomoPhase === 'focus' ? pomoFocusMin : pomoBreakMin) * 60; }
-  function pomoPersist(run) {
-    try { localStorage.setItem(POMO_STATE_KEY, JSON.stringify({ run: !!run, endAt: pomoEndAt, left: pomoSecLeft, phase: pomoPhase, f: pomoFocusMin, b: pomoBreakMin })); } catch (e) {}
-  }
-  function pomoSilentUri() {
-    // ~1s of near-silent (not zero) noise; keeps Android treating the app as "playing audio" so timers are not frozen in the background
-    const n = 8000, bytes = new Uint8Array(44 + n * 2), dv = new DataView(bytes.buffer);
-    const w = (o, t) => { for (let i = 0; i < t.length; i++) dv.setUint8(o + i, t.charCodeAt(i)); };
-    w(0, 'RIFF'); dv.setUint32(4, 36 + n * 2, true); w(8, 'WAVE'); w(12, 'fmt '); dv.setUint32(16, 16, true); dv.setUint16(20, 1, true);
-    dv.setUint16(22, 1, true); dv.setUint32(24, 8000, true); dv.setUint32(28, 16000, true); dv.setUint16(32, 2, true); dv.setUint16(34, 16, true);
-    w(36, 'data'); dv.setUint32(40, n * 2, true);
-    for (let i = 0; i < n; i++) dv.setInt16(44 + i * 2, (i % 2 ? 1 : -1), true);
-    let bin = ''; for (let i = 0; i < bytes.length; i += 4096) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 4096));
-    return 'data:audio/wav;base64,' + btoa(bin);
-  }
-  function pomoEndLabel() { const d = new Date(pomoEndAt); return d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); }
-  function pomoMediaMeta() {
-    try {
-      if (!('mediaSession' in navigator) || typeof MediaMetadata === 'undefined') return;
-      navigator.mediaSession.metadata = new MediaMetadata({
-        title: (pomoPhase === 'focus' ? 'Focus' : 'Break') + ' — ends ' + pomoEndLabel(), artist: 'Sunny Prep Pomodoro', album: 'Study timer',
-        artwork: [{ src: 'icon-192.png', sizes: '192x192', type: 'image/png' }, { src: 'icon-512.png', sizes: '512x512', type: 'image/png' }]
-      });
-      navigator.mediaSession.playbackState = 'playing';
-      navigator.mediaSession.setActionHandler('pause', () => { if (pomoInterval) togglePomoRun(); });
-      navigator.mediaSession.setActionHandler('play', () => { if (!pomoInterval) togglePomoRun(); });
-    } catch (e) {}
-  }
-  function pomoKeepAliveStart() {
-    try { if (!pomoAudio) { pomoAudio = new Audio(pomoSilentUri()); pomoAudio.loop = true; pomoAudio.volume = 1; } const pr = pomoAudio.play(); if (pr && pr.catch) pr.catch(() => {}); } catch (e) {}
-    try { const AC = window.AudioContext || window.webkitAudioContext; if (AC && !pomoAC) pomoAC = new AC(); if (pomoAC && pomoAC.state === 'suspended') pomoAC.resume(); } catch (e) {}
-    pomoWakeAcquire(); pomoMediaMeta();
-  }
-  function pomoKeepAliveStop() {
-    try { if (pomoAudio) pomoAudio.pause(); } catch (e) {}
-    try { if (pomoWake) { pomoWake.release(); pomoWake = null; } } catch (e) {}
-    try { if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'none'; } catch (e) {}
-  }
-  function pomoWakeAcquire() {
-    try { if (navigator.wakeLock && !pomoWake) navigator.wakeLock.request('screen').then(l => { pomoWake = l; l.addEventListener('release', () => { pomoWake = null; }); }).catch(() => {}); } catch (e) {}
-  }
-  function pomoStopAlarm() {
-    try { if (pomoAlarmGain) pomoAlarmGain.gain.value = 0; } catch (e) {}
-    try { if (navigator.vibrate) navigator.vibrate(0); } catch (e) {}
-    if (pomoBanner && pomoBanner.parentNode) pomoBanner.parentNode.removeChild(pomoBanner);
-    pomoBanner = null;
-  }
-  function pomoRingAlarm(msg) {
-    // 1) sound (loud repeating beeps ~18s) 2) vibration 3) system notification 4) tap-to-stop banner
-    let ok = false;
-    try {
-      const AC = window.AudioContext || window.webkitAudioContext;
-      if (AC) {
-        if (!pomoAC) pomoAC = new AC();
-        if (pomoAC.state === 'suspended') pomoAC.resume();
-        pomoAlarmGain = pomoAC.createGain(); pomoAlarmGain.gain.value = 0.6; pomoAlarmGain.connect(pomoAC.destination);
-        const t0 = pomoAC.currentTime + 0.05;
-        for (let r = 0; r < 12; r++) {
-          [880, 1175, 880, 1175].forEach((f, i) => {
-            const o = pomoAC.createOscillator(); o.type = 'square'; o.frequency.value = f;
-            const g = pomoAC.createGain(); g.gain.value = 0.35; o.connect(g); g.connect(pomoAlarmGain);
-            const st = t0 + r * 1.5 + i * 0.28; o.start(st); o.stop(st + 0.2);
-          });
-        }
-        ok = true;
-      }
-    } catch (e) {}
-    if (!ok) playPomoChime();
-    try { if (navigator.vibrate) navigator.vibrate([500, 250, 500, 250, 500, 250, 500]); } catch (e) {}
-    try {
-      if ('Notification' in window && Notification.permission === 'granted') {
-        const opts = { body: msg, icon: 'icon-192.png', badge: 'icon-192.png', tag: 'pomo', renotify: true, requireInteraction: true, vibrate: [500, 250, 500] };
-        if (navigator.serviceWorker && navigator.serviceWorker.ready) navigator.serviceWorker.ready.then(reg => reg.showNotification('⏰ Pomodoro', opts)).catch(() => { try { new Notification('⏰ Pomodoro', opts); } catch (e) {} });
-        else new Notification('⏰ Pomodoro', opts);
-      }
-    } catch (e) {}
-    try {
-      pomoStopAlarm();
-      pomoBanner = document.createElement('div');
-      pomoBanner.style.cssText = 'position:fixed;left:12px;right:12px;bottom:18px;z-index:2147482000;background:#b45309;color:#fff;font:700 16px sans-serif;padding:16px;border-radius:14px;text-align:center;box-shadow:0 6px 24px rgba(0,0,0,.4)';
-      pomoBanner.textContent = '⏰ ' + msg + ' — tap to stop alarm';
-      pomoBanner.addEventListener('click', pomoStopAlarm);
-      document.body.appendChild(pomoBanner);
-      setTimeout(pomoStopAlarm, 20000);
-    } catch (e) {}
-  }
-  function pomoTick() {
-    if (!pomoInterval) return;
-    const now = Date.now(); let rang = false, msg = '', guard = 0;
-    while (now >= pomoEndAt && guard++ < 50) {
-      if (pomoPhase === 'focus') { incPomoCount(); pomoPhase = 'break'; msg = 'Focus session done! Time for a short break.'; }
-      else { pomoPhase = 'focus'; msg = 'Break over — back to focus!'; }
-      pomoEndAt += pomoDurSec() * 1000; rang = true;
-    }
-    pomoSecLeft = Math.max(0, Math.ceil((pomoEndAt - now) / 1000));
-    if (rang) { pomoRingAlarm(msg); pomoMediaMeta(); if (pomoPhase === 'break' && window.spConfetti) window.spConfetti(120); if (typeof showToast === 'function') showToast(msg); }
-    pomoPersist(true); updatePomoUI();
-  }
-  function togglePomoRun() {
-    if (pomoInterval) { // pause
-      pomoSecLeft = Math.max(1, Math.ceil((pomoEndAt - Date.now()) / 1000));
-      stopPomo(); pomoPersist(false); updatePomoUI(); return;
-    }
-    pomoStopAlarm();
-    try { if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission(); } catch (e) {}
-    pomoEndAt = Date.now() + pomoSecLeft * 1000;
-    pomoInterval = setInterval(pomoTick, 500);
-    pomoKeepAliveStart(); pomoPersist(true); updatePomoUI();
-  }
-  function resetPomo() {
-    stopPomo();
-    pomoPhase = 'focus';
-    pomoSecLeft = pomoFocusMin * 60;
-    updatePomoUI();
-  }
-  function skipPomoPhase() {
-    stopPomo();
-    if (pomoPhase === 'focus') {
-      pomoPhase = 'break';
-      pomoSecLeft = pomoBreakMin * 60;
-    } else {
-      pomoPhase = 'focus';
-      pomoSecLeft = pomoFocusMin * 60;
-    }
-    updatePomoUI();
-  }
-  function setPomoPreset(pf, pb) {
-    stopPomo();
-    pomoFocusMin = pf || 25;
-    pomoBreakMin = pb || 5;
-    pomoPhase = 'focus';
-    pomoSecLeft = pomoFocusMin * 60;
-    updatePomoUI();
-  }
-  function openPomoFullscreen() {
-    const ov = document.getElementById('pomo-fullscreen-overlay');
-    if (!ov) return;
-    ov.classList.add('is-open');
-    document.body.style.overflow = 'hidden';
-    updatePomoUI();
-    const el = ov;
-    try {
-      const req = el.requestFullscreen || el.webkitRequestFullscreen || el.msRequestFullscreen;
-      if (req && !document.fullscreenElement && !document.webkitFullscreenElement) {
-        const res = req.call(el);
-        if (res && typeof res.catch === 'function') res.catch(() => {});
-      }
-    } catch (e) {}
-  }
-  function closePomoFullscreen() {
-    const ov = document.getElementById('pomo-fullscreen-overlay');
-    if (ov) ov.classList.remove('is-open');
-    document.body.style.overflow = '';
-    try {
-      if (document.fullscreenElement || document.webkitFullscreenElement) {
-        const ex = document.exitFullscreen || document.webkitExitFullscreen || document.msExitFullscreen;
-        if (ex) {
-          const res = ex.call(document);
-          if (res && typeof res.catch === 'function') res.catch(() => {});
-        }
-      }
-    } catch (e) {}
-  }
-  function stopPomo() {
-    if (pomoInterval) { clearInterval(pomoInterval); pomoInterval = null; }
-    pomoKeepAliveStop();
-  }
-
-  document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible' && pomoInterval) { pomoTick(); pomoWakeAcquire(); try { if (pomoAC && pomoAC.state === 'suspended') pomoAC.resume(); } catch (e) {} }
-  });
   document.addEventListener('sunny-ready', () => {
-    try { // restore a timer that was running when the app was closed/killed
-      const st = JSON.parse(localStorage.getItem(POMO_STATE_KEY) || 'null');
-      if (st) {
-        pomoFocusMin = st.f || 25; pomoBreakMin = st.b || 5; pomoPhase = st.phase || 'focus';
-        if (st.run && st.endAt) { pomoEndAt = st.endAt; pomoSecLeft = Math.max(1, Math.ceil((st.endAt - Date.now()) / 1000)); pomoInterval = setInterval(pomoTick, 500); pomoTick(); }
-        else if (st.left) pomoSecLeft = st.left;
-      }
-    } catch (e) {}
     syncConfButtons();
-    updatePomoUI();
 
     document.querySelectorAll('.conf-btn').forEach(btn => {
       btn.addEventListener('click', () => {
@@ -3216,51 +2718,6 @@ if (typeof window.Chart === 'undefined') {
         renderConfAnalytics();
       };
     }
-
-    // Pomodoro controls (inline + fullscreen)
-    document.querySelectorAll('.pomo-preset, .pomo-preset-fs').forEach(btn => {
-      btn.addEventListener('click', () => {
-        setPomoPreset(parseInt(btn.dataset.pf, 10), parseInt(btn.dataset.pb, 10));
-      });
-    });
-    const psBtn = document.getElementById('btn-pomo-start');
-    if (psBtn) psBtn.addEventListener('click', togglePomoRun);
-    const prBtn = document.getElementById('btn-pomo-reset');
-    if (prBtn) prBtn.addEventListener('click', resetPomo);
-    const pfsBtn = document.getElementById('btn-pomo-fullscreen');
-    if (pfsBtn) pfsBtn.addEventListener('click', openPomoFullscreen);
-
-    const fsStartBtn = document.getElementById('btn-pomo-fs-start');
-    if (fsStartBtn) fsStartBtn.addEventListener('click', togglePomoRun);
-    const fsResetBtn = document.getElementById('btn-pomo-fs-reset');
-    if (fsResetBtn) fsResetBtn.addEventListener('click', resetPomo);
-    const fsSkipBtn = document.getElementById('btn-pomo-fs-skip');
-    if (fsSkipBtn) fsSkipBtn.addEventListener('click', skipPomoPhase);
-    const fsExitBtn = document.getElementById('btn-pomo-fs-exit');
-    if (fsExitBtn) fsExitBtn.addEventListener('click', closePomoFullscreen);
-
-    document.addEventListener('fullscreenchange', () => {
-      const ov = document.getElementById('pomo-fullscreen-overlay');
-      if (ov && ov.classList.contains('is-open') && !document.fullscreenElement) {
-        // Keep overlay open only if user didn't exit fullscreen via browser Esc
-        ov.classList.remove('is-open');
-        document.body.style.overflow = '';
-      }
-    });
-    document.addEventListener('keydown', (e) => {
-      const ov = document.getElementById('pomo-fullscreen-overlay');
-      if (!ov || !ov.classList.contains('is-open')) return;
-      if (e.key === 'Escape') {
-        e.preventDefault();
-        closePomoFullscreen();
-      } else if (e.key === ' ' || e.code === 'Space') {
-        e.preventDefault();
-        togglePomoRun();
-      } else if (e.key === 'r' || e.key === 'R') {
-        e.preventDefault();
-        resetPomo();
-      }
-    });
 
     // Show/Hide Question Images toggle (default OFF for clean text Q + options)
     const QIMG_PREF_KEY = 'afmc_optional_scans_v2';
@@ -3430,6 +2887,10 @@ if (typeof window.Chart === 'undefined') {
     });
     if (rendered === mode+'|'+query) return;
     rendered = mode+'|'+query;
+    if(mode==='sent'||mode==='words'){
+      return studyCards(list,mode,mode==='sent'?SENT.flatMap(g=>g.items):WORDS,query,speak,
+        ([en,hi,ex])=>card(en,hi+(ex?' · '+ex:''),mode==='sent',en));
+    }
     const filtered = query ? entries[mode].filter(item=>item.text?.includes(query)) : entries[mode];
     list.replaceChildren();
     if (!filtered.length) list.textContent = 'No matching entries.';
@@ -3546,6 +3007,7 @@ if (typeof window.Chart === 'undefined') {
   document.body.appendChild(printArea);
 
   function findQ(tid, n) {
+    if(!Platform.allows(tid) || (state.examStarted && !state.submitted && activeTest().id!==tid))return null;
     const t = TESTS[tid]; return t && t.questions ? t.questions.find(x => x.n == n) : null;
   }
   function openBm() {
@@ -3676,7 +3138,7 @@ if (typeof window.Chart === 'undefined') {
   if (!setup) return;
   const bar = document.createElement('div');
   bar.className = 'flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl border border-amber-500/40 bg-[#4a0b15] text-amber-100';
-  bar.innerHTML = '<div><div class="text-sm font-extrabold text-amber-300">🎯 Today’s Mini-Test</div><div class="text-[11px] text-amber-100/80">20 new questions from all tests, one tap</div></div>';
+  bar.innerHTML = '<div><div class="text-sm font-extrabold text-amber-300">Today’s Mini-Test</div><div class="text-[11px] text-amber-100/80">Up to 20 unseen PYQs from all subjects</div></div>';
   const btn = document.createElement('button');
   btn.id = 'btn-daily-mini'; btn.type = 'button';
   btn.textContent = 'Start (20 questions)';
@@ -3686,6 +3148,9 @@ if (typeof window.Chart === 'undefined') {
   btn.addEventListener('click', () => {
     const src = document.getElementById('mini-source'), cnt = document.getElementById('mini-count');
     if (src) src.value = 'ALL';
+    document.getElementById('mini-sub').value='ALL';
+    document.getElementById('mini-keyword').value='';
+    document.getElementById('mini-wrong-repeat-chk').checked=false;
     if (cnt) cnt.value = '20';
     document.getElementById('btn-start-mini').click();
   });
@@ -3771,7 +3236,7 @@ if (typeof window.Chart === 'undefined') {
   const box = document.createElement('div'); box.id = 'sp-x'; box.className = 'hidden space-y-2';
   list.insertAdjacentElement('afterend', box);
 
-  const tabs = [['quiz', 'Word Quiz'], ['gram', 'Grammar Quiz'], ['phr', 'Phrasal Verbs'], ['fill', 'Listen & Fill'], ['topic', 'Speaking Topics'], ['iv', 'Interview'], ['diary', 'My Diary']];
+  const tabs = [['quiz', 'Word Quiz'], ['gram', 'Grammar Quiz'], ['phr', 'Phrasal Verbs'], ['fill', 'Listen & Fill'], ['topic', 'Speaking Topics'], ['iv', 'Interview']];
   tabs.forEach(([id, label]) => {
     const b = document.createElement('button');
     b.type = 'button'; b.id = 'sp-tab-' + id; b.textContent = label;
@@ -3794,6 +3259,14 @@ if (typeof window.Chart === 'undefined') {
   function quiz(items, title, kind) {
     const wrap = document.createElement('div'); wrap.className = 'space-y-2';
     const h = document.createElement('h3'); h.className = 'text-xs font-bold text-slate-600'; h.textContent = title; wrap.appendChild(h);
+    wrap.classList.add('study-quiz');
+    const key='afmc_eng_errors_v1_'+kind;
+    const errors=load(key,{});
+    const retry=document.createElement('button');
+    const missed=()=>items.filter(([q])=>errors[q]?.open);
+    const updateRetry=()=>{retry.textContent='Retry incorrect ('+missed().length+')';retry.disabled=!missed().length};
+    retry.onclick=()=>{wrap._stopPaging?.();wrap.replaceWith(quiz(missed(),title,kind))};
+    updateRetry();wrap.append(retry);
     let score = 0; const total = items.length; let answered = 0;
     const sc = document.createElement('div'); sc.className = 'text-xs font-bold text-emerald-700';
     const upd = () => { sc.textContent = `स्कोर: ${score} / ${total} (जवाब ${answered})`; };
@@ -3801,6 +3274,7 @@ if (typeof window.Chart === 'undefined') {
     renderBatches(wrap,items,([qText, opts, ai]) => {
       const card = document.createElement('div'); card.className = 'p-3 rounded-lg border border-slate-200 bg-white space-y-1.5';
       const qd = document.createElement('div'); qd.className = 'text-sm font-semibold text-slate-900'; qd.textContent = qText;
+      if(errors[qText])qd.textContent='↺ Previously missed · '+qText;
       card.appendChild(qd);
       if (kind === 'fill') {
         const pl = document.createElement('button'); pl.type = 'button'; pl.textContent = '▶ Listen';
@@ -3816,6 +3290,15 @@ if (typeof window.Chart === 'undefined') {
           if (row.dataset.done) return; row.dataset.done = '1'; answered++;
           if (i === ai) { score++; b.className = 'px-2.5 py-1 rounded-md bg-emerald-600 text-white text-xs'; }
           else { b.className = 'px-2.5 py-1 rounded-md bg-rose-600 text-white text-xs'; row.children[ai].className = 'px-2.5 py-1 rounded-md bg-emerald-600 text-white text-xs'; }
+          const feedback=document.createElement('p');
+          feedback.setAttribute('role','status');
+          feedback.textContent=(i===ai?'Correct · ':'Review · ')+(qText.includes('___')?qText.replace('___',opts[ai]):opts[ai]);
+          if(i!==ai||errors[qText]){
+            const entry=errors[qText]||{attempts:[]};
+            entry.open=i!==ai;entry.attempts.push({at:Date.now(),chosen:o,answer:opts[ai]});
+            errors[qText]=entry;save(key,errors);updateRetry();
+          }
+          card.append(feedback);
           upd();
         });
         row.appendChild(b);
@@ -3866,35 +3349,12 @@ if (typeof window.Chart === 'undefined') {
         d.appendChild(qd); d.appendChild(b); d.appendChild(ad); return d;
       });
     }
-    if (id === 'sp-tab-diary') renderDiary();
+
   }
 
   function markToday() {
     const days = load(K_DAYS, []); const t = new Date().toLocaleDateString('en-CA');
     if (days.indexOf(t) < 0) { days.push(t); save(K_DAYS, days); }
-  }
-
-  function renderDiary() {
-    box.innerHTML = '';
-    const form = document.createElement('div'); form.className = 'flex flex-wrap gap-2';
-    form.innerHTML = '<input id="dy-w" type="text" placeholder="New word (English)" class="flex-1 min-w-[120px] px-2.5 py-2 rounded-lg border border-slate-300 text-xs" style="min-width:120px" /><input id="dy-m" type="text" placeholder="Meaning (optional)" style="min-width:120px" class="flex-1 px-2.5 py-2 rounded-lg border border-slate-300 text-xs" /><button id="dy-add" type="button" class="px-3 py-2 rounded-lg bg-emerald-600 text-white text-xs font-semibold">Add</button>';
-    box.appendChild(form);
-    const items = load(K_DIARY, []);
-    if (!items.length) { const e = document.createElement('div'); e.className = 'text-xs text-slate-500'; e.textContent = 'No words yet. Add a new word above.'; box.appendChild(e); }
-    items.forEach((it, i) => {
-      const d = document.createElement('div'); d.className = 'p-2.5 rounded-lg border border-slate-200 bg-white flex items-center justify-between gap-2';
-      const t = document.createElement('div'); t.className = 'text-xs text-slate-800'; t.textContent = `${it.w} — ${it.m}`;
-      const bs = document.createElement('div'); bs.className = 'flex gap-1.5';
-      const pl = document.createElement('button'); pl.type = 'button'; pl.textContent = '▶'; pl.className = 'px-2 py-1 rounded-md bg-slate-900 text-white text-xs';
-      pl.addEventListener('click', () => speak(it.w));
-      const del = document.createElement('button'); del.type = 'button'; del.textContent = '✕'; del.className = 'px-2 py-1 rounded-md bg-rose-100 text-rose-700 text-xs';
-      del.addEventListener('click', () => { const all = load(K_DIARY, []); all.splice(i, 1); save(K_DIARY, all); renderDiary(); });
-      bs.appendChild(pl); bs.appendChild(del); d.appendChild(t); d.appendChild(bs); box.appendChild(d);
-    });
-    $('dy-add').addEventListener('click', () => {
-      const w = $('dy-w').value.trim(), m = $('dy-m').value.trim(); if (!w) return;
-      const all = load(K_DIARY, []); all.push({ w, m }); save(K_DIARY, all); renderDiary();
-    });
   }
 
   tabRow.addEventListener('click', e => {
@@ -3923,150 +3383,6 @@ if (typeof window.Chart === 'undefined') {
   }
 })();
 ;
-// ===== English Chat Practice (offline scripted conversations with keyword replies and grammar hints) =====
-(function () {
-  const $ = id => document.getElementById(id);
-  const tabRow = $('sp-tab-days') && $('sp-tab-days').parentElement;
-  const box = $('sp-x'), list = $('sp-list');
-  if (!tabRow || !box || !list) return;
-  const K_DAYS = 'afmc_eng_days_v1';
-  const speak = t => { if (!('speechSynthesis' in window)) { alert('Voice is not supported in this browser.'); return; } speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = 'en-IN'; u.rate = 0.9; speechSynthesis.speak(u); };
-
-  const SCENES = {
-    'Friends (daily talk)': [
-      { bot: 'Hi! I am your English friend. How are you today?', hi: 'नमस्ते! मैं आपका English दोस्त हूँ। आज आप कैसे हैं?', expect: ['fine', 'good', 'well', 'okay', 'ok', 'great', 'tired', 'bad', 'happy', 'sad'], sample: 'I am fine, thank you. And you?' },
-      { bot: 'That is nice! What did you do today?', hi: 'बढ़िया! आपने आज क्या किया?', expect: ['study', 'studied', 'played', 'went', 'ate', 'slept', 'watched', 'read', 'did', 'met'], sample: 'I studied English and went for a walk.' },
-      { bot: 'Great! What is your favourite food?', hi: 'बहुत अच्छा! आपका पसंदीदा खाना क्या है?', expect: ['like', 'love', 'favourite', 'favorite', 'prefer', 'is', 'am'], sample: 'My favourite food is pizza.' },
-      { bot: 'Nice choice! Do you like to travel?', hi: 'अच्छी पसंद! क्या आपको घूमना पसंद है?', expect: ['yes', 'no', 'like', 'love', 'do', 'not', "don't"], sample: 'Yes, I like to travel with my family.' },
-      { bot: 'Where would you like to travel one day?', hi: 'आप किसी दिन कहाँ घूमने जाना चाहेंगे?', expect: ['want', 'like', 'go', 'visit', 'to', 'would'], sample: 'I would like to visit Goa one day.' }
-    ],
-    'School': [
-      { bot: 'Good morning! Are you ready for class today?', hi: 'सुप्रभात! क्या आप आज की क्लास के लिए तैयार हैं?', expect: ['yes', 'no', 'ready', 'not', 'sure', 'okay'], sample: 'Yes, I am ready.' },
-      { bot: 'What subject do you like the most?', hi: 'आपको कौन सा विषय सबसे ज़्यादा पसंद है?', expect: ['like', 'love', 'favourite', 'favorite', 'maths', 'physics', 'chemistry', 'biology', 'english'], sample: 'I like biology the most.' },
-      { bot: 'Why do you like it?', hi: 'आपको वह क्यों पसंद है?', expect: ['because', 'easy', 'interesting', 'fun', 'good', 'useful'], sample: 'I like it because it is interesting.' },
-      { bot: 'Do you have any exam soon?', hi: 'क्या आपकी जल्दी कोई परीक्षा है?', expect: ['yes', 'no', 'next', 'soon', 'week', 'month', 'exam'], sample: 'Yes, my exam is next month.' }
-    ],
-    'Café': [
-      { bot: 'Hello! Welcome to our café. What would you like?', hi: 'नमस्ते! हमारे कैफ़े में स्वागत है। आप क्या लेंगे?', expect: ['tea', 'coffee', 'juice', 'water', 'sandwich', 'please', 'like', 'have'], sample: 'I would like a cup of tea, please.' },
-      { bot: 'Would you like something to eat with it?', hi: 'क्या आप इसके साथ कुछ खाना चाहेंगे?', expect: ['yes', 'no', 'sandwich', 'biscuit', 'samosa', 'thanks', 'thank'], sample: 'Yes, one sandwich, please.' },
-      { bot: 'That will be fifty rupees. Will you pay now?', hi: 'कुल पचास रुपये हुए। क्या आप अभी पेमेंट करेंगे?', expect: ['yes', 'pay', 'here', 'card', 'cash', 'sure', 'okay'], sample: 'Yes, here you are.' }
-    ],
-    'Travel': [
-      { bot: 'Hi! Where are you going?', hi: 'नमस्ते! आप कहाँ जा रहे हैं?', expect: ['going', 'go', 'to', 'pune', 'delhi', 'city', 'home', 'station'], sample: 'I am going to Pune.' },
-      { bot: 'How will you travel?', hi: 'आप कैसे जाएँगे?', expect: ['train', 'bus', 'car', 'bike', 'flight', 'taxi', 'walk'], sample: 'I will travel by train.' },
-      { bot: 'How long will you stay there?', hi: 'आप वहाँ कितने दिन रुकेंगे?', expect: ['day', 'days', 'week', 'weekend', 'hour', 'hours', 'night', 'nights'], sample: 'I will stay there for three days.' }
-    ]
-  };
-  // common mistakes -> better form
-  const FIXES = [
-    [/\bi am go\b/i, 'I am going'], [/\bi is\b/i, 'I am'], [/\bhe go\b/i, 'he goes'], [/\bshe go\b/i, 'she goes'],
-    [/\bdidn'?t went\b/i, "didn't go"], [/\bi have went\b/i, 'I have gone'], [/\bmore better\b/i, 'better'],
-    [/\bi am agree\b/i, 'I agree'], [/\bi am having\b.*\bsince\b/i, 'I have been having'], [/\bfor the first time i am\b/i, 'this is the first time I am']
-  ];
-
-  let scene = null, idx = 0, misses = 0, msgs = [], lastBot = '';
-  const tabBtn = document.createElement('button');
-  tabBtn.id = 'sp-tab-chat'; tabBtn.type = 'button'; tabBtn.textContent = 'Chat Practice';
-  tabBtn.className = 'px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 font-semibold text-xs';
-  tabRow.appendChild(tabBtn);
-
-  function setTabs() {
-    tabRow.querySelectorAll('button').forEach(b => {
-      b.className = 'px-3 py-1.5 rounded-lg font-semibold text-xs ' + (b === tabBtn ? 'bg-amber-500 text-slate-950' : 'bg-slate-100 text-slate-700');
-    });
-  }
-  function markToday() {
-    const days = JSON.parse(localStorage.getItem(K_DAYS) || '[]'); const t = new Date().toLocaleDateString('en-CA');
-    if (days.indexOf(t) < 0) { days.push(t); localStorage.setItem(K_DAYS, JSON.stringify(days)); }
-  }
-  function openChat() {
-    setTabs(); list.classList.add('hidden'); box.classList.remove('hidden');
-    const se = $('sp-search'); if (se) se.classList.add('hidden');
-    const st = $('sp-streak'); if (st) st.classList.add('hidden');
-    menu();
-  }
-  function menu() {
-    scene = null; box.innerHTML = '';
-    const h = document.createElement('div'); h.className = 'text-sm font-semibold text-slate-900'; h.textContent = 'Choose a topic to chat (works offline):';
-    box.appendChild(h);
-    Object.keys(SCENES).forEach(name => {
-      const b = document.createElement('button'); b.type = 'button'; b.textContent = name;
-      b.className = 'w-full text-left px-3 py-3 rounded-lg border border-slate-200 bg-white text-sm font-semibold text-slate-800';
-      b.addEventListener('click', () => start(name));
-      box.appendChild(b);
-    });
-  }
-  function start(name) {
-    scene = SCENES[name]; idx = 0; misses = 0; msgs = [];
-    markToday(); build();
-    addBot(scene[0]);
-  }
-  let feed, input, hint;
-  function build() {
-    box.innerHTML = '';
-    const top = document.createElement('div'); top.className = 'flex items-center justify-between';
-    const back = document.createElement('button'); back.type = 'button'; back.textContent = '← Topics';
-    back.className = 'px-2.5 py-1 rounded-md bg-slate-100 text-slate-700 text-xs font-semibold';
-    back.addEventListener('click', menu);
-    const again = document.createElement('button'); again.type = 'button'; again.textContent = '↺ Restart';
-    again.className = 'px-2.5 py-1 rounded-md bg-slate-100 text-slate-700 text-xs font-semibold';
-    again.addEventListener('click', () => { const n = Object.keys(SCENES).find(k => SCENES[k] === scene); start(n); });
-    top.appendChild(back); top.appendChild(again); box.appendChild(top);
-    feed = document.createElement('div'); feed.className = 'space-y-2 max-h-96 overflow-y-auto p-2 rounded-lg bg-slate-50 border border-slate-200';
-    box.appendChild(feed);
-    hint = document.createElement('div'); hint.className = 'text-xs text-amber-700 min-h-[1rem]'; box.appendChild(hint);
-    const row = document.createElement('div'); row.className = 'flex gap-2';
-    input = document.createElement('input'); input.type = 'text'; input.placeholder = 'Type your English reply…';
-    input.className = 'flex-1 px-3 py-2 rounded-lg border border-slate-300 text-sm';
-    input.addEventListener('keydown', e => { if (e.key === 'Enter') send(); });
-    const send_ = document.createElement('button'); send_.type = 'button'; send_.textContent = 'Send';
-    send_.className = 'px-4 py-2 rounded-lg bg-emerald-600 text-white text-sm font-semibold';
-    send_.addEventListener('click', send);
-    row.appendChild(input); row.appendChild(send_); box.appendChild(row);
-  }
-  function bubble(who, en, sub) {
-    const d = document.createElement('div');
-    d.className = who === 'me' ? 'ml-auto max-w-[85%] px-3 py-2 rounded-xl bg-amber-100 text-slate-900 text-sm' : (who === 'fix' ? 'max-w-[90%] px-3 py-2 rounded-xl bg-rose-50 text-rose-800 text-xs border border-rose-200' : 'max-w-[85%] px-3 py-2 rounded-xl bg-white border border-slate-200 text-sm text-slate-900');
-    const t = document.createElement('div'); t.textContent = en; d.appendChild(t);
-    if (sub) { const s2 = document.createElement('div'); s2.className = 'text-[11px] text-slate-500 mt-0.5'; s2.textContent = sub; d.appendChild(s2); }
-    if (who === 'bot') {
-      const pl = document.createElement('button'); pl.type = 'button'; pl.textContent = '▶';
-      pl.className = 'mt-1 px-2 py-0.5 rounded bg-slate-900 text-white text-[11px]';
-      pl.addEventListener('click', () => speak(en)); d.appendChild(pl);
-    }
-    feed.appendChild(d); feed.scrollTop = feed.scrollHeight;
-  }
-  function addBot(n) { lastBot = n.bot; bubble('bot', n.bot, n.hi); }
-  function send() {
-    if (!scene) return;
-    const text = input.value.trim(); if (!text) return;
-    input.value = ''; hint.textContent = '';
-    bubble('me', text);
-    FIXES.forEach(([re, fix]) => { if (re.test(text)) bubble('fix', `Better: "${fix}"`, 'आम गलती: सही रूप ऊपर है।'); });
-    const words = (text.toLowerCase().match(/[a-z']+/g) || []);
-    const node = scene[idx];
-    const hit = node.expect.some(k => words.indexOf(k) >= 0 || (k.indexOf(' ') > 0 && text.toLowerCase().indexOf(k) >= 0));
-    if (!hit && misses < 1) {
-      misses++;
-      hint.textContent = `Try something like: "${node.sample}"`;
-      return;
-    }
-    misses = 0;
-    idx++;
-    if (idx < scene.length) {
-      setTimeout(() => addBot(scene[idx]), 250);
-    } else {
-      setTimeout(() => { bubble('bot', 'Great job! That was a lovely chat. Restart to practice again.', 'बहुत बढ़िया! फिर से अभ्यास के लिए Restart दबाएँ।'); input.disabled = true; }, 250);
-    }
-  }
-
-  tabRow.addEventListener('click', e => {
-    const b = e.target.closest && e.target.closest('button');
-    if (b === tabBtn) { openChat(); return; }
-    if (b && b !== tabBtn && b.id && b.id.indexOf('sp-tab-') === 0) { scene = null; tabBtn.className = 'px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 font-semibold text-xs'; }
-  });
-})();
-
 // English exercises include several thousand examples. Keep a short initial
 // list, then extend it as the user scrolls or activates the accessible button.
 function renderBatches(list, items, make) {

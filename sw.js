@@ -3,18 +3,19 @@
  * Production-grade offline engine for Android Tablet Chrome PWA
  * ============================================================================ */
 
-const CACHE_VERSION = 'afmc-neet-cbt-16-v61';
+const CACHE_VERSION = 'afmc-neet-cbt-16-v77';
+const release = CACHE_VERSION.split('-v').pop();
 const STATIC_CACHE = `${CACHE_VERSION}-static`;
 const RUNTIME_CACHE = `${CACHE_VERSION}-runtime`;
 
 // One version per release. The data files containing the scans are unchanged
 // from v60 and may be reused from that cache instead of downloading them twice.
 const PRECACHE_URLS = [
-  'index.html', 'utilities.css', 'studio.css', 'boot.js', 'auth.js', 'intro.js',
-  'anim.js', 'fx2.js', 'fx3.js', 'fx4.js', 'bgdots.js', 'manifest.json',
-  'icon-192.png', 'icon-512.png', 'halo.webp', 'blue.webp', 'aqua.webp',
+  'index.html', 'utilities.css', 'platform.css','platform.js', 'boot.js', 'auth.js',
+  'motion.js', 'motion.css', 'scenes.js', 'scenes.css', 'stardust.svg', 'spectrum.svg', 'current.svg', 'manifest.json',
+  'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'favicon.png', 'halo.webp', 'blue.webp', 'aqua.webp',
   'rose.webp', 'amber.webp', 'papers.js', 'question-text.js', 'scan-index.js',
-  'scans.js', 'study.js', 'english-data.js', 'features.js', 'readmark.js',
+  'scans.js', 'problem-sets.js', 'concept-sets.js', 'practice.js', 'study.js', 'deck.js', 'insights.js', 'sessions.js', 'recovery.js', 'english-data.js', 'features.js', 'readmark.js',
   'home.js', 'notes-botany.js', 'notes-others.js'
 ];
 const SCAN_CACHE = 'afmc-neet-cbt-scans-v1';
@@ -53,7 +54,7 @@ const OFFLINE_FALLBACK_HTML = `<!DOCTYPE html>
 <body>
   <div class="card">
     <h1>You are currently offline</h1>
-    <p>Please connect to Wi-Fi once and tap Retry so all 16 NEET CBT tests can be cached for offline use.</p>
+    <p>Connect to the internet and tap Retry to save the current test library for offline use.</p>
     <button onclick="location.reload()">Retry</button>
   </div>
 </body>
@@ -65,12 +66,17 @@ const OFFLINE_FALLBACK_HTML = `<!DOCTYPE html>
 
 async function precacheCoreAssets() {
   const cache = await caches.open(STATIC_CACHE);
-  // Avoid installing half of a release on a flaky connection.
-  const queue = PRECACHE_URLS.slice();
+  // Confirm the new page has reached the CDN before downloading the rest.
+  const shell = await fetch(absolute('./?release='+release), {cache:'no-cache'});
+  if (!shell.ok || !(await shell.clone().text()).includes('data-release="'+release+'"')) {
+    throw Error('The matching app version is not yet available');
+  }
+  await cache.put(absolute('index.html'), shell);
+  const queue = PRECACHE_URLS.filter(file=>file!=='index.html');
   async function copyNext() {
     while (queue.length) {
       const url = absolute(queue.shift());
-      const res = await fetch(url === absolute('index.html') ? absolute('./') : url,{cache:'no-cache'});
+      const res = await fetch(url+'?release='+release, {cache:'no-cache'});
       if (!res.ok) throw Error('Incomplete app cache');
       await cache.put(url, res);
     }

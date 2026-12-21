@@ -72,7 +72,7 @@
   }
 
   /* ---------- UI shell ---------- */
-  var SUBS = [['revise', 'Revise'], ['adapt', 'Adaptive'], ['report', 'Report'], ['weak', 'Weak Topics'], ['rank', 'Rank'], ['tplan', 'Test Plan'], ['plan', 'Planner'], ['stats', 'Stats'], ['formula', 'Formulas'], ['speak', 'Speaking'], ['focus', 'Focus'], ['backup', 'Backup']];
+  var SUBS = [['revise', 'Revise'], ['adapt', 'Adaptive'], ['report', 'Report'], ['weak', 'Weak Topics'], ['tplan', 'Test Plan'], ['plan', 'Planner'], ['stats', 'Stats'], ['formula', 'Formulas'], ['focus', 'Focus']];
   var cur = 'revise';
   var body, subRow;
 
@@ -87,7 +87,7 @@
     var sec = document.createElement('section');
     sec.id = 'view-prep'; sec.className = 'hidden space-y-4';
     sec.innerHTML = '<div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 space-y-3">' +
-      '<div><h2 class="text-lg font-extrabold text-slate-900">Prep Tools</h2><p class="text-xs text-slate-500">Revision, weak topics, rank guide, planner, stats, formulas, backup — all offline.</p></div>' +
+      '<div class="orbit-banner"><div><h2>Prep &amp; Focus</h2><p>Plan your study, revise topics and review your progress.</p></div><div class="orbit-slot" data-scene="revise" aria-hidden="true"></div></div>' +
       '<div id="prep-sub" class="flex flex-wrap gap-2 pb-1"></div>' +
       '<div id="prep-body"></div></div>';
     $('view-spoken').insertAdjacentElement('afterend', sec);
@@ -101,6 +101,7 @@
 
     var _sv = window.switchView;
     window.switchView = function (v) {
+      if(!Platform.can(v))return;
       _sv.apply(this, arguments);
       var on = v === 'prep';
       sec.classList.toggle('hidden', !on);
@@ -111,6 +112,9 @@
   }
 
   function render() {
+    const scenes = {revise:'revise', adapt:'target', report:'review', weak:'mistakes', tplan:'pro',
+      plan:'planner', stats:'analytics', formula:'formula', focus:'target'};
+    $('view-prep').querySelector('.orbit-banner .orbit-slot').dataset.scene = scenes[cur] || 'planner';
     Array.prototype.forEach.call(subRow.children, function (b) {
       b.className = 'shrink-0 px-3 py-1.5 rounded-lg text-sm font-semibold border ' + (b.dataset.k === cur ? 'bg-amber-500 text-slate-950 border-amber-500' : 'bg-slate-50 text-slate-700 border-slate-200');
     });
@@ -296,32 +300,7 @@
   }
 
   /* ---------- Focus lock ---------- */
-  var focus = { on: !!load('afmc_focus_v1', false), left: 0, away: 0, since: 0 };
-  document.addEventListener('visibilitychange', function () {
-    if (!focus.on) return;
-    if (document.hidden) { focus.since = Date.now(); }
-    else if (focus.since) {
-      var sec = Math.round((Date.now() - focus.since) / 1000); focus.since = 0;
-      if (sec < 3) return;
-      focus.left++; focus.away += sec;
-      var f = load('afmc_focus_log_v1', {}); var d = ymd(); f[d] = f[d] || { n: 0, s: 0 }; f[d].n++; f[d].s += sec; save('afmc_focus_log_v1', f);
-      showFocusWarn(sec);
-    }
-  });
-  function showFocusWarn(sec) {
-    var el = document.createElement('div');
-    el.style.cssText = 'position:fixed;left:12px;right:12px;top:12px;z-index:99999;background:#7f1d1d;color:#fff;padding:12px;border-radius:10px;font-size:14px;box-shadow:0 4px 18px rgba(0,0,0,.4)';
-    el.textContent = 'Focus Lock: you were away for ' + sec + ' seconds (' + focus.left + ' time(s) this session). Stay on your study!';
-    document.body.appendChild(el); setTimeout(function () { el.remove(); }, 5000);
-  }
-  function rFocus() {
-    var f = load('afmc_focus_log_v1', {}); var d = ymd(); var td = f[d] || { n: 0, s: 0 };
-    body.innerHTML = '<div class="space-y-3">' + card('<div class="text-sm text-slate-700">When Focus Lock is on, the app warns you whenever you leave it (switch app or tab) for more than 3 seconds, and records how often. A web app cannot block other apps, so this works as a reminder, not a hard lock.</div>') +
-      '<label class="flex items-center gap-2 text-sm font-semibold"><input id="fl-on" type="checkbox"' + (focus.on ? ' checked' : '') + '> Focus Lock on</label>' +
-      card('<div class="text-sm">Today: <b>' + td.n + '</b> time(s) away, <b>' + Math.round(td.s / 60 * 10) / 10 + '</b> min total</div>') + '</div>';
-    $('fl-on').addEventListener('change', function () { focus.on = this.checked; save('afmc_focus_v1', focus.on); });
-  }
-
+  function rFocus(){ window.focusCenter(body); }
   /* ---------- 1. Revise ---------- */
   function rRevise() {
     var due = dueItems(); var s = load(K.srs, {}); var total = Object.keys(s).length;
@@ -471,7 +450,7 @@
 
   function rPlan() {
     var p = getPlan(); var t = ymd(); var done = p.done[t] || {};
-    var left = p.date ? daysBetween(t, p.date) : null;
+    var left = Math.ceil(Platform.remaining() / 86400);
     var finished = p.tasks.filter(function (x) { return done[x.id]; }).length;
     var A = tpAuto(), ah = '';
     if (A.items.length) {
@@ -488,8 +467,7 @@
       ah += '<div class="text-[11px] text-slate-500">Tick karte hi Prep → Test Plan ka chapter progress bhi update ho jata hai.</div></div>';
     } else ah = '<div class="rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm text-slate-600">Aaj ke liye Test Plan me koi khaas kaam nahi. Neeche apne daily tasks use karo.</div>';
     var h = '<div class="space-y-3">' + ah + allenHtml(A.S) +
-      '<div class="flex flex-wrap items-center gap-2 text-sm"><label for="pl-date">Exam date</label><input id="pl-date" type="date" value="' + esc(p.date) + '" class="px-2 py-1 border border-slate-300 rounded">' +
-      (left !== null ? '<span class="font-bold ' + (left < 0 ? 'text-slate-500' : 'text-amber-800') + '">' + (left < 0 ? 'Exam date passed' : left + ' days left') + '</span>' : '<span class="text-xs text-slate-500">Set your exam date to see the countdown</span>') + '</div>' +
+      '<div class="text-sm">NEET target · ' + $('target-date').textContent + ' · <strong>' + (left ? left + (left === 1 ? ' day left' : ' days left') : 'Target reached') + '</strong></div>' +
       card('<div class="text-sm font-bold">Today: ' + finished + ' / ' + p.tasks.length + ' done</div>');
     h += '<div class="space-y-1">';
     p.tasks.forEach(function (x) {
@@ -507,7 +485,6 @@
     Array.prototype.forEach.call(body.querySelectorAll('button[data-tgo]'), function (b) { b.addEventListener('click', function () { var a = b.dataset.tgo.split('|'); if (typeof window.selectTest === 'function') window.selectTest(a[0], a[1]); }); });
     if (body.querySelector('button[data-tgo]') && window.spConfetti && !window.__tgoShown) { window.__tgoShown = 1; try { window.spConfetti(120); } catch (e) {} }
     allenBind(A.S, rPlan);
-    $('pl-date').addEventListener('change', function () { p.date = this.value; save(K.plan, p); rPlan(); });
     $('pl-add').addEventListener('click', function () { var v = $('pl-new').value.trim(); if (!v) return; p.tasks.push({ id: 't' + Date.now(), text: v }); save(K.plan, p); rPlan(); });
     Array.prototype.forEach.call(body.querySelectorAll('input[data-t]'), function (c) {
       c.addEventListener('change', function () { p.done[t] = p.done[t] || {}; p.done[t][c.dataset.t] = c.checked; save(K.plan, p); rPlan(); });
@@ -666,7 +643,7 @@
   function stTarget(S, sub) { return (S.tg[sub] || 0) + ((S.ex[ymd()] || {})[sub] || 0); }
   function fmtHMS(ms) { ms = Math.max(0, Math.floor(ms / 1000)); var h = Math.floor(ms / 3600), m = Math.floor(ms % 3600 / 60), s = ms % 60; return (h ? h + ':' : '') + ('0' + m).slice(-2) + ':' + ('0' + s).slice(-2); }
   function stStop(S) { if (!S.run) return; var m = Math.max(1, Math.round(stEl(S) / 60000)); S.log.push({ d: S.run.d || ymd(), s: S.run.sub, m: m }); S.run = null; save(K.study, S); stHB(false); stFsHide(); }
-  function stStart(S, sub) { if (S.run) stStop(S); S.run = { sub: sub, acc: 0, t0: Date.now(), seen: Date.now(), d: ymd() }; S.auto = 0; save(K.study, S); stHB(true); stFsShow(); }
+  function stStart(S, sub) { if(window.focusRunning()) return alert('End your focus session first.'); if (S.run) stStop(S); S.run = { sub: sub, acc: 0, t0: Date.now(), seen: Date.now(), d: ymd() }; S.auto = 0; save(K.study, S); stHB(true); stFsShow(); }
 
   /* full-screen timer */
   var fsWake = null;
@@ -896,6 +873,6 @@
   }
   document.addEventListener('visibilitychange', function () { if (!document.hidden) stBeat(); });
 
-  function init() { try { stRecover(); } catch (e) {} try { build(); } catch (e) { console.error('prep tools', e); } }
+  function init() { try { if (Platform.can('prep') && !window.focusRunning()) stRecover(); } catch (e) {} try { build(); } catch (e) { console.error('prep tools', e); } }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();

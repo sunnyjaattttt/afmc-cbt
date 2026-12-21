@@ -1,21 +1,19 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-release="77">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>NEET 2026 FTS &amp; Pre-NEET CBT Suite (16 Tests) — AFMC Edition</title>
+  <title>Sunny Prep | AFMC &amp; NEET</title>
   <meta name="theme-color" content="#060819" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Sunny Prep" />
-  <link rel="icon" type="image/png" href="icon-192.png" />
-  <link rel="apple-touch-icon" href="icon-192.png" />
-  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/png" sizes="48x48" href="favicon.png?release=77" />
+  <link rel="apple-touch-icon" href="icon-192.png?v=2" />
+  <link rel="manifest" href="manifest.json?release=77" />
   <style>html{background:#060819}</style>
   <link rel="stylesheet" href="utilities.css" />
-  <link rel="stylesheet" href="studio.css" />
-  <link rel="preload" as="image" href="halo.webp" />
   <style>
     body {
       font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
@@ -371,17 +369,20 @@
     }
 
   </style>
+<link rel="stylesheet" href="platform.css?release=77">
+<link rel="stylesheet" href="motion.css?release=77">
+<link rel="stylesheet" href="scenes.css?release=77">
 </head>
 <body data-starting class="bg-slate-100 text-slate-900 min-h-screen flex flex-col">
-<script src="intro.js"></script>
-<script src="auth.js"></script>
-<div id="study-opening" role="status"><span>Opening Sunny Prep…</span></div>
+<div class="starfield" aria-hidden="true"></div>
+<div id="study-opening" role="status"><div class="orbit-slot" data-scene="opening" aria-hidden="true"></div><span>Opening Sunny Prep…</span></div>
 
   <!-- Strict Exam Lockdown Start Overlay -->
   <div id="lockdown-start-overlay" class="hidden fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full p-6 border border-amber-300">
+      <div class="orbit-slot" data-scene="ready" aria-hidden="true"></div>
       <div class="flex items-center gap-3 mb-3">
-        <img src="icon-192.png" alt="AFMC Crest" class="w-12 h-12 rounded-xl border border-amber-300 bg-[#4a0b15] object-cover" />
+        <img class="sunny-mark" width="40" height="40" src="icon-192.png?v=2" alt="">
         <div>
           <h2 class="text-lg font-extrabold text-slate-900">Strict CBT Exam Lockdown</h2>
           <p id="lockdown-test-subtitle" class="text-xs text-slate-500">FTS-01A (NEET 2026) • 180 Min • +4 / −1 Marking</p>
@@ -389,17 +390,16 @@
       </div>
       <ul class="text-xs text-slate-700 space-y-1.5 bg-slate-50 border border-slate-200 rounded-xl p-3.5 mb-4">
         <li>• Opens in <strong>Fullscreen Mode</strong> (hides browser tabs &amp; address bar).</li>
-        <li>• Locks <strong>Tests</strong>, <strong>Quick OMR</strong>, <strong>Answer Key</strong>, copy/paste, and right-click during the test.</li>
+        <li>• Locks <strong>Tests</strong>,  <strong>Answer Key</strong>, copy/paste, and right-click during the test.</li>
         <li>• Detects <strong>tab/window switching</strong> or exiting fullscreen and logs violations.</li>
         <li>• <strong>Android tip:</strong> Enable <em>App Pinning</em> in Android Settings → Security and pin Chrome before tapping Start so Home/Back buttons stay locked too.</li>
       </ul>
       <label class="flex items-center gap-2 text-xs font-medium text-slate-700 mb-4 cursor-pointer">
-        <input id="chk-auto-submit-violations" type="checkbox" checked class="rounded border-slate-300 text-rose-600" />
+        <input id="chk-auto-submit-violations" type="checkbox" class="rounded border-slate-300 text-rose-600" />
         <span>Auto-submit exam after <strong>3 window/tab switch violations</strong></span>
       </label>
       <div class="flex flex-wrap gap-2 justify-end">
         <button id="btn-start-tests-instead" class="px-3.5 py-2.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700">Switch Test</button>
-        <button id="btn-start-omr-instead" class="px-4 py-2.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700">Use Quick OMR</button>
         <button id="btn-start-lockdown" class="px-5 py-2.5 rounded-lg bg-[#4a0b15] hover:bg-[#66111f] text-amber-300 text-xs font-bold shadow">Start CBT Exam (Fullscreen Lock)</button>
       </div>
     </div>
@@ -423,8 +423,8 @@
   <!-- Top Navigation Header -->
   <header class="bg-[#4a0b15] text-white shadow-md sticky top-0 z-30 no-print border-b border-amber-500/30">
     <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2">
-      <div class="flex items-center gap-2.5 min-w-0">
-        <img src="icon-192.png" alt="AFMC Icon" class="w-9 h-9 rounded-lg border border-amber-400/60 object-cover shrink-0 bg-[#36070f]" />
+      <div class="study-brand flex items-center gap-2.5 min-w-0">
+        <img class="sunny-mark" width="40" height="40" src="icon-192.png?v=2" alt="">
         <div class="min-w-0">
           <div class="flex items-center gap-2">
             <h1 id="hdr-test-title" class="text-sm sm:text-base font-bold tracking-tight truncate">FTS-01A (NEET 2026) — CBT Exam &amp; Analyzer</h1>
@@ -432,6 +432,7 @@
           </div>
           <p class="text-[11px] text-amber-200/80 truncate">AFMC Pune Edition • 16-Test NTA CBT Suite • +4 / −1 Marking</p>
         </div>
+        <div aria-hidden="true" class="particle-stream"><i class="nucleus"><i></i></i></div>
       </div>
 
       <div class="flex flex-wrap items-center gap-2">
@@ -439,7 +440,6 @@
         <div class="nav-scroll inline-flex rounded-lg bg-[#36070f] p-1 text-[11px] sm:text-xs font-medium border border-amber-500/25 gap-0.5">
           <button id="tab-tests" class="px-2 py-1.5 rounded-md text-amber-100 hover:text-white transition whitespace-nowrap">Tests (14)</button>
           <button id="tab-cbt" class="px-2 py-1.5 rounded-md bg-amber-500 text-slate-950 font-semibold transition whitespace-nowrap">CBT Exam</button>
-          <button id="tab-omr" class="px-2 py-1.5 rounded-md text-amber-100 hover:text-white transition whitespace-nowrap">OMR</button>
           <button id="tab-analysis" class="px-2 py-1.5 rounded-md text-amber-100 hover:text-white transition whitespace-nowrap">🔒 Analysis</button>
           <button id="tab-mini" class="px-2 py-1.5 rounded-md text-amber-100 hover:text-white transition whitespace-nowrap">Mini-Test</button>
           <button id="tab-mistakes" class="px-2 py-1.5 rounded-md text-amber-100 hover:text-white transition whitespace-nowrap">Mistakes</button>
@@ -449,6 +449,7 @@
         </div>
         <button id="btn-dark-mode" type="button" class="px-2.5 py-1.5 rounded-lg bg-[#66111f] hover:bg-[#7d1728] text-xs font-bold text-amber-100 transition border border-amber-500/30" title="Toggle Dark Mode">🌙</button>
 
+        <button class="motion-toggle" type="button" aria-pressed="true" aria-label="Animations" hidden></button>
         <!-- Timer & Actions -->
         <div id="header-timer-wrap" class="flex items-center gap-2">
           <div class="bg-[#36070f] border border-amber-500/30 rounded-lg px-2.5 py-1 text-center">
@@ -460,7 +461,6 @@
             <div id="hdr-violations" class="text-xs font-mono font-bold text-emerald-300 leading-tight">0/3</div>
           </div>
           <button id="btn-fullscreen-toggle" class="px-2.5 py-1.5 rounded-lg bg-[#66111f] hover:bg-[#7d1728] text-xs font-medium text-amber-100 transition border border-amber-500/30" title="Toggle Fullscreen">⛶</button>
-          <button id="btn-pause" class="px-2.5 py-1.5 rounded-lg bg-[#66111f] hover:bg-[#7d1728] text-xs font-medium text-amber-100 transition border border-amber-500/30">Pause</button>
           <button id="btn-submit-top" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold text-white shadow transition">Submit</button>
         </div>
       </div>
@@ -482,7 +482,6 @@
           <input id="toggle-show-qimg" type="checkbox" class="rounded border-amber-400 text-blue-600" />
           <span>Show original scans</span>
         </label>
-        <button id="btn-reset-all" class="text-rose-700 hover:underline font-medium">Reset Current Test</button>
       </div>
     </div>
   </div>
@@ -492,14 +491,15 @@
 
     <!-- ===================== VIEW 0: 15-TEST SELECTOR DASHBOARD ===================== -->
     <section id="view-tests" class="hidden space-y-4">
-      <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
+      <div id="countdown" class="orbit-banner">
         <div>
-          <h2 class="text-lg font-extrabold text-slate-900">NEET 2026 Final Test Series — 14-Paper NTA CBT Suite</h2>
-          <p class="text-xs text-slate-500 mt-0.5">All <strong>14 papers</strong> loaded offline (<strong>FTS-01 to FTS-12</strong> + <strong>Pre-NEET 01 &amp; 02</strong> • 180 Qs each with official keys &amp; solutions). <strong>Test 01 has been freshly reset.</strong></p>
+          <div class="orbit-kicker"><span id="test-count">Test library</span> &nbsp; / &nbsp; NEET 2027</div>
+          <h2>NEET countdown</h2>
+          <strong id="digits" role="timer"></strong>
+          <p>Personal target · <time id="target-date" datetime="2027-05-02T00:00:00+05:30">2 May 2027 · 00:00 IST</time></p>
+          <p id="milestone"></p>
         </div>
-        <div class="flex items-center gap-2 text-xs">
-          <span class="px-3 py-1.5 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 font-bold">16 / 16 Papers Loaded (2880 Qs)</span>
-        </div>
+        <div class="orbit-slot" data-scene="pro" aria-hidden="true"></div>
       </div>
       <!-- Single-Device App Bar: Candidate Profile, Stats, Backup/Restore & Wake Lock -->
       <div id="device-app-bar" class="bg-white rounded-xl border border-slate-200 shadow-sm p-3 mb-4 flex flex-wrap items-center justify-between gap-3 text-xs">
@@ -520,7 +520,6 @@
             Restore
             <input id="input-import-backup" type="file" accept=".json,application/json" class="hidden" />
           </label>
-          <button id="btn-reset-t1" type="button" class="px-2.5 py-1.5 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 font-semibold">Reset Test 01</button>
         </div>
       </div>
 
@@ -530,39 +529,6 @@
         <input id="input-cand-name" type="text" maxlength="32" placeholder="Enter your name" class="px-2.5 py-1 rounded-lg border border-amber-300 bg-white text-slate-800 flex-1 min-w-[160px]" />
         <button id="btn-save-name" type="button" class="px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold">Save</button>
         <button id="btn-cancel-name" type="button" class="px-3 py-1 rounded-lg border border-slate-300 bg-white text-slate-600 font-semibold">Cancel</button>
-      </div>
-
-      <!-- v4: NEET 2026 Countdown, Daily Streak & AFMC Target Score Meter -->
-      <div id="v4-goal-bar" class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
-        <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-3.5 flex items-center justify-between gap-2">
-          <div>
-            <div class="text-[10px] uppercase tracking-wider font-bold text-slate-500">NEET Exam Countdown</div>
-            <div id="v4-countdown-val" class="text-xl font-extrabold text-[#4a0b15] mt-0.5">—</div>
-            <div class="text-[10px] text-slate-500">Target: <span id="v4-exam-date-lbl">2026-05-03</span></div>
-          </div>
-          <input id="v4-exam-date-in" type="date" class="px-2 py-1 rounded-lg border border-slate-300 bg-white text-[11px]" title="Set Exam Date" />
-        </div>
-        <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-3.5 flex items-center justify-between gap-2">
-          <div>
-            <div class="text-[10px] uppercase tracking-wider font-bold text-slate-500">Daily Study Streak</div>
-            <div id="v4-streak-val" class="text-xl font-extrabold text-amber-600 mt-0.5">1 Day 🔥</div>
-            <div class="text-[10px] text-slate-500">Keep opening daily to grow streak</div>
-          </div>
-          <span class="px-2.5 py-1 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 font-bold text-[11px]">Active</span>
-        </div>
-        <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-3.5 space-y-1.5">
-          <div class="flex items-center justify-between gap-2">
-            <span class="text-[10px] uppercase tracking-wider font-bold text-slate-500">AFMC Target Score</span>
-            <div class="flex items-center gap-1">
-              <input id="v4-target-in" type="number" min="100" max="720" step="5" value="650" class="w-16 px-1.5 py-0.5 rounded border border-slate-300 text-[11px] font-bold text-center" />
-              <span class="text-[10px] text-slate-500">/ 720</span>
-            </div>
-          </div>
-          <div class="w-full h-2.5 rounded-full bg-slate-100 overflow-hidden">
-            <div id="v4-target-fill" style="width:0%;height:100%;background:linear-gradient(90deg,#4a0b15,#d4af37);border-radius:9999px;transition:width 0.35s;"></div>
-          </div>
-          <div id="v4-target-msg" class="text-[10px] text-slate-600 font-medium">Submit a test to track progress toward target.</div>
-        </div>
       </div>
 
       <div id="tests-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
@@ -608,7 +574,7 @@
         </div>
 
         <!-- Question Card -->
-        <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 sm:p-6 flex flex-col min-h-[420px]">
+        <div class="exam-paper bg-white rounded-xl border border-slate-200 shadow-sm p-4 sm:p-6 flex flex-col min-h-[420px]">
           <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-4 border-b border-slate-100">
             <div class="flex items-center gap-2">
               <span id="cbt-q-num" class="px-2.5 py-1 rounded-md bg-slate-900 text-white text-xs font-bold">Question 1</span>
@@ -721,26 +687,7 @@
       </aside>
     </section>
 
-    <!-- ===================== VIEW 2: QUICK OMR (ALL 180 Qs) ===================== -->
-    <section id="view-omr" class="hidden space-y-4">
-      <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 id="omr-title" class="text-base font-bold text-slate-900">Quick OMR Entry — All 180 Questions</h2>
-          <p class="text-xs text-slate-500">Already attempted offline? Mark your choices (1–4) for all 180 questions and analyze immediately against the official Aakash Answer Key.</p>
-        </div>
-        <div class="flex flex-wrap items-center gap-2">
-          <div class="text-xs bg-slate-100 px-3 py-1.5 rounded-lg font-medium">
-            Attempted: <strong id="omr-attempted-cnt">0</strong> / 180
-          </div>
-          <button id="btn-omr-demo" class="px-3 py-1.5 rounded-lg border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-800 text-xs font-semibold transition">Load Demo Attempt</button>
-          <button id="btn-omr-analyze" class="px-4 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition">Submit &amp; Unlock Analysis →</button>
-        </div>
-      </div>
-
-      <div id="omr-grid-container" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4"></div>
-    </section>
-
-    <!-- ===================== VIEW 3: ANALYSIS REPORT ===================== -->
+    <!-- Results and question review -->
     <section id="view-analysis" class="hidden space-y-5">
       <!-- Locked Gate -->
       <div id="analysis-locked-gate" class="hidden bg-white rounded-2xl border border-amber-200 shadow-sm p-8 sm:p-12 text-center max-w-2xl mx-auto my-6">
@@ -984,11 +931,9 @@
 
     <!-- ===================== VIEW 5: OFFLINE REVISION VAULT ===================== -->
     <section id="view-vault" class="hidden space-y-4">
-      <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 class="text-lg font-extrabold text-slate-900">Offline Revision Vault (High-Yield NEET Sheets)</h2>
-          <p class="text-xs text-slate-500 mt-0.5">Quick formulas, reaction trends, NCERT must-know lines &amp; AFMC score strategy — works 100% offline.</p>
-        </div>
+      <div class="orbit-banner">
+        <div><h2>Revision Vault</h2><p>Formulas, NCERT facts and AFMC strategy.</p></div>
+        <div class="orbit-slot" data-scene="vault" aria-hidden="true"></div>
         <span id="vault-saved-badge" class="px-3 py-1.5 rounded-lg bg-amber-50 text-amber-800 border border-amber-200 text-xs font-bold">0 Bookmarked</span>
       </div>
 
@@ -1005,25 +950,7 @@
         <input id="vault-search" type="text" placeholder="Search formula / NCERT fact..." class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white min-w-[180px]" />
       </div>
 
-      <!-- v5: Built-in Pomodoro Revision Timer -->
-      <div id="pomo-bar" class="bg-white rounded-xl border border-slate-200 shadow-sm p-3.5 flex flex-wrap items-center justify-between gap-3 text-xs">
-        <div class="flex flex-wrap items-center gap-2.5">
-          <div class="px-3 py-1.5 rounded-lg bg-[#4a0b15] text-amber-300 font-mono font-extrabold text-base" id="pomo-display">25:00</div>
-          <div>
-            <div class="font-extrabold text-slate-900">Pomodoro Focus Timer &bull; <span id="pomo-phase" class="text-emerald-700">Focus</span></div>
-            <div class="text-[10px] text-slate-500">Completed today: <strong id="pomo-count">0</strong> sessions</div>
-          </div>
-        </div>
-        <div class="flex flex-wrap items-center gap-1.5">
-          <button type="button" data-pf="25" data-pb="5" class="pomo-preset px-2.5 py-1 rounded-md border border-slate-300 bg-slate-50 font-semibold">25/5</button>
-          <button type="button" data-pf="50" data-pb="10" class="pomo-preset px-2.5 py-1 rounded-md border border-slate-300 bg-slate-50 font-semibold">50/10</button>
-          <button type="button" data-pf="15" data-pb="3" class="pomo-preset px-2.5 py-1 rounded-md border border-slate-300 bg-slate-50 font-semibold">15/3</button>
-          <button type="button" id="btn-pomo-start" class="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold">Start</button>
-          <button type="button" id="btn-pomo-reset" class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-semibold">Reset</button>
-          <button type="button" id="btn-pomo-fullscreen" class="px-3 py-1.5 rounded-lg bg-[#4a0b15] hover:bg-[#66111f] text-amber-300 font-bold" title="Open Pomodoro in Fullscreen">&#x26F6; Fullscreen</button>
-        </div>
-      </div>
-
+      <div id="pomo-bar"></div>
       <!-- v4: Spaced-Repetition Flashcard Mode Toggle -->
       <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
         <div class="flex items-center gap-2">
@@ -1119,10 +1046,10 @@
     <!-- ===================== ENGLISH SPOKEN PRACTICE (offline) ===================== -->
     <section id="view-spoken" class="hidden space-y-4">
       <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 space-y-3">
-        <div>
-          <h2 class="text-lg font-extrabold text-slate-900">English Spoken Practice</h2>
+        <div class="orbit-banner"><div>
+          <h2>Spoken English</h2>
           <p class="text-xs text-slate-600">रोज़ 10 मिनट: पहले ▶ से सुनिए, फिर ज़ोर से दोहराइए। ऑफ़लाइन चलता है।</p>
-        </div>
+        </div><div class="orbit-slot" data-scene="english" aria-hidden="true"></div></div>
         <div class="flex flex-wrap gap-2">
           <button id="sp-tab-sent" type="button" class="px-3 py-1.5 rounded-lg bg-amber-500 text-slate-950 font-semibold text-xs">Sentences</button>
           <button id="sp-tab-words" type="button" class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 font-semibold text-xs">Words</button>
@@ -1135,17 +1062,15 @@
 
     <!-- ===================== VIEW 7: CUSTOM MINI-TEST GENERATOR ===================== -->
     <section id="view-mini" class="hidden space-y-4">
-      <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 class="text-lg font-extrabold text-slate-900">Smart Mini-Test Generator (PCB 4,605 PYQs)</h2>
-          <p class="text-xs text-slate-500 mt-0.5">All <strong>4,605 Physics, Chemistry &amp; Biology PYQs</strong> (66 chapters). New unseen questions come automatically each test, and <strong>wrong answers repeat</strong> until mastered.</p>
-        </div>
+      <div class="orbit-banner">
+        <div><h2>Mini Tests</h2><p>Practise past NEET questions by subject or chapter. Each new set draws from unseen PYQs.</p></div>
+        <div class="orbit-slot" data-scene="mini" aria-hidden="true"></div>
         <span id="mini-timer-badge" class="hidden px-3 py-1.5 rounded-lg bg-[#4a0b15] text-amber-300 font-mono font-extrabold text-sm">00:00</span>
       </div>
 
       <div id="mini-progress-bar" class="bg-white rounded-xl border border-slate-200 shadow-sm p-3.5 flex flex-wrap items-center justify-between gap-3 text-xs">
         <div class="flex flex-wrap items-center gap-2 sm:gap-3">
-          <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-800 font-bold">Total Pool: <span id="mini-stat-total">4,605</span></span>
+          <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-800 font-bold">Total Pool: <span id="mini-stat-total">4,593</span></span>
           <span class="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-800 font-bold">Unseen Left: <span id="mini-stat-unseen">0</span></span>
           <span class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-800 font-bold">Mastered: <span id="mini-stat-correct">0</span></span>
           <span class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-800 font-bold">Repeat Queue (Wrong): <span id="mini-stat-wrong">0</span></span>
@@ -1158,9 +1083,9 @@
           <label class="block font-bold text-slate-700 mb-1">Subject</label>
           <select id="mini-sub" class="w-full px-2.5 py-2 rounded-lg border border-slate-300 bg-white font-medium">
             <option value="ALL">All PCB (Mixed)</option>
-            <option value="Physics">Physics (521 Qs)</option>
-            <option value="Chemistry">Chemistry (816 Qs)</option>
-            <option value="Biology">Biology (Botany + Zoology, 3,268 Qs)</option>
+            <option value="Physics">Physics</option>
+            <option value="Chemistry">Chemistry</option>
+            <option value="Biology">Biology (Botany + Zoology)</option>
             <option value="Botany">Botany Only</option>
             <option value="Zoology">Zoology Only</option>
           </select>
@@ -1180,7 +1105,7 @@
         <div>
           <label class="block font-bold text-slate-700 mb-1">Source Test Pool</label>
           <select id="mini-source" class="w-full px-2.5 py-2 rounded-lg border border-slate-300 bg-white font-medium">
-            <option value="ALL">All PCB PYQs (66 Chapters, 4,605 Qs)</option>
+            <option value="ALL">All PCB PYQs (66 Chapters, 4,593 Qs)</option>
           </select>
         </div>
         <div>
@@ -1194,8 +1119,8 @@
               <span>Instant Answer Mode (right/wrong immediately)</span>
             </label>
             <label class="inline-flex items-center gap-2 font-semibold text-rose-700 cursor-pointer">
-              <input id="mini-wrong-repeat-chk" type="checkbox" checked />
-              <span>Auto-Repeat Wrong Qs</span>
+              <input id="mini-wrong-repeat-chk" type="checkbox" />
+              <span>Include previously missed questions</span>
             </label>
           </div>
           <button id="btn-start-mini" type="button" class="px-5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold shadow-sm">Generate &amp; Start Mini-Test</button>
@@ -1206,6 +1131,7 @@
       <div id="mini-result-card" class="hidden bg-white rounded-xl border border-emerald-300 shadow-sm p-5"></div>
     </section>
 
+    <div aria-hidden="true" class="particle-stream"><i class="nucleus"><i></i></i></div>
   </main>
 
     <!-- NTA Official Instructions & Declaration Modal -->
@@ -1260,42 +1186,6 @@
   <!-- Toast -->
   <div id="toast" class="hidden fixed bottom-4 right-4 z-50 bg-slate-900 text-white text-xs font-medium px-4 py-2.5 rounded-lg shadow-lg"></div>
 
-  <!-- v6: Fullscreen Pomodoro Focus Overlay -->
-  <div id="pomo-fullscreen-overlay" role="dialog" aria-modal="true" aria-label="Fullscreen Pomodoro Timer">
-    <div style="width:100%; max-width:960px; display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;">
-      <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
-        <span id="pomo-fs-phase" style="padding:6px 14px; border-radius:999px; font-size:12px; font-weight:800; letter-spacing:0.12em; text-transform:uppercase; background:rgba(252,211,77,0.16); color:#fcd34d; border:1px solid rgba(252,211,77,0.4);">FOCUS</span>
-        <span id="pomo-fs-preset-label" style="font-size:13px; color:rgba(255,255,255,0.75); font-weight:600;">25 / 5 min</span>
-      </div>
-      <div style="display:flex; align-items:center; gap:12px;">
-        <span style="font-size:13px; color:rgba(255,255,255,0.82); font-weight:600;">Today: <strong id="pomo-fs-count" style="color:#fde047;">0</strong> sessions</span>
-        <button type="button" id="btn-pomo-fs-exit" class="pomo-fs-btn" style="padding:8px 16px; border-radius:10px; border:1px solid rgba(255,255,255,0.28); background:rgba(255,255,255,0.1); color:#ffffff; font-size:13px; font-weight:700; cursor:pointer;">&#x2715; Exit Fullscreen</button>
-      </div>
-    </div>
-
-    <div style="display:flex; flex-direction:column; align-items:center; justify-content:center; gap:24px; text-align:center; margin:auto 0; padding:16px 0;">
-      <div id="pomo-fs-display">25:00</div>
-      <div class="pomo-fs-progress-track">
-        <div id="pomo-fs-progress" class="pomo-fs-progress-fill"></div>
-      </div>
-      <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:12px; margin-top:4px;">
-        <button type="button" id="btn-pomo-fs-start" class="pomo-fs-btn" style="min-width:168px; padding:14px 32px; border-radius:14px; border:none; background:#10b981; color:#042f2e; font-size:17px; font-weight:900; letter-spacing:0.02em; cursor:pointer; box-shadow:0 8px 24px rgba(16,185,129,0.35);">Start</button>
-        <button type="button" id="btn-pomo-fs-reset" class="pomo-fs-btn" style="padding:14px 24px; border-radius:14px; border:1px solid rgba(255,255,255,0.28); background:rgba(255,255,255,0.1); color:#f8fafc; font-size:15px; font-weight:700; cursor:pointer;">Reset</button>
-        <button type="button" id="btn-pomo-fs-skip" class="pomo-fs-btn" style="padding:14px 22px; border-radius:14px; border:1px solid rgba(252,211,77,0.38); background:rgba(252,211,77,0.12); color:#fde68a; font-size:15px; font-weight:700; cursor:pointer;">Skip Phase &raquo;</button>
-      </div>
-    </div>
-
-    <div style="display:flex; flex-direction:column; align-items:center; gap:12px; width:100%; max-width:720px;">
-      <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:8px;">
-        <button type="button" data-pf="25" data-pb="5" class="pomo-preset-fs pomo-fs-btn is-active" style="padding:8px 16px; border-radius:999px; border:1px solid rgba(255,255,255,0.26); background:rgba(255,255,255,0.08); color:#f8fafc; font-size:13px; font-weight:700; cursor:pointer;">25 / 5</button>
-        <button type="button" data-pf="50" data-pb="10" class="pomo-preset-fs pomo-fs-btn" style="padding:8px 16px; border-radius:999px; border:1px solid rgba(255,255,255,0.26); background:rgba(255,255,255,0.08); color:#f8fafc; font-size:13px; font-weight:700; cursor:pointer;">50 / 10</button>
-        <button type="button" data-pf="15" data-pb="3" class="pomo-preset-fs pomo-fs-btn" style="padding:8px 16px; border-radius:999px; border:1px solid rgba(255,255,255,0.26); background:rgba(255,255,255,0.08); color:#f8fafc; font-size:13px; font-weight:700; cursor:pointer;">15 / 3</button>
-        <button type="button" data-pf="90" data-pb="20" class="pomo-preset-fs pomo-fs-btn" style="padding:8px 16px; border-radius:999px; border:1px solid rgba(255,255,255,0.26); background:rgba(255,255,255,0.08); color:#f8fafc; font-size:13px; font-weight:700; cursor:pointer;">90 / 20</button>
-      </div>
-      <div style="font-size:11px; color:rgba(255,255,255,0.55); letter-spacing:0.03em;">Space: Start / Pause &nbsp;&bull;&nbsp; R: Reset &nbsp;&bull;&nbsp; Esc: Exit Fullscreen</div>
-    </div>
-  </div>
-
 <style>
 #bm-print { display:none; }
 @media print {
@@ -1316,11 +1206,8 @@
 }
 </style>
 
-<script src="anim.js"></script>
-<script src="fx2.js"></script>
-<script src="fx3.js"></script>
-<script src="fx4.js"></script>
-<script src="bgdots.js"></script>
-<script src="boot.js"></script>
+<script src="platform.js?release=77"></script>
+<script src="scenes.js?release=77"></script>
+<script src="motion.js?release=77"></script>
 </body>
 </html>

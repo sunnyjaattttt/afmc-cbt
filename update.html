@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en" data-release="77">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#080f26">
+<title>Update Sunny Prep</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;min-height:100dvh;display:grid;place-items:center;padding:24px;background:radial-gradient(ellipse at top,#232856,#080f26 64%);color:#f4f7ff;font:16px/1.55 system-ui,sans-serif;text-align:center}
+  main{max-width:26rem}img{border-radius:23%;box-shadow:0 12px 54px #71b8ff33}
+  h1{margin:.7em 0 .3em;font-size:1.6rem}p{margin:.5em 0;color:#c3d2f6}
+  progress{width:100%;accent-color:#89d7ff;margin:16px 0}
+  a,button{display:block;padding:12px 20px;margin:12px auto;color:#a6ddff}
+  button{border:0;border-radius:12px;background:#a6ddff;color:#071231;font:inherit;font-weight:650;cursor:pointer}
+</style>
+<main>
+  <img src="icon-192.png?v=2" alt="" width="76" height="76">
+  <h1>Sunny Prep</h1>
+  <p id="status" role="status">Checking for the latest test library…</p>
+  <progress aria-label="Checking for updates"></progress>
+  <p>Your saved tests and study progress stay on this device.</p>
+  <div id="retry" hidden>
+    <button type="button" onclick="location.reload()">Try again</button>
+    <a href="./">Open available version</a>
+  </div>
+  <noscript><a href="./">Open Sunny Prep</a></noscript>
+</main>
+<script>
+  // This path is outside the cache-first routing table of earlier releases.
+  // Ask the active worker for its version before navigating back to its scope.
+  (async () => {
+    const workers = navigator.serviceWorker;
+    const target = Number(document.documentElement.dataset.release);
+    const open = () => location.replace('./?release='+target);
+    if (!workers) return open();
+    const fail = () => {
+      document.getElementById('status').textContent =
+        'The update is taking longer than expected. Check your connection and try again.';
+      document.querySelector('progress').hidden = true;
+      document.getElementById('retry').hidden = false;
+    };
+    const timer = setTimeout(fail, 45000);
+    let done = false;
+    function check(worker) {
+      if (!worker || done) return;
+      if (worker.state !== 'activated') {
+        if (worker.state !== 'redundant')
+          worker.addEventListener('statechange', () => check(worker), {once:true});
+        return;
+      }
+      const channel = new MessageChannel();
+      channel.port1.onmessage = ({data}) => {
+        channel.port1.close();
+        const version = /^afmc-neet-cbt-16-v(\d+)$/.exec(data?.version);
+        if (!done && version && Number(version[1]) >= target) {
+          done = true;
+          clearTimeout(timer);
+          open();
+        }
+      };
+      worker.postMessage({type:'GET_CACHE_INFO'}, [channel.port2]);
+    }
+    try {
+      workers.addEventListener('controllerchange', () => check(workers.controller));
+      const registration = await workers.register('./sw.js', {updateViaCache:'none'});
+      registration.addEventListener('updatefound', () => check(registration.installing));
+      check(registration.installing || registration.waiting || registration.active);
+      if (!registration.installing && !registration.waiting && !done) await registration.update();
+    } catch {
+      if (!done) fail();
+    }
+  })();
+</script>
+</html>

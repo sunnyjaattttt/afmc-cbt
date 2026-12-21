@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 152" fill="none">
+  <defs>
+    <linearGradient id="beam">
+      <stop stop-color="#7ac8ff" stop-opacity="0"/>
+      <stop offset=".24" stop-color="#88caff"/>
+      <stop offset=".47" stop-color="#93ffef"/>
+      <stop offset=".56" stop-color="#fff1ce"/>
+      <stop offset=".78" stop-color="#ff94db"/>
+      <stop offset="1" stop-color="#ae7cff" stop-opacity="0"/>
+    </linearGradient>
+    <g id="stream" stroke="url(#beam)" stroke-dasharray=".14 4.4" stroke-linecap="round">
+      <path d="M0 57C138 52 128 153 254 69S369 18 420 58"/>
+      <path d="M0 50C138 43 144 158 254 71S364 19 420 72" stroke-width="1.5"/>
+      <path d="M0 45C152 36 127 154 254 74S377 23 420 65"/>
+      <path d="M0 38C150 28 140 153 254 76S353 21 420 64" stroke-width="1.9" stroke-dasharray=".2 8.9"/>
+      <path d="M0 31C128 25 124 144 254 79S367 29 420 68"/>
+      <path d="M0 28C151 24 154 143 254 81S363 28 420 69" stroke-width="1.2"/>
+      <path d="M0 24C113 18 145 127 254 84S365 33 420 76" stroke-width=".55" stroke-dasharray="none"/>
+    </g>
+  </defs>
+  <use href="#stream" opacity=".9"/>
+  <use href="#stream" transform="rotate(5 250 76)" opacity=".56"/>
+  <use href="#stream" transform="translate(0 152) scale(1 -1)" opacity=".76"/>
+  <use href="#stream" transform="translate(6 137) scale(.99 -.8)" opacity=".5"/>
+  <path d="M0 60C118-10 185 160 244 88S345 21 420 62M0 110Q94 8 190 62T420 53" stroke="url(#beam)" stroke-dasharray="1 7 1 24 2 18" stroke-width="1.5"/>
+</svg>
