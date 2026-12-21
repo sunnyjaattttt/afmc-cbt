@@ -286,6 +286,7 @@ function switchView(v) {
   if (v !== 'cbt' && typeof window.closeScratchpad === 'function') window.closeScratchpad();
   updateLockUI();
   saveState();
+  document.body.dataset.view = v;
 }
 
 // =========================================================================
@@ -1495,7 +1496,7 @@ if (typeof window.Chart === 'undefined') {
 
     grid.innerHTML = filtered.map(c => {
       const isSaved = saved.has(c.id);
-      return `<div class="vault-card ${isSaved ? 'saved' : ''}">
+      return `<div data-vault-topic="${c.cat}" class="vault-card ${isSaved ? 'saved' : ''}">
         <div class="flex items-start justify-between gap-2 mb-1.5">
           <div>
             <span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">${c.cat}</span>
@@ -2205,7 +2206,7 @@ if (typeof window.Chart === 'undefined') {
 
   document.addEventListener('sunny-ready', () => {
     // Dark mode init
-    applyDarkMode(localStorage.getItem(DARK_KEY) === '1');
+    applyDarkMode(localStorage.getItem(DARK_KEY) !== '0');
     const dmBtn = document.getElementById('btn-dark-mode');
     if (dmBtn) dmBtn.addEventListener('click', () => applyDarkMode(!document.body.classList.contains('dark-mode')));
 
@@ -2342,17 +2343,13 @@ if (typeof window.Chart === 'undefined') {
 
 
 // =========================================================================
-// v4 UPGRADE: Weak-Zone Heatmap, Audio Time Alerts (60/30/10/5m),
-// NEET Countdown + Daily Streak + Target Meter, Spaced-Repetition Flashcards
+// Audio time alerts and spaced repetition
 // =========================================================================
 (function() {
-  const EXAM_DATE_KEY = 'afmc_cbt_exam_date_v1';
-  const TARGET_KEY = 'afmc_cbt_target_score_v1';
-  const STREAK_KEY = 'afmc_cbt_streak_v1';
   const ALERT_KEY = 'afmc_cbt_audio_alerts_v1';
   const SR_KEY = 'afmc_cbt_sr_cards_v1';
 
-  // ---- 1. NEET Countdown, Streak & Target Meter ----
+  // Timing reminders
   let alertFired = {};
   function playChime(beeps) {
     try {

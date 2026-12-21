@@ -369,13 +369,17 @@
     }
 
   </style>
-<link rel="stylesheet" href="platform.css"></head>
+<link rel="stylesheet" href="platform.css">
+<link rel="stylesheet" href="motion.css">
+</head>
 <body data-starting class="bg-slate-100 text-slate-900 min-h-screen flex flex-col">
-<div id="study-opening" role="status"><span>Opening Sunny Prep…</span></div>
+<div class="starfield" aria-hidden="true"></div>
+<div id="study-opening" role="status"><div class="orbit-slot" aria-hidden="true"></div><span>Opening Sunny Prep…</span></div>
 
   <!-- Strict Exam Lockdown Start Overlay -->
   <div id="lockdown-start-overlay" class="hidden fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full p-6 border border-amber-300">
+      <div class="orbit-slot" aria-hidden="true"></div>
       <div class="flex items-center gap-3 mb-3">
         <img src="icon-192.png" alt="AFMC Crest" class="w-12 h-12 rounded-xl border border-amber-300 bg-[#4a0b15] object-cover" />
         <div>
@@ -443,6 +447,7 @@
         </div>
         <button id="btn-dark-mode" type="button" class="px-2.5 py-1.5 rounded-lg bg-[#66111f] hover:bg-[#7d1728] text-xs font-bold text-amber-100 transition border border-amber-500/30" title="Toggle Dark Mode">🌙</button>
 
+        <button class="motion-toggle" type="button" aria-pressed="true" aria-label="Animations" hidden></button>
         <!-- Timer & Actions -->
         <div id="header-timer-wrap" class="flex items-center gap-2">
           <div class="bg-[#36070f] border border-amber-500/30 rounded-lg px-2.5 py-1 text-center">
@@ -484,14 +489,15 @@
 
     <!-- ===================== VIEW 0: 15-TEST SELECTOR DASHBOARD ===================== -->
     <section id="view-tests" class="hidden space-y-4">
-      <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
+      <div id="countdown" class="orbit-banner">
         <div>
-          <h2 class="text-lg font-extrabold text-slate-900">NEET 2026 Final Test Series — 14-Paper NTA CBT Suite</h2>
-          <p class="text-xs text-slate-500 mt-0.5">All <strong>14 papers</strong> loaded offline (<strong>FTS-01 to FTS-12</strong> + <strong>Pre-NEET 01 &amp; 02</strong> • 180 Qs each with official keys &amp; solutions). <strong>Test 01 has been freshly reset.</strong></p>
+          <div class="orbit-kicker"><span id="test-count">Test library</span> &nbsp; / &nbsp; NEET 2027</div>
+          <h2>NEET countdown</h2>
+          <strong id="digits" role="timer"></strong>
+          <p>Personal target · <time id="target-date" datetime="2027-05-02T00:00:00+05:30">2 May 2027 · 00:00 IST</time></p>
+          <p id="milestone"></p>
         </div>
-        <div class="flex items-center gap-2 text-xs">
-          <span class="px-3 py-1.5 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 font-bold">16 / 16 Papers Loaded (2880 Qs)</span>
-        </div>
+        <div class="orbit-slot" aria-hidden="true"></div>
       </div>
       <!-- Single-Device App Bar: Candidate Profile, Stats, Backup/Restore & Wake Lock -->
       <div id="device-app-bar" class="bg-white rounded-xl border border-slate-200 shadow-sm p-3 mb-4 flex flex-wrap items-center justify-between gap-3 text-xs">
@@ -523,7 +529,6 @@
         <button id="btn-cancel-name" type="button" class="px-3 py-1 rounded-lg border border-slate-300 bg-white text-slate-600 font-semibold">Cancel</button>
       </div>
 
-      <section id="countdown"><label>NEET · Personal target (IST) <input type="datetime-local" id="target-date"></label><strong id="digits"></strong><span id="milestone"></span></section>
       <div id="tests-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
     </section>
 
@@ -567,7 +572,7 @@
         </div>
 
         <!-- Question Card -->
-        <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 sm:p-6 flex flex-col min-h-[420px]">
+        <div class="exam-paper bg-white rounded-xl border border-slate-200 shadow-sm p-4 sm:p-6 flex flex-col min-h-[420px]">
           <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-4 border-b border-slate-100">
             <div class="flex items-center gap-2">
               <span id="cbt-q-num" class="px-2.5 py-1 rounded-md bg-slate-900 text-white text-xs font-bold">Question 1</span>
@@ -680,7 +685,7 @@
       </aside>
     </section>
 
-    <!-- ===================== VIEW 2: QUICK OMR (ALL 180 Qs) ===================== -->
+    <!-- Results and question review -->
     <section id="view-analysis" class="hidden space-y-5">
       <!-- Locked Gate -->
       <div id="analysis-locked-gate" class="hidden bg-white rounded-2xl border border-amber-200 shadow-sm p-8 sm:p-12 text-center max-w-2xl mx-auto my-6">
@@ -924,11 +929,9 @@
 
     <!-- ===================== VIEW 5: OFFLINE REVISION VAULT ===================== -->
     <section id="view-vault" class="hidden space-y-4">
-      <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 class="text-lg font-extrabold text-slate-900">Offline Revision Vault (High-Yield NEET Sheets)</h2>
-          <p class="text-xs text-slate-500 mt-0.5">Quick formulas, reaction trends, NCERT must-know lines &amp; AFMC score strategy — works 100% offline.</p>
-        </div>
+      <div class="orbit-banner">
+        <div><h2>Revision Vault</h2><p>Formulas, NCERT facts and AFMC strategy.</p></div>
+        <div class="orbit-slot" aria-hidden="true"></div>
         <span id="vault-saved-badge" class="px-3 py-1.5 rounded-lg bg-amber-50 text-amber-800 border border-amber-200 text-xs font-bold">0 Bookmarked</span>
       </div>
 
@@ -1041,10 +1044,10 @@
     <!-- ===================== ENGLISH SPOKEN PRACTICE (offline) ===================== -->
     <section id="view-spoken" class="hidden space-y-4">
       <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 space-y-3">
-        <div>
-          <h2 class="text-lg font-extrabold text-slate-900">English Spoken Practice</h2>
+        <div class="orbit-banner"><div>
+          <h2>Spoken English</h2>
           <p class="text-xs text-slate-600">रोज़ 10 मिनट: पहले ▶ से सुनिए, फिर ज़ोर से दोहराइए। ऑफ़लाइन चलता है।</p>
-        </div>
+        </div><div class="orbit-slot" aria-hidden="true"></div></div>
         <div class="flex flex-wrap gap-2">
           <button id="sp-tab-sent" type="button" class="px-3 py-1.5 rounded-lg bg-amber-500 text-slate-950 font-semibold text-xs">Sentences</button>
           <button id="sp-tab-words" type="button" class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 font-semibold text-xs">Words</button>
@@ -1057,11 +1060,9 @@
 
     <!-- ===================== VIEW 7: CUSTOM MINI-TEST GENERATOR ===================== -->
     <section id="view-mini" class="hidden space-y-4">
-      <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 class="text-lg font-extrabold text-slate-900">Smart Mini-Test Generator (PCB 4,605 PYQs)</h2>
-          <p class="text-xs text-slate-500 mt-0.5">All <strong>4,605 Physics, Chemistry &amp; Biology PYQs</strong> (66 chapters). New unseen questions come automatically each test, and <strong>wrong answers repeat</strong> until mastered.</p>
-        </div>
+      <div class="orbit-banner">
+        <div><h2>Mini Tests</h2><p>Choose a subject and practise a timed set of questions.</p></div>
+        <div class="orbit-slot" aria-hidden="true"></div>
         <span id="mini-timer-badge" class="hidden px-3 py-1.5 rounded-lg bg-[#4a0b15] text-amber-300 font-mono font-extrabold text-sm">00:00</span>
       </div>
 
@@ -1202,5 +1203,7 @@
 }
 </style>
 
-<script src="platform.js"></script></body>
+<script src="platform.js"></script>
+<script src="motion.js"></script>
+</body>
 </html>

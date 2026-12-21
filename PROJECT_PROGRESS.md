@@ -39,7 +39,7 @@ Removed OMR, pause and old reset controls. Added persistent expiry, recovery, gu
 
 ### 4 · Personal countdown implemented
 
-IST date and time, milestones and completed state. No upcoming official date verified. Pending mobile verification and digit transition review.
+Fixed personal IST date and time, milestones and completed state. No upcoming official date verified. Pending mobile verification and digit transition review.
 
 Local DOM checks passed for Commander, Warrior and Cadet. Checked paper counts 82, 16 and 66 respectively, navigation restriction, answer selection and expiry. No production attempts modified.
 
@@ -58,3 +58,9 @@ Commander → Attempt recovery. Exact before/after preview, typed confirmation, 
 ### 5 · English interaction pass
 
 Added Hindi-first sentence and vocabulary decks, tap states, filters, resume, pronunciation, swipe, bookmarks and due dates. Original list view retained. Quiz error flags with attempts and retry. DOM harness verified reveal, learned and revision states on both decks. Chat and diary removed from navigation. New 500-item set, vocabulary enrichment, detailed grammar feedback, listening and guided speaking/interviews pending.
+
+### 1, 4, 12 · NEET motion and fixed date
+
+- Shared subject carousel, rotating glass rings, double helix, coloured dust, and drifting background. One reusable canvas, capped frames and visible-card effects. Controls pause decorative motion independently of study timers. The uploaded video is a design reference and is not shipped.
+- Test library and Prep Planner now use the same personal target at 00:00 IST on 2 May 2027. This is the requested day boundary, not a verified exam start. Prior reminder values are ignored, not deleted.
+- Local simulated-DOM checks passed for plan selection, motion pause/resume, dashboard, notes, strategy, Mini, Prep, analytics, mistakes, English, CBT selection, expiry and review. The countdown reached zero at 18:30 UTC on 1 May. Service worker install and offline file reuse passed. Browser and physical Android checks remain separate.

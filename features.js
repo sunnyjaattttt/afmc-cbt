@@ -87,7 +87,7 @@
     var sec = document.createElement('section');
     sec.id = 'view-prep'; sec.className = 'hidden space-y-4';
     sec.innerHTML = '<div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 space-y-3">' +
-      '<div><h2 class="text-lg font-extrabold text-slate-900">Prep Tools</h2><p class="text-xs text-slate-500">Revision, weak topics, rank guide, planner, stats, formulas, backup — all offline.</p></div>' +
+      '<div class="orbit-banner"><div><h2>Prep &amp; Focus</h2><p>Plan your study, revise topics and review your progress.</p></div><div class="orbit-slot" aria-hidden="true"></div></div>' +
       '<div id="prep-sub" class="flex flex-wrap gap-2 pb-1"></div>' +
       '<div id="prep-body"></div></div>';
     $('view-spoken').insertAdjacentElement('afterend', sec);
@@ -447,7 +447,7 @@
 
   function rPlan() {
     var p = getPlan(); var t = ymd(); var done = p.done[t] || {};
-    var left = p.date ? daysBetween(t, p.date) : null;
+    var left = Math.ceil(Platform.remaining() / 86400);
     var finished = p.tasks.filter(function (x) { return done[x.id]; }).length;
     var A = tpAuto(), ah = '';
     if (A.items.length) {
@@ -464,8 +464,7 @@
       ah += '<div class="text-[11px] text-slate-500">Tick karte hi Prep → Test Plan ka chapter progress bhi update ho jata hai.</div></div>';
     } else ah = '<div class="rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm text-slate-600">Aaj ke liye Test Plan me koi khaas kaam nahi. Neeche apne daily tasks use karo.</div>';
     var h = '<div class="space-y-3">' + ah + allenHtml(A.S) +
-      '<div class="flex flex-wrap items-center gap-2 text-sm"><label for="pl-date">Exam date</label><input id="pl-date" type="date" value="' + esc(p.date) + '" class="px-2 py-1 border border-slate-300 rounded">' +
-      (left !== null ? '<span class="font-bold ' + (left < 0 ? 'text-slate-500' : 'text-amber-800') + '">' + (left < 0 ? 'Exam date passed' : left + ' days left') + '</span>' : '<span class="text-xs text-slate-500">Set your exam date to see the countdown</span>') + '</div>' +
+      '<div class="text-sm">NEET target · ' + $('target-date').textContent + ' · <strong>' + (left ? left + (left === 1 ? ' day left' : ' days left') : 'Target reached') + '</strong></div>' +
       card('<div class="text-sm font-bold">Today: ' + finished + ' / ' + p.tasks.length + ' done</div>');
     h += '<div class="space-y-1">';
     p.tasks.forEach(function (x) {
@@ -483,7 +482,6 @@
     Array.prototype.forEach.call(body.querySelectorAll('button[data-tgo]'), function (b) { b.addEventListener('click', function () { var a = b.dataset.tgo.split('|'); if (typeof window.selectTest === 'function') window.selectTest(a[0], a[1]); }); });
     if (body.querySelector('button[data-tgo]') && window.spConfetti && !window.__tgoShown) { window.__tgoShown = 1; try { window.spConfetti(120); } catch (e) {} }
     allenBind(A.S, rPlan);
-    $('pl-date').addEventListener('change', function () { p.date = this.value; save(K.plan, p); rPlan(); });
     $('pl-add').addEventListener('click', function () { var v = $('pl-new').value.trim(); if (!v) return; p.tasks.push({ id: 't' + Date.now(), text: v }); save(K.plan, p); rPlan(); });
     Array.prototype.forEach.call(body.querySelectorAll('input[data-t]'), function (c) {
       c.addEventListener('change', function () { p.done[t] = p.done[t] || {}; p.done[t][c.dataset.t] = c.checked; save(K.plan, p); rPlan(); });

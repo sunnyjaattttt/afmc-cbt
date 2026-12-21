@@ -294,12 +294,7 @@
     });
     g.classList.toggle('kg', on);
     var full = on ? n : g.children.length - n;
-    var summary = document.querySelector('#view-tests > div:first-child');
-    if(summary){
-      summary.querySelector('h2').textContent='Test library';
-      summary.querySelector('p').textContent='Choose a paper to start or review your results.';
-      summary.querySelector('span').textContent=n+' papers';
-    }
+    document.getElementById('test-count').textContent = (on?'Pro':'Plus')+' · '+n+' papers';
     var b = document.getElementById('sp-kban');
     if (!b) { b = document.createElement('div'); b.id = 'sp-kban'; g.parentNode.insertBefore(b, g); }
     b.innerHTML = Platform.plan==='commander' ? '<div class="kseg"><button data-k="1" class="'+(on?'on':'')+'">Pro Tests</button><button data-k="0" class="'+(!on?'on':'')+'">Plus Tests</button></div>' : '';
@@ -317,7 +312,7 @@
 
   function notesView(editId) {
     var all = loadN().map(withGuide), list = all.filter(n => fsub === 'All' || n.s === fsub);
-    var h = '<div class="w"><button class="bt s" id="nt-back">← Back</button><h1 style="font-size:clamp(24px,6vw,36px)">📝 Short Notes</h1><p class="sub">Chapter dabao, notes khul jayenge.</p>';
+    var h = '<div class="starfield" aria-hidden="true"></div><div class="w"><div class="launch-nav"><button class="bt s" id="nt-back">← Back</button><button class="motion-toggle" type="button" aria-pressed="true" aria-label="Animations" hidden></button></div><div class="orbit-banner"><div><h1>Short Notes</h1><p>Choose a chapter to revise.</p></div><div class="orbit-slot" aria-hidden="true"></div></div>';
     h += '<div>' + ['All'].concat(SUBJ).map(function (s) { return '<button class="ch' + (s === fsub ? ' on' : '') + '" data-f="' + s + '">' + s + '</button>'; }).join('') + '</div>';
     h += '<input id="nt-q" placeholder="Search notes…" value="' + esc(q) + '">';
     if (fsub === 'Physics') h += '<div class="phy-index"><span>'+list.length+(list.length === 1 ? ' chapter' : ' chapters')+(list.length ? ' · Tap a chapter to revise' : '')+'</span><a href="https://neet.nta.nic.in/document/syllabus-for-neet-ug-2026-examination/" target="_blank" rel="noopener noreferrer">NEET UG 2026 syllabus</a></div>';
@@ -462,7 +457,7 @@
   }
   function route() {
     const box = byId('sp-route') || panel('sp-route', byId('cbt-subject-tabs').parentElement,
-      '<div class="sp-row"><b></b><span></span></div><progress aria-label="Paper progress"></progress><div class="sp-row"><button type="button">Next unanswered</button><button type="button">Next flagged</button></div>');
+      '<div class="orbit-slot" aria-hidden="true"></div><div class="sp-row"><b></b><span></span></div><progress aria-label="Paper progress"></progress><div class="sp-row"><button type="button">Next unanswered</button><button type="button">Next flagged</button></div>');
     box.hidden = !!state.submitted;
     box.style.display = state.submitted ? 'none' : 'grid';
     if (state.submitted) return;
@@ -471,7 +466,7 @@
     const flagged = q => ['marked','answered-marked'].includes(state.status[q.n]);
     const done = qs.length - qs.filter(pending).length;
     box.querySelector('b').textContent = done + ' / ' + qs.length + ' answered';
-    box.querySelector('span').textContent = qs.filter(flagged).length + ' flagged';
+    box.querySelector('.sp-row span').textContent = qs.filter(flagged).length + ' flagged';
     const meter = box.querySelector('progress');
     meter.max = qs.length || 1;
     meter.value = done;
@@ -490,7 +485,7 @@
     const loss = x => 5 * x.incorrect + 4 * x.missed;
     const chapters = Object.values(stats.byCh).filter(loss).sort((a,b) => loss(b)-loss(a)).slice(0,3);
     const box = panel('sp-revision', byId('analysis-content-wrap').firstElementChild,
-      '<small>REVISION PLAN</small><strong></strong><span></span>');
+      '<div class="orbit-slot" aria-hidden="true"></div><small>REVISION PLAN</small><strong></strong><span></span>');
     box.querySelector('strong').textContent = chapters.length ? 'Chapters to revisit first' : stats.total ? 'All answers correct' : 'No questions in this scope';
     box.querySelector('span').textContent = (stats.attempted ? Math.round(100*stats.correct/stats.attempted) + '% accuracy' : 'No attempts') +
       ' · ' + stats.incorrect + ' wrong · ' + stats.missed + ' skipped';

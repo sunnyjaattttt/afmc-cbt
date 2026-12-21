@@ -79,7 +79,7 @@
     const today=day(Date.now()),week=day(Date.now()-6*86400000);
     const rows=history.filter(x=>!x.rest);
     const total=d=>Math.floor(rows.reduce((n,x)=>n+(day(x.start)>=d?x.actual:0),0)/minute);
-    h.innerHTML='<h3>Focus & Pomodoro</h3><output role="status"></output>'+
+    h.innerHTML='<div class="orbit-slot" aria-hidden="true"></div><h3>Focus & Pomodoro</h3><output role="status"></output>'+
       (run?'<p></p><time></time><button data-end>End session</button>':
       '<form><label>Preset<select name="preset">'+['15/5','25/5','45/10','50/10','60/10','90/15','Custom'].map(x=>'<option value="'+x+'">'+x+'</option>').join('')+'</select></label>'+
       [['study','Study minutes',25,240],['pause','Break minutes',5,60],['long','Every fourth break',15,90],['cycles','Cycles',1,12]].map(([name,label,value,max])=>'<label>'+label+'<input name="'+name+'" type="number" required min="1" max="'+max+'" value="'+value+'"></label>').join('')+
@@ -128,7 +128,8 @@
     const bar=document.getElementById('pomo-bar');
     focusCenter(bar);
     const guide=document.createElement('details');
-    guide.innerHTML='<summary>AFMC strategy · Independent study advice</summary>';
+    guide.id='strategy-guide';
+    guide.innerHTML='<summary>AFMC strategy · Independent study advice</summary><div data-priority="3" class="orbit-slot" aria-hidden="true"></div>';
     for(const [title,tip] of [
       ['Roadmap','Take a baseline paper. Pick two weak chapters per week and retest them on Sunday.'],
       ['Subjects','Draw force diagrams in Physics, balance equations in Chemistry and recall Biology diagrams from memory.'],

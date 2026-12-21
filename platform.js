@@ -1,4 +1,7 @@
 const Platform = (() => {
+  // Countdown to the beginning of the chosen day in India. No assumed exam start time.
+  const neetTarget = Date.parse(document.getElementById('target-date').getAttribute('datetime'));
+  const remaining = (now=Date.now()) => Math.max(0,Math.ceil((neetTarget-now)/1000));
   const plans = {
     commander: ['Commander','Complete preparation','All tools for tests, revision and interview practice.',
       ['Pro Tests','Plus Tests','Mini Tests','Analytics','Mistakes','English Learning','Short Notes','Prep & Focus','Vault & Strategy']],
@@ -41,7 +44,22 @@ const Platform = (() => {
     dialog.id='plans';
     dialog.setAttribute('aria-labelledby','plan-heading');
     const icons=['M3 6l5 5 4-8 4 8 5-5-2 12H5z M6 21h12','M12 2l9 4v6q-1 6-9 10-8-4-9-10V6z M8 12l3 3 5-6','M2 6q5-3 10 0 5-3 10 0v14q-5-3-10 0-5-3-10 0z M12 6v14'];
-    dialog.innerHTML='<div class="plan-inner"><div class="wordmark"><b>✚</b> Sunny Prep</div><div class="eyebrow">NEET &nbsp; / &nbsp; AFMC</div><h1 id="plan-heading">Choose your study plan</h1><p>Switch plans anytime. Your progress stays on this device.</p><div class="choices">'+
+    dialog.innerHTML=`
+      <div class="starfield" aria-hidden="true"></div>
+      <div class="plan-inner">
+        <div class="launch-nav">
+          <div class="wordmark"><b aria-hidden="true">✚</b> Sunny Prep</div>
+          <button class="motion-toggle" type="button" aria-pressed="true" aria-label="Animations" hidden></button>
+        </div>
+        <div class="launch">
+          <div>
+            <div class="eyebrow">NEET 2027 &nbsp; / &nbsp; AFMC</div>
+            <h1 id="plan-heading">Choose your <em>study plan</em></h1>
+            <p>Switch anytime. Your progress stays on this device.</p>
+          </div>
+          <div class="orbit-slot" aria-hidden="true"></div>
+        </div>
+        <div class="choices">`+
       Object.entries(plans).map(([id,[name,lead,description,modules]],i)=>
       `<article class="${id}" data-chosen="${id===selected}"><header><svg aria-hidden="true" viewBox="0 0 24 24"><path d="${icons[i]}"/></svg><small>0${i+1} / 03</small></header>
       <h2>AFMC ${name}</h2><strong>${lead}</strong><p>${description}</p>
@@ -74,30 +92,26 @@ const Platform = (() => {
     document.querySelector('header h1').parentElement.parentElement.innerHTML='<strong>Sunny Prep</strong><p>AFMC '+plans[selected][0]+'</p><span hidden id="hdr-test-title"></span><span hidden id="hdr-test-badge"></span>';
     if(!recovering)suiteState.view='tests';
   }
-  if(get('afmc_cbt_dark_v1')==='1')document.body.classList.add('dark-mode');
+  if(get('afmc_cbt_dark_v1')!=='0')document.body.classList.add('dark-mode');
   if(recovering){if(!allows(saved.activeTestId))selected='commander';start()}else choose();
-  return {can,allows,setup,title,pro,get plan(){return selected}};
+  return {can,allows,setup,title,pro,remaining,get plan(){return selected}};
 })();
 
 (() => {
-  const input=document.getElementById('target-date');
   const digits=document.getElementById('digits');
   const milestone=document.getElementById('milestone');
-  try{input.value=localStorage.getItem('afmc_personal_ist')||''}catch{}
   function render(){
     if(document.hidden)return;
-    const target=Date.parse(input.value+'+05:30');
-    const seconds=Math.max(0,Math.ceil((target-Date.now())/1000));
-    if(!Number.isFinite(seconds)){
-      digits.textContent='Set a tentative date';
-      milestone.textContent='Personal reminder · Not an official date';
-      return;
-    }
+    const seconds=Platform.remaining();
     const days=Math.floor(seconds/86400);
-    digits.textContent=seconds?days+'d '+[3600,60,1].map((unit,i)=>String(Math.floor(seconds/unit)%(i?60:24)).padStart(2,'0')).join(':'):'Target time reached';
-    milestone.textContent=!seconds?'Review your plan':days>60?'Build chapter coverage':days>14?'Schedule timed mocks and corrections':days>2?'Review flagged questions':'Keep revision light and plan rest';
+    const pad=n=>String(n).padStart(2,'0');
+    const time=[Math.floor(seconds/3600)%24,Math.floor(seconds/60)%60,seconds%60].map(pad).join(':');
+    digits.textContent=seconds?days+'d '+time:'Target reached';
+    const message=!seconds?'Review your study plan':days>60?'Build chapter coverage':days>14?'Schedule timed mocks and corrections':days>2?'Review flagged questions':'Keep revision light and plan rest';
+    if(milestone.textContent!==message)milestone.textContent=message;
   }
-  input.onchange=()=>{try{localStorage.setItem('afmc_personal_ist',input.value)}catch{}render()};
-  render();setInterval(()=>{if(input.offsetWidth)render()},1000);
+  render();
+  setInterval(()=>{if(!document.hidden && digits.offsetWidth)render()},1000);
+  document.addEventListener('visibilitychange',render);
   document.addEventListener('sunny-dashboard',render);
 })();

@@ -47,7 +47,7 @@
   function ensureCss() { if (document.getElementById('sp-auth-css')) return; var s = document.createElement('style'); s.id = 'sp-auth-css'; s.textContent = CSS; document.head.appendChild(s); }
   function showGate(html) {
     ensureCss(); if (!gate) { gate = document.createElement('div'); gate.id = 'sp-gate'; document.body.appendChild(gate); }
-    gate.innerHTML = '<div class="bx"><h2>SUNNY PREP</h2>' + html + '</div>';
+    gate.innerHTML = '<div class="starfield" aria-hidden="true"></div><div class="bx"><div class="orbit-slot" aria-hidden="true"></div><div class="launch-nav"><h2>Sunny Prep</h2><button class="motion-toggle" type="button" aria-pressed="true" aria-label="Animations" hidden></button></div>' + html + '</div>';
   }
   function hideGate() { if (gate) { gate.remove(); gate = null; } }
   function $(id) { return document.getElementById(id); }
