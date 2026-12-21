@@ -369,6 +369,8 @@ html.motion-hidden *,html.motion-hidden *::before,html.motion-hidden *::after{an
   background:radial-gradient(ellipse at 38% 54%,#090c23c9,transparent 66%)
 }
 #plans{overflow-x:hidden}
+/* The opening glow grows beyond the canvas. Keep it inside the banner. */
+#plans .launch>.orbit-slot{overflow-x:clip}
 .orbit-banner,#sp-route,#sp-revision{overflow:hidden}
 #cbt-options>.option-card,.mini-opt,.responses>button{position:relative;isolation:isolate}
 #cbt-options>.option-card::after,.mini-opt::after,.responses>button::after{
