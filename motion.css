@@ -63,7 +63,7 @@ body.exam-locked>header .motion-toggle{order:2}
 }
 #plans .choices .warrior{--light:#ffbbe8;--tint:#db40ac;--plasma:url("rose.webp")}
 #plans .choices .cadet{--light:#82f2e3;--tint:#00b9a8;--plasma:url("aqua.webp")}
-#plans .choices article:is([data-chosen=true],:hover,:focus-within){
+#plans .choices article:is(:hover,:focus-within){
   border-color:var(--light);box-shadow:0 10px 42px color-mix(in srgb,var(--tint) 17%,transparent),inset 0 1px #ffffff54
 }
 #plans .choices header{color:var(--light);position:static;background:none;box-shadow:none}

@@ -65,6 +65,8 @@ const Platform = (() => {
     const dialog=document.createElement('dialog');
     dialog.id='plans';
     dialog.setAttribute('aria-labelledby','plan-heading');
+    // Keep the introduction in view even when the first button is below the fold.
+    dialog.setAttribute('autofocus','');
     const icons=['M3 6l5 5 4-8 4 8 5-5-2 12H5z M6 21h12','M12 2l9 4v6q-1 6-9 10-8-4-9-10V6z M8 12l3 3 5-6','M2 6q5-3 10 0 5-3 10 0v14q-5-3-10 0-5-3-10 0z M12 6v14'];
     dialog.innerHTML=`
       <div class="starfield" aria-hidden="true"></div>
@@ -83,7 +85,7 @@ const Platform = (() => {
         </div>
         <div class="choices">`+
       Object.entries(plans).map(([id,[name,lead,description,modules,original,current]],i)=>
-      `<article class="${id}" data-chosen="${id===selected}"><header><svg aria-hidden="true" viewBox="0 0 24 24"><path d="${icons[i]}"/></svg><small>0${i+1} / 03</small></header>
+      `<article class="${id}"><header><svg aria-hidden="true" viewBox="0 0 24 24"><path d="${icons[i]}"/></svg><small>0${i+1} / 03</small></header>
       <h2>AFMC ${name}</h2><strong>${lead}</strong><p>${description}</p>
       ${price(original,current)}
       <ul>${modules.map(m=>'<li>'+m+'</li>').join('')}</ul>
@@ -100,7 +102,7 @@ const Platform = (() => {
       dialog.close();dialog.remove();start();
     };
     document.body.append(dialog);dialog.showModal();
-    dialog.querySelector('[data-chosen=true] button').focus({preventScroll:true});
+    dialog.scrollTop=0;
   }
   function setup(){
     const nav=document.querySelector('.nav-scroll');

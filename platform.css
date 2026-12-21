@@ -15,7 +15,6 @@ input[type=checkbox],input[type=radio]{min-height:0}
 .choices{margin:28px 0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
 .choices article{background:var(--surface);border:1px solid var(--edge);border-radius:22px;box-shadow:var(--shade);padding:clamp(18px,2vw,28px);display:flex;flex-direction:column;--accent:#2454dc;transition:transform .18s}
 .choices .warrior{--accent:#04765e}.choices .cadet{--accent:#6746b9}
-.choices article[data-chosen=true]{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
 .choices header{display:flex;justify-content:space-between;align-items:center;color:var(--sub);font:600 12px monospace}
 .choices svg{width:46px;height:46px;stroke:white;stroke-width:1.6;stroke-linejoin:round;fill:none;background:var(--accent);padding:10px;border-radius:14px}
 .choices h2{font-size:22px;letter-spacing:-.04em;margin:20px 0 4px;font-weight:750}

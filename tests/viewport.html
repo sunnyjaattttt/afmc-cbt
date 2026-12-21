@@ -61,6 +61,7 @@
     const errors=[];
     if(plan.scrollWidth>plan.clientWidth+1 || doc.documentElement.scrollWidth>width+1)errors.push('scroll width');
     if(!streams&&(cards.length!==3||choices.length!==3))errors.push('number of plans');
+    if(!streams&&rect(plan.querySelector('.launch-nav')).top<0)errors.push('intro scrolled out');
     if(!streams)for(const card of cards){
       const price=card.querySelector('.plan-price');
       if(!price || price.querySelector('small')?.textContent!=='90% OFF' ||
