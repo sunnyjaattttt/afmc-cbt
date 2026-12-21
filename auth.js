@@ -1,15 +1,27 @@
 /* Sunny Prep — login gate + admin panel (Firebase Auth + Firestore).
- * Access = admin adds the user's email in the Admin panel. Offline: last approval is remembered for 3 days. */
+ * Access = admin adds the user's email in the Admin panel. Check approval online each session. */
 (function () {
   'use strict';
   var CFG = { apiKey: 'AIzaSyB4jQ9YLCwzU-FHi9cfmKLoQZaJBnHyxwc', authDomain: 'neet-pcb-cbt-suite.firebaseapp.com', projectId: 'neet-pcb-cbt-suite', storageBucket: 'neet-pcb-cbt-suite.firebasestorage.app', messagingSenderId: '556358272832', appId: '1:556358272832:web:a159e3a0d213f1bddf5ca5' };
-  var ADMIN = 'sunnyjaattttt@gmail.com', KEY = 'sp_auth_v1', CACHE_MS = 3 * 86400000, SDK = 'https://www.gstatic.com/firebasejs/10.12.2/';
+  var ADMIN = 'sunnyjaattttt@gmail.com', KEY = 'sp_auth_v1', SDK = 'https://www.gstatic.com/firebasejs/10.12.2/';
   var auth = null, db = null, gate = null, pill = null, isAdmin = false;
 
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
-  function today() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
-  function cached() { try { var c = JSON.parse(localStorage.getItem(KEY) || 'null'); if (c && c.exp > Date.now()) return c; } catch (e) {} return null; }
-  function setCache(email) { try { localStorage.setItem(KEY, JSON.stringify({ email: email, exp: Date.now() + CACHE_MS })); } catch (e) {} }
+  function today() {
+    return new Date(Date.now() + 330 * 60000).toISOString().slice(0, 10);
+  }
+  function days(n, base) {
+    var date = new Date((base || today()) + 'T00:00:00Z');
+    date.setUTCDate(date.getUTCDate() + n);
+    return date.toISOString().slice(0, 10);
+  }
+  function active(x) {
+    if (!x || x.on !== true) return false;
+    if (!Object.prototype.hasOwnProperty.call(x, 'until')) return true;
+    if (typeof x.until !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(x.until)) return false;
+    var date = new Date(x.until + 'T00:00:00Z');
+    return Number.isFinite(date.getTime()) && days(0, x.until) === x.until && x.until >= today();
+  }
   function clearCache() { try { localStorage.removeItem(KEY); } catch (e) {} }
   function load(src) { return new Promise(function (res, rej) { var s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = function () { rej(new Error('sdk')); }; document.head.appendChild(s); }); }
   // Show a usable form while Firebase connects, sharing one SDK request
@@ -26,7 +38,10 @@
       if (!firebase.apps.length) firebase.initializeApp(CFG);
       firebase.auth().onAuthStateChanged(function (u) {
         if (loggingOut) return;
-        if (u) check(u); else { clearCache(); if (pill) { pill.remove(); pill = null; } if (!$('ga-e')) loginForm(); }
+        isAdmin = false;
+        if ($('sp-adm')) $('sp-adm').remove();
+        if (pill) { pill.remove(); pill = null; }
+        if (u) check(u); else { clearCache(); if (!$('ga-e')) loginForm(); }
       });
     })().catch(function (e) { connecting = null; throw e; });
     return connecting;
@@ -95,19 +110,25 @@
     showGate('<p>' + esc(why) + '</p><p><b>' + esc(user.email) + '</b></p><div><button class="sp-p" id="gp-re">Check again</button><button class="sp-s" id="gp-lo">Logout</button></div>');
     $('gp-re').onclick = function () { check(user); }; $('gp-lo').onclick = logout;
   }
-  function allow(email) { if (loggingOut) return; setCache(email); isAdmin = email === ADMIN; hideGate(); addPill(); }
+  function allow(email) { if (loggingOut) return; isAdmin = email === ADMIN; hideGate(); addPill(); }
   function check(user) {
+    function current() { return !loggingOut && firebase.auth().currentUser === user; }
+    if (!current()) return;
+    showGate('<p>Checking access…</p>');
     var email = (user.email || '').toLowerCase();
     if (!user.emailVerified) return verifyPanel(user);
     if (email === ADMIN) return allow(email);
     db = firebase.firestore();
-    db.collection('allowed').doc(email).get().then(function (d) {
+    db.collection('allowed').doc(email).get({ source: 'server' }).then(function (d) {
+      if (!current()) return;
       var x = d.exists && d.data();
-      if (x && x.on !== false && (!x.until || x.until >= today())) return allow(email);
-      db.collection('requests').doc(email).set({ email: email, at: Date.now() }).catch(function () {});
+      if (active(x)) return allow(email);
+      db.collection('requests').doc(email).set({ email: email, at: Date.now() }).catch(function () {
+        if (current() && $('gp-re')) pendingPanel(user, 'Request failed. Check your connection and device clock, then retry.');
+      });
       clearCache();
       pendingPanel(user, x && x.until && x.until < today() ? 'Your access has expired. Ask the admin to renew it.' : 'You do not have access yet. Ask the admin to approve this email, then tap "Check again".');
-    }).catch(function (e) { if (cached()) { hideGate(); } else pendingPanel(user, 'Could not check (' + nice(e) + ')'); });
+    }).catch(function (e) { if (current()) pendingPanel(user, 'Could not check (' + nice(e) + ')'); });
   }
 
   /* ---------- admin panel ---------- */
@@ -131,13 +152,12 @@
           h += '<p style="color:#94a3b8;font-size:12px;margin-top:16px">A removed user loses access the next time they open the app online (up to 3 days if offline).</p></div>';
           el.innerHTML = h;
           $('ad-x').onclick = function () { el.remove(); };
-          function days(n) { if (!n) return ''; var d = new Date(); d.setDate(d.getDate() + n); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
           function grant(email, n) { var o = { on: true, at: Date.now() }; if (n) o.until = days(n); return db.collection('allowed').doc(email).set(o).then(function () { return db.collection('requests').doc(email).delete(); }); }
           $('ad-add').onclick = function () { var e = $('ad-e').value.trim().toLowerCase(); if (!e) return; grant(e, +$('ad-d').value || 0).then(render); };
           Array.prototype.forEach.call(el.querySelectorAll('[data-ap]'), function (b) { b.onclick = function () { grant(b.dataset.ap, 0).then(render); }; });
           Array.prototype.forEach.call(el.querySelectorAll('[data-rj]'), function (b) { b.onclick = function () { db.collection('requests').doc(b.dataset.rj).delete().then(render); }; });
           Array.prototype.forEach.call(el.querySelectorAll('[data-rm]'), function (b) { b.onclick = function () { if (confirm(b.dataset.rm + ' — remove access?')) db.collection('allowed').doc(b.dataset.rm).delete().then(render); }; });
-          Array.prototype.forEach.call(el.querySelectorAll('[data-ex]'), function (b) { b.onclick = function () { db.collection('allowed').doc(b.dataset.ex).get().then(function (d) { var x = d.data() || {}, base = x.until && x.until > today() ? new Date(x.until) : new Date(); base.setDate(base.getDate() + 30); x.until = base.getFullYear() + '-' + ('0' + (base.getMonth() + 1)).slice(-2) + '-' + ('0' + base.getDate()).slice(-2); return db.collection('allowed').doc(b.dataset.ex).set(x); }).then(render); }; });
+          Array.prototype.forEach.call(el.querySelectorAll('[data-ex]'), function (b) { b.onclick = function () { db.collection('allowed').doc(b.dataset.ex).get().then(function (d) { var x = d.data() || {}; x.until = days(30, active(x) && x.until || today()); return db.collection('allowed').doc(b.dataset.ex).set(x); }).then(render); }; });
         }).catch(function (e) { el.innerHTML = '<div class="w"><h2>Admin</h2><p>Could not load: ' + esc(nice(e)) + '</p><button class="sp-ab sp-s" id="ad-x">Close</button></div>'; $('ad-x').onclick = function () { el.remove(); }; });
       }
       render();
@@ -147,10 +167,9 @@
   /* ---------- start ---------- */
   function start() {
     ensureCss();
-    var c = cached();
-    if (c) { isAdmin = c.email === ADMIN; addPill(); }
-    else loginForm();
-    sdk().catch(function () { if (!cached() && $('ga-er')) $('ga-er').textContent = 'Internet is needed for the first login.'; });
+    clearCache();
+    loginForm();
+    sdk().catch(function () { if ($('ga-er')) $('ga-er').textContent = 'Connect to the internet to verify access.'; });
   }
   if (document.body) start(); else document.addEventListener('DOMContentLoaded', start);
 })();
