@@ -3,7 +3,8 @@
  * Production-grade offline engine for Android Tablet Chrome PWA
  * ============================================================================ */
 
-const CACHE_VERSION = 'afmc-neet-cbt-16-v76';
+const CACHE_VERSION = 'afmc-neet-cbt-16-v77';
+const release = CACHE_VERSION.split('-v').pop();
 const STATIC_CACHE = `${CACHE_VERSION}-static`;
 const RUNTIME_CACHE = `${CACHE_VERSION}-runtime`;
 
@@ -53,7 +54,7 @@ const OFFLINE_FALLBACK_HTML = `<!DOCTYPE html>
 <body>
   <div class="card">
     <h1>You are currently offline</h1>
-    <p>Please connect to Wi-Fi once and tap Retry so all 16 NEET CBT tests can be cached for offline use.</p>
+    <p>Connect to the internet and tap Retry to save the current test library for offline use.</p>
     <button onclick="location.reload()">Retry</button>
   </div>
 </body>
@@ -65,12 +66,17 @@ const OFFLINE_FALLBACK_HTML = `<!DOCTYPE html>
 
 async function precacheCoreAssets() {
   const cache = await caches.open(STATIC_CACHE);
-  // Avoid installing half of a release on a flaky connection.
-  const queue = PRECACHE_URLS.slice();
+  // Confirm the new page has reached the CDN before downloading the rest.
+  const shell = await fetch(absolute('./?release='+release), {cache:'no-cache'});
+  if (!shell.ok || !(await shell.clone().text()).includes('data-release="'+release+'"')) {
+    throw Error('The matching app version is not yet available');
+  }
+  await cache.put(absolute('index.html'), shell);
+  const queue = PRECACHE_URLS.filter(file=>file!=='index.html');
   async function copyNext() {
     while (queue.length) {
       const url = absolute(queue.shift());
-      const res = await fetch(url === absolute('index.html') ? absolute('./') : url,{cache:'no-cache'});
+      const res = await fetch(url+'?release='+release, {cache:'no-cache'});
       if (!res.ok) throw Error('Incomplete app cache');
       await cache.put(url, res);
     }

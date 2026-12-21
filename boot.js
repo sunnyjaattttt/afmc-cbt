@@ -4,7 +4,7 @@
     return new Promise((resolve, reject) => {
       const script = document.createElement('script');
       script.async = !ordered;
-      script.src = src;
+      script.src = ordered ? Platform.asset(src) : src;
       script.onload = resolve;
       script.onerror = () => reject(new Error('Could not load ' + src));
       document.head.append(script);

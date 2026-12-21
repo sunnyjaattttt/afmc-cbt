@@ -56,10 +56,13 @@ const Platform = (() => {
     return pro(id)?'Pro Test '+String(TEST_IDS.filter(pro).indexOf(id)+1).padStart(2,'0'):
       Object.values(TESTS[id].chapters||{}).flat().join(' · ')||'Plus Test';
   }
+  // First visits can arrive with cached scripts from a previous Pages deployment.
+  const release=document.documentElement?.dataset?.release;
+  const asset=path=>release ? path+'?release='+release : path;
   function start(){
     const auth=document.createElement('script');
-    auth.src='auth.js';
-    auth.onload=()=>{const boot=document.createElement('script');boot.src='boot.js';boot.onerror=fail;document.body.append(boot)};
+    auth.src=asset('auth.js');
+    auth.onload=()=>{const boot=document.createElement('script');boot.src=asset('boot.js');boot.onerror=fail;document.body.append(boot)};
     auth.onerror=fail;
     function fail(){$('study-opening').innerHTML='<span>Connection interrupted</span><button onclick="location.reload()">Retry</button>'}
     document.body.append(auth);
@@ -125,7 +128,7 @@ const Platform = (() => {
   });
   if(previous || recovering)start();
   else choose();
-  return {can,allows,setup,title,pro,remaining,clearPlanOnLogout,
+  return {asset,can,allows,setup,title,pro,remaining,clearPlanOnLogout,
     get plan(){return selected},get planName(){return 'AFMC '+plans[selected][0]}};
 })();
 

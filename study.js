@@ -1284,7 +1284,7 @@ if (typeof window.Chart === 'undefined') {
 
     // Register Service Worker if opened via http/https localhost
     if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.protocol === 'http:')) {
-      navigator.serviceWorker.register('./sw.js').then(() => {
+      navigator.serviceWorker.register('./sw.js', {updateViaCache:'none'}).then(() => {
         const prepare = () => navigator.serviceWorker.ready.then(reg => reg.active?.postMessage({type:'PREPARE_OFFLINE_SCANS'}));
         navigator.serviceWorker.addEventListener('controllerchange',prepare,{once:true});
         if (navigator.serviceWorker.controller) prepare();

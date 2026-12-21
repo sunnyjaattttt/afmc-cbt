@@ -1,6 +1,6 @@
 # AFMC CBT platform transformation
 
-Base 8dcb224 on main. This is an incremental preview. No production reset.
+Base 8dcb224 on main. Release history and outstanding checks follow. No production reset.
 
 ## 0 · Inspection complete
 
@@ -98,3 +98,9 @@ Replaced the repeated subject cards inside study views with 20 purpose-specific 
 - For fresh attempts, 258 older slots with missing scans, duplicated prompts or overlapping content use reserve questions. The original source files are unchanged. Previously submitted or started papers keep their original question positions and keys. Freeze this version of the compiler and input order for saved attempts. Future changes to item content require versioning.
 - Passed node tests/question-bank.cjs for 10,533 normalized question-and-option combinations, four answer choices and key bounds on new items, scoreable CBT papers, scan reuse, quantitative target combinations, chapter coverage and attempt recovery. Plans, recovery, scenes and offline checks passed with 41 core assets. Simulated the three dashboards, the Plus filter, successive Mini batches, new CBT exams, expiry and results.
 - Pending independent academic review, real signed-in device testing and production merge. The duplicate checks cannot rule out all paraphrases. 265 entries in the current Mini pool still lack source keys and remain ungraded.
+### Deployment · GitHub Pages and existing installations
+
+- GitHub Pages publishes main at /afmc-cbt/. The version in the screen recording used v61, with 16 Pro papers. The new library had only reached the Workers branch preview. Release 77 brings the updated library and mobile checks to the Pages release path.
+- Existing installs can open ./update.html on the same origin to check the service worker. This route is outside the old cache. It returns to the app once the new worker is active, without clearing study data or forcing other tabs to reload. The worker checks the HTML release marker before caching versioned assets. Keep that marker, the update page and the service worker release in sync on later releases.
+- Passed all five Node checks including tests/release.cjs for both the project subdirectory and the root deployment, stale HTML rejection and a simulated v61 update. Rechecked all three plan flows, Mini selection, CBT entry, expiry and report. The public plan and study fixtures also passed all nine screen widths on the preceding preview.
+- After merging, confirm the Pages build for the main commit, open the update link and verify the public plan counts. Existing progress remains specific to the browser and origin.
