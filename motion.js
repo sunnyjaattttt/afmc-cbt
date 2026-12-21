@@ -185,7 +185,7 @@
   // No viewport polling or separate render loops for lists of papers and notes.
   const panels=[
     '.choices article','#sp-gate .bx','#tests-grid>[data-paper]','#device-app-bar',
-    '#sp-kban','#view-cbt .bg-white.rounded-xl','#analysis-content-wrap .rounded-xl',
+    '#test-finder','#sp-kban','#view-cbt .bg-white.rounded-xl','#analysis-content-wrap .rounded-xl',
     '.vault-card','.focus-center','#strategy-guide','#strategy-guide>p',
     '.academic','.metrics>div','.nt[data-chapter]','.phy-section','.study-deck .card-face',
     '#sp-list>.border','#sp-x .bg-white.border','#prep-body .rounded-lg.border',
@@ -194,7 +194,7 @@
     '#confirm-modal>div','#nta-instructions-overlay>div','#lockdown-start-overlay>div',
     '#lockdown-violation-overlay>div','#sp-adm .w','.attempt-dialog'
   ].join(',');
-  const observed=panels+',.orbit-slot,.motion-toggle';
+  const observed=panels+',.orbit-slot,.motion-toggle,.particle-stream';
   const observer=new IntersectionObserver(entries=>{
     let update=false;
     for(const item of entries){
@@ -202,6 +202,8 @@
       if(el.classList.contains('orbit-slot')){
         if(item.isIntersecting)slots.add(el);else slots.delete(el);
         update=true;
+      }else if(el.classList.contains('particle-stream')){
+        el.classList.toggle('stream-live',item.isIntersecting);
       }else el.classList.toggle('stardust',item.isIntersecting);
     }
     if(update)chooseHost();

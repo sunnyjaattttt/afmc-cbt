@@ -68,3 +68,9 @@ Added Hindi-first sentence and vocabulary decks, tap states, filters, resume, pr
 ### Motion preview follow-up
 
 Chrome displayed the animated start and login views. Confirmed the pause control and the return to plan selection. Added particle waves to the spare space in Warrior and Cadet and lighter detail along answer edges. The browser fixture in tests/viewport.html exercises the public selector at all nine widths, independently of the simulated authenticated screen tests.
+
+### 1 and 12 · Motion in the marked spaces
+
+Added an animated atom and ribbons in the masthead and free space below study views, including empty Analytics. Added motion to navigation, Pro and Plus, search, filters and visible cards. The existing pause and reduced-motion settings also cover the new effects. No additional canvas or frame loop. Switching between Pro and Plus now preserves button focus.
+
+All three simulated plan tests passed, including search, clearing, Pro/Plus counts, CBT and reports. Verified 34 offline assets. The previous public selector passed all nine widths in Chrome. Use tests/viewport.html?streams on the preview to check the isolated header, test controls and lower area without login.

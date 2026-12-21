@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="164" viewBox="0 0 880 164" preserveAspectRatio="none" fill="none">
+  <defs>
+    <linearGradient id="flow">
+      <stop stop-color="#23baff" stop-opacity="0"/>
+      <stop offset=".13" stop-color="#3692ff"/>
+      <stop offset=".28" stop-color="#31eeef"/>
+      <stop offset=".43" stop-color="#b4a4ff"/>
+      <stop offset=".54" stop-color="#fa7bd5"/>
+      <stop offset=".72" stop-color="#a176ff"/>
+      <stop offset=".87" stop-color="#29b8ff"/>
+      <stop offset="1" stop-color="#31c9ff" stop-opacity="0"/>
+    </linearGradient>
+    <g id="ribbon" stroke="url(#flow)" stroke-width="1">
+      <path d="M0 75C165 211 239-59 412 72S670 53 880 62"/>
+      <path d="M0 78C162 203 248-64 414 74S663 44 880 69"/>
+      <path d="M0 81C159 195 257-69 416 76S656 35 880 76"/>
+      <path d="M0 84C156 187 266-74 418 78S649 26 880 83"/>
+      <path d="M0 87C153 179 275-79 420 80S642 17 880 90"/>
+      <path d="M0 90C150 171 284-84 422 82S635 8 880 97"/>
+      <path d="M0 93C147 163 293-89 424 84S628-1 880 104"/>
+      <path d="M0 96C144 155 302-94 426 86S621-10 880 111"/>
+      <path d="M0 99C141 147 311-99 428 88S614-19 880 118"/>
+      <path d="M0 102C138 139 320-104 430 90S607-28 880 125"/>
+      <path d="M0 105C135 131 329-109 432 92S600-37 880 132"/>
+    </g>
+  </defs>
+  <use href="#ribbon" opacity=".82"/>
+  <use href="#ribbon" transform="translate(0 35) scale(1 .62)" stroke-dasharray="1 4" opacity=".9"/>
+  <use href="#ribbon" transform="translate(0 161) scale(1 -1)" opacity=".56" stroke-dasharray="1.4 2"/>
+  <g stroke="url(#flow)" stroke-linecap="round">
+    <path stroke-dasharray=".4 50 .1 27 1 32" stroke-width="3.5" d="M0 37Q190 170 340 81T661 93T880 69M0 129Q150 21 308 78T567 75T880 91"/>
+    <path stroke-dasharray=".2 11 1 4 .1 7" stroke-width="1.5" d="M0 68C185 185 251-28 417 68S731 20 880 76M0 119C117 2 274 170 430 84S724 132 880 108"/>
+  </g>
+</svg>

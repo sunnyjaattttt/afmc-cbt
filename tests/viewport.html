@@ -27,31 +27,39 @@
   const frame=document.createElement('iframe');
   frame.title='Study plan preview';
   frame.width=390;frame.height=844;
-  frame.src='../';
+  const streams=new URLSearchParams(location.search).has('streams');
+  if(streams){
+    document.querySelector('h1').textContent='Study panels · Responsive checks';
+    document.querySelector('p').textContent='Isolated layout sample with the site styles and animation script.';
+    frame.title='Study panels';
+    frame.height=900;
+  }
+  frame.src=streams?'streams.html':'../';
   const loaded=new Promise(resolve=>frame.addEventListener('load',resolve,{once:true}));
   document.getElementById('panel').append(frame);
   await loaded;
   const doc=frame.contentDocument;
-  if(!doc.querySelector('#plans[open]')){
+  if(!streams&&!doc.querySelector('#plans[open]')){
     report.textContent='Skipped. The plan selector is not active.';
     return;
   }
   const settle=()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
   const widths=[320,360,375,390,412,430,768,1024,1440];
   const rect=el=>el.getBoundingClientRect();
-  const plan=doc.querySelector('#plans');
+  const plan=streams?doc.body:doc.querySelector('#plans');
   const cards=[...plan.querySelectorAll('article')];
   const choices=[...plan.querySelectorAll('button[data-plan]')];
+  const regions=[...plan.querySelectorAll(streams?'.study-brand,.nav-scroll,#sp-kban,#test-finder,.filters,.particle-stream':'h1,.orbit-slot')];
   for(const width of widths){
     frame.width=width;
     await settle();
     const errors=[];
     if(plan.scrollWidth>plan.clientWidth+1 || doc.documentElement.scrollWidth>width+1)errors.push('scroll width');
-    if(cards.length!==3||choices.length!==3)errors.push('number of plans');
+    if(!streams&&(cards.length!==3||choices.length!==3))errors.push('number of plans');
     const buttons=[...plan.querySelectorAll('button')];
-    for(const item of [...buttons,...cards,plan.querySelector('h1'),plan.querySelector('.orbit-slot')]){
+    for(const item of [...buttons,...cards,...regions]){
       const box=rect(item);
-      if(box.left<-.5 || box.right>width+.5 || box.width===0 || item.scrollWidth>item.clientWidth+1 && !item.matches('.orbit-slot'))errors.push('bounds '+item.tagName);
+      if(box.left<-.5 || box.right>width+.5 || box.width===0 || item.scrollWidth>item.clientWidth+1 && !item.matches('.orbit-slot,.particle-stream'))errors.push('bounds '+item.tagName);
     }
     for(const [i,button] of buttons.entries()){
       const a=rect(button);
@@ -61,10 +69,16 @@
         if(a.left<b.right&&b.left<a.right&&a.top<b.bottom&&b.top<a.bottom)errors.push('overlap');
       }
     }
-    if(!plan.querySelector('#orbit-player canvas'))errors.push('no animation');
+    if(streams){
+      if(!plan.querySelector('.study-brand .stream-live'))errors.push('inactive masthead');
+      if(!plan.querySelector('#test-finder.stardust'))errors.push('inactive search');
+      const tail=plan.querySelector('main > .particle-stream');
+      if(rect(tail).top<rect(plan.querySelector('.academic:last-child')).bottom-.5)errors.push('tail overlaps');
+      if(width>=620 && rect(tail).height<80)errors.push('no footer space');
+    }else if(!plan.querySelector('#orbit-player canvas'))errors.push('no animation');
     report.textContent+=width+' px · '+(errors.length?errors.join(', '):'PASS')+'\n';
   }
-  frame.width=390;
+  frame.width=streams?658:390;
   for(const width of widths){
     const b=document.createElement('button');
     b.textContent=width;

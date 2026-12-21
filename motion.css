@@ -379,3 +379,205 @@ html[data-motion=still] :is(.option-card,.responses>button)::after{animation-pla
   #sp-route .sp-row button{padding:6px}
   #sp-route b,#sp-route .sp-row span {overflow-wrap:normal}
 }
+
+/* The masthead and unused study space share a light ribbon and spinning nucleus.
+   They don't allocate a renderer or move any of the interactive elements. */
+.particle-stream{
+  position:relative;isolation:isolate;pointer-events:none;overflow:hidden;
+  display:grid;place-items:center;
+  --mist:radial-gradient(ellipse closest-side,#905bfc40,transparent);
+  --wave:url("current.svg");
+  --orbit:clamp(44px,6vw,62px);
+}
+.particle-stream::before,.particle-stream::after{
+  content:"";position:absolute;inset:0;pointer-events:none;z-index:-1;
+  background:var(--wave) center / 100% 90% no-repeat,
+    url("aqua.webp") 24% center/auto 108% no-repeat,
+    url("rose.webp") 76% center/auto 128% no-repeat;
+  mask-image:radial-gradient(ellipse at center,black 34%,transparent 73%);
+  opacity:.88;
+}
+.particle-stream::after{
+  background:var(--wave) center / 100% 84% no-repeat,var(--stars) center/380px auto;
+  transform:scaleY(-1);opacity:.68;
+}
+.stream-live::before{animation:solar-current 10s ease-in-out infinite alternate}
+.stream-live::after{animation:solar-return 7s ease-in-out infinite alternate}
+@keyframes solar-current{
+  0%{transform:translate3d(-7%,2%,0) scale(1.12,.8);opacity:.67}
+  49%{transform:translate3d(1%,-3%,0) scale(.94,1.16);opacity:1}
+  100%{transform:translate3d(7%,1%,0) scale(1.12,.89);opacity:.8}
+}
+@keyframes solar-return{
+  from{transform:translate3d(10%,3%,0) scale(1.04,-.66);opacity:.44}
+  to{transform:translate3d(-9%,-2%,0) scale(.96,-1.15);opacity:.88}
+}
+.nucleus{
+  width:var(--orbit);height:var(--orbit);position:relative;display:block;flex:none;pointer-events:none;
+  background:radial-gradient(circle,#fff 0 4%,#a6edff 6%,#966dff 12%,#a260ff4a 22%,transparent 48%);
+}
+.nucleus::before,.nucleus::after,.nucleus>i{
+  content:"";position:absolute;inset:4%;border-radius:50%;
+  border:1.8px solid #a7eaff;border-right-color:#f09eff;border-bottom-color:#6685ff;
+  box-shadow:0 0 5px #79cbffad,inset 0 0 5px #808affba;
+  background:radial-gradient(circle at 50% 2%,#fff 0 3%,transparent 6%);
+  transform:rotate(var(--angle)) rotateX(63deg);
+}
+.nucleus::before{--angle:15deg}
+.nucleus::after{--angle:75deg}
+.nucleus>i{--angle:135deg}
+.stream-live .nucleus,#sp-kban.stardust .nucleus{animation:atom-turn 14s linear infinite}
+.stream-live .nucleus>i,.stream-live .nucleus::before,.stream-live .nucleus::after{
+  animation:atom-precession 5s ease-in-out infinite alternate
+}
+@keyframes atom-turn{to{transform:rotate(360deg)}}
+@keyframes atom-precession{
+  from{transform:rotate(var(--angle)) rotateX(72deg) rotate(-50deg)}
+  to{transform:rotate(var(--angle)) rotateX(44deg) rotate(310deg)}
+}
+html body>header>div>.study-brand:first-child{
+  flex-direction:row;align-items:center;gap:11px;width:100%;
+}
+.study-brand>.particle-stream{
+  flex:1 1 0;min-width:0;height:clamp(56px,7vw,74px);
+  background:var(--mist),var(--stars) center/300px;
+  mask-image:linear-gradient(to right,transparent,#000 10%,#000 92%,transparent);
+}
+body>header>div>div:last-child{width:100%}
+html body:not(.exam-locked)>header .nav-scroll{
+  position:relative;isolation:isolate;flex-basis:100%;width:100%;
+  background:linear-gradient(110deg,#192343d9,#101732bb 50%,#252452b8),var(--stars)!important;
+  border:1px solid #a8bcfa30;border-radius:14px
+}
+html body:not(.exam-locked)[data-plan=commander]>header .nav-scroll{
+  display:grid!important;grid-template-columns:repeat(8,minmax(0,1fr))
+}
+html body>header .nav-scroll button{
+  flex:1 1 auto;position:relative;isolation:isolate;overflow:hidden;
+  line-height:1.25;padding:6px 4px!important;overflow-wrap:anywhere;
+}
+html body>header .nav-scroll button:not(.bg-amber-500){text-shadow:0 1px 4px #040927}
+body>header .nav-scroll::before,body>header>div>div:last-child::after{
+  content:"";pointer-events:none;
+  background:url("current.svg") center/100% 100% no-repeat;
+  animation:crossflow 9s ease-in-out infinite alternate;
+}
+body>header .nav-scroll::before{position:absolute;inset:0 3%;z-index:-1;opacity:.28}
+body>header>div>div:last-child::after{height:42px;flex:1 1 0;min-width:0;opacity:.7;animation-delay:-4s}
+body.exam-locked>header>div>div:last-child::after{display:none}
+@keyframes crossflow{
+  0%{transform:translate3d(-3%,0,0) scale(.93,.69)}
+  50%{transform:translate3d(2%,0,0) scale(.94,1)}
+  100%{transform:translate3d(-1%,0,0) scale(1,.77)}
+}
+@media(max-width:1030px){
+  html body:not(.exam-locked)[data-plan=commander]>header .nav-scroll{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+@media(max-width:475px){
+  html body:not(.exam-locked)[data-plan=commander]>header .nav-scroll{grid-template-columns:repeat(2,minmax(0,1fr))}
+  html body>header .nav-scroll button{font-size:12px}
+  .study-brand{font-size:13px}
+  body>header>div>div:last-child::after{display:none}
+}
+@media(max-width:600px){
+  body:not(.exam-locked)>header #change-plan,body:not(.exam-locked)>header #btn-dark-mode{flex:1 1 auto}
+}
+
+/* Two equal tab hit areas, with a separate unclickable orbit between them. */
+html body #sp-kban,html body #test-finder{
+  isolation:isolate;position:relative;overflow:hidden;
+  background:radial-gradient(ellipse at 50% 145%,#53377b,#151c3b 72%),var(--stars)!important;
+  color:#f4f6ff!important;border:1px solid #708de865!important;
+  border-radius:16px;box-shadow:0 3px 12px #16236a15!important;
+  padding:10px;margin:12px 0;
+}
+html body #sp-kban.stardust::before,#test-finder.stardust::before{
+  content:"";display:block;pointer-events:none;position:absolute;z-index:-1;inset:0;
+  background:url("current.svg") center / 100% 92% no-repeat,
+    url("halo.webp") center 32% / auto 240% no-repeat,var(--stars) center / 340px;
+  opacity:.85;animation:solar-current 9s ease-in-out infinite alternate;
+}
+html body #sp-kban .kseg{
+  display:grid;grid-template-columns:1fr auto 1fr;align-items:center;
+  --orbit:clamp(36px,7vw,54px);background:none!important;gap:7px;margin:0;padding:0
+}
+html body #sp-kban .kseg button{
+  border:1px solid #c7ceff40;position:relative;isolation:isolate;overflow:hidden;
+  padding:9px 5px!important;color:white;background:#090f2ca6;
+  font-size:14px;min-height:46px;border-radius:11px;transition:background .2s;box-shadow:none
+}
+html body #sp-kban .kseg button.on{box-shadow:0 0 18px #9edbff45}
+body>header .nav-scroll button::after,#sp-kban.stardust .kseg button::after{
+  content:"";pointer-events:none;position:absolute;inset:0;z-index:-1;
+  background:linear-gradient(105deg,transparent 28%,#cdebff2b 50%,transparent 72%);
+  animation:glide 5.2s ease-in-out infinite;
+}
+body>header .nav-scroll button:nth-child(even)::after,#sp-kban .kseg button:last-child::after{animation-delay:-2.55s}
+body>header .nav-scroll button.bg-amber-500::after,#sp-kban .kseg button.on::after{
+  background:linear-gradient(108deg,transparent 27%,#ffffff94 51%,transparent 72%)
+}
+@keyframes glide{0%,16%{transform:translateX(-100%)}74%,100%{transform:translateX(100%)}}
+html body #test-finder{
+  display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:10px 12px;
+}
+#test-finder.stardust::before{background-position:center,87% 36%,center;animation-delay:-3s;opacity:.56}
+#test-finder input{
+  flex:1 1 184px;min-width:0;font-size:16px;
+  border:1px solid #d4deff8a;border-radius:10px;padding:10px 12px;
+  background:#fffffff2;color:#141c38;
+}
+body.dark-mode #test-finder input{background:#0a112bea!important}
+#test-finder input::placeholder{color:#55607c}
+body.dark-mode #test-finder input::placeholder{color:#c2cee1}
+#test-finder output{font-size:14px;font-weight:650;text-shadow:0 1px 4px #0c122a}
+#test-finder button{padding:7px 16px;background:#263762eb;color:white;border:1px solid #bcecff75;border-radius:10px;font-weight:650}
+#test-finder button:hover,#sp-kban .kseg button:not(.on):hover{background:#394884}
+@media(max-width:520px){
+  #test-finder input{flex-basis:100%}
+  #test-finder button{margin-left:auto}
+}
+
+/* Card accents are only attached by the intersection observer while in view. */
+:is(#device-app-bar,.academic,.vault-card,#mini-progress-bar,#mini-setup-card,
+  #view-vault>.bg-white,#view-prep>.bg-white,#view-spoken>.bg-white,.nt[data-chapter],
+  #strategy-guide>p,#prep-body .rounded-lg.border,#mini-active-area .rounded-xl).stardust::before,
+html body #tests-grid>div.stardust::before{
+  content:"";display:block;position:absolute;pointer-events:none;z-index:-1;
+  inset:auto 0 0 auto;width:min(75%,390px);height:min(100%,100px);
+  border-radius:inherit;opacity:.23;background:url("current.svg") center/100% 100% no-repeat;
+  animation:crossflow 8s ease-in-out infinite alternate;
+}
+:is(#device-app-bar,.academic.filters,#mini-progress-bar).stardust::before{opacity:.52}
+html body #tests-grid>div.stardust:nth-child(even)::before,.academic.stardust:nth-child(even)::before{animation-delay:-4s}
+/* Only grow into unused vertical space. A long test gets no extra scrolling. */
+body:not([data-view=cbt]):not(.exam-locked){padding-bottom:0}
+body>main.flex-1{display:flex;flex-direction:column;flex:1 0 auto;min-height:0}
+body>main>section{flex:none}
+main>.particle-stream{
+  flex:1 0 0px;min-height:0;container-type:size;
+  background:var(--mist);--orbit:clamp(88px,15vw,156px);
+  mask-image:radial-gradient(ellipse at center,#000 48%,transparent 73%);
+}
+main>.particle-stream::after{background-size:100% 80%,360px;opacity:.83}
+main>.particle-stream::before{
+  background:var(--wave) center/100% 80% no-repeat,
+    url("blue.webp") 29% center / auto min(100%,270px) no-repeat,
+    url("rose.webp") 71% center / auto min(100%,270px) no-repeat;
+}
+main>.particle-stream>.nucleus{
+  position:absolute;inset:0;margin:auto;max-height:92%;max-width:38%;height:auto;width:min(var(--orbit),90cqh);
+  aspect-ratio:1;
+}
+main>.particle-stream>.nucleus::before,main>.particle-stream>.nucleus::after,
+main>.particle-stream>.nucleus>i{border-width:3px}
+body:not(.dark-mode) main>.particle-stream .nucleus::before,
+body:not(.dark-mode) main>.particle-stream .nucleus::after,
+body:not(.dark-mode) main>.particle-stream .nucleus>i{
+  border-color:#3931bc #b731b6 #3772cc #319bbb;
+}
+#sp-pill button{color:#17203d}
+html[data-motion=still] :is(.nucleus,.nucleus>i,.particle-stream,.nav-scroll,.nav-scroll button,.kseg button),
+html[data-motion=still] :is(.particle-stream,.nucleus,.nav-scroll,.nav-scroll button,.kseg button,body>header>div>div:last-child)::before,
+html[data-motion=still] :is(.particle-stream,.nucleus,.nav-scroll,.nav-scroll button,.kseg button,body>header>div>div:last-child)::after,
+html[data-motion=still] body>header>div>div:last-child::after{animation-play-state:paused!important}
+@media print{.particle-stream{display:none!important}}
