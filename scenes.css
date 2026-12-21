@@ -1,0 +1,130 @@
+/* Site and installed app share the book-and-comet mark. */
+.sunny-mark{
+  width:40px;height:40px;flex:0 0 auto;object-fit:contain;display:block;
+  border-radius:26%;background:#01032e;
+  box-shadow:0 0 0 1px #abccff5c,0 0 20px #796fff45;
+}
+#plans .wordmark .sunny-mark{width:46px;height:46px}
+#lockdown-start-overlay .sunny-mark{width:48px;height:48px}
+#plans .wordmark,.study-brand{position:relative}
+#plans .wordmark::after,.study-brand::after{
+  content:"";position:absolute;top:calc(50% - 15px);left:29px;
+  width:12px;height:12px;pointer-events:none;
+  background:white;clip-path:polygon(50% 0,60% 40%,100% 50%,60% 60%,50% 100%,40% 60%,0 50%,40% 40%);
+  animation:sc-spark 3.5s ease-in-out infinite;
+}
+.study-brand::after{left:27px;top:calc(50% - 13px)}
+html body #sp-home #nt-q{background:#121834;color:#eff6ff;border:1px solid #757fed80}
+html body #sp-home #nt-q::placeholder{color:#bdc9ed}
+html body #sp-home .ch.on{background:linear-gradient(108deg,#9ee5ff,#dfbdff);color:#101532}
+html body #sp-home .nt .nh .ar{color:var(--brand)}
+#sp-home .nt[data-subject=Physics]::after{--plasma:url("blue.webp")}
+#sp-home .nt[data-subject=Botany]::after{--plasma:url("aqua.webp")}
+#sp-home .nt[data-subject=Chemistry]::after{--plasma:url("rose.webp")}
+#sp-home .nt[data-subject=Zoology]::after{--plasma:url("amber.webp")}
+
+/* The wave keeps the visual family together while its centre follows the subject. */
+.particle-stream>.nucleus[data-emblem]{
+  display:grid;place-items:center;color:#d5f9ff;animation:none;
+  background:radial-gradient(circle,#172554 15%,#170f47 53%,#41369d80 58%,transparent 71%);
+}
+.particle-stream>.nucleus[data-emblem]::before,.particle-stream>.nucleus[data-emblem]::after{
+  inset:5%;border:2px solid transparent;border-top-color:#86f8ff;border-bottom-color:#b17afa;transform:none;
+  box-shadow:0 0 8px #829aff7a,inset 0 0 6px #868fff70;
+}
+.particle-stream>.nucleus[data-emblem]::after{
+  inset:-3%;border-width:1px;border-color:#ff98df transparent #74daff;transform:rotate(60deg)
+}
+.stream-live>.nucleus[data-emblem]::before{animation:atom-turn 8s linear infinite}
+.stream-live>.nucleus[data-emblem]::after{animation:atom-turn 13s linear reverse infinite}
+.nucleus[data-emblem] svg{width:54%;height:54%}
+.nucleus:is([data-emblem=mistakes],[data-emblem=english]) svg{color:#ffbfe7}
+.nucleus:is([data-emblem=analytics],[data-emblem=plus]) svg{color:#7dfbdf}
+.nucleus:is([data-emblem=mini],[data-emblem=strategy]) svg{color:#ffde81}
+
+/* No frames are drawn in script. All art fits in the previous 12:5 slots. */
+.orbit-slot[data-scene]{
+  --left:url('blue.webp');--right:url('rose.webp');
+  --hue:#393d99;isolation:isolate;
+}
+.orbit-slot:is([data-scene=notes],[data-scene=english],[data-scene=plus],[data-scene=revise]){
+  --left:url('rose.webp');--right:url('blue.webp');--hue:#552987;
+}
+.orbit-slot:is([data-scene=mini],[data-scene=review],[data-scene=strategy],[data-scene=route]){
+  --left:url('amber.webp');--right:url('rose.webp');--hue:#71295d;
+}
+.orbit-slot:is([data-scene=mistakes]){--left:url('rose.webp');--right:url('aqua.webp');--hue:#393c74}
+.orbit-slot:is([data-scene=analytics],[data-scene=cbt],[data-scene=formula],[data-scene=vault]){
+  --right:url('aqua.webp');--hue:#0b567a
+}
+.orbit-slot[data-scene]::before{
+  content:"";position:absolute;inset:-8% -3%;z-index:-1;
+  background:var(--left) no-repeat 11% center/auto 96%,
+    var(--right) no-repeat 89% center/auto 92%,radial-gradient(ellipse,var(--hue),transparent 69%);
+  mask-image:radial-gradient(ellipse at center,black 4%,#0009 54%,transparent 71%);
+  opacity:.67;animation:sc-cloud 9s ease-in-out infinite alternate;
+}
+.study-illustration{display:block;position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.study-illustration g[class^=sc-]{transform-origin:0 0}
+.sc-ink{stroke-dasharray:1;animation:sc-draw 4s ease-in-out infinite}
+.sc-float{animation:sc-float 4s ease-in-out infinite}
+.sc-spark{animation:sc-spark 3s ease-in-out infinite}
+.sc-ping{animation:sc-ping 2.6s ease-out infinite}
+.sc-pulse{animation:sc-pulse 3s ease-in-out infinite}
+.sc-turn{animation:sc-turn 12s linear infinite}
+.sc-second{animation:sc-turn 7s linear infinite}
+.sc-sweep{animation:sc-turn 26s linear infinite}
+@keyframes sc-cloud{from{transform:scale(.93) translateX(-3%)}to{transform:scale(1.06) translateX(3%);opacity:.84}}
+@keyframes sc-draw{0%{stroke-dashoffset:1}38%,85%{stroke-dashoffset:0}100%{stroke-dashoffset:-1}}
+@keyframes sc-float{0%,100%{transform:translateY(-4px)}50%{transform:translateY(5px)}}
+@keyframes sc-spark{0%,100%{transform:rotate(-20deg) scale(.52);opacity:.38}50%{transform:rotate(45deg) scale(1.18);opacity:1}}
+@keyframes sc-turn{to{transform:rotate(360deg)}}
+@keyframes sc-ping{0%{transform:scale(.6);opacity:.96}100%{transform:scale(1.8);opacity:0}}
+@keyframes sc-pulse{0%,100%{transform:scale(.89)}50%{transform:scale(1.07)}}
+
+/* Each gesture belongs to the illustrated activity. */
+.sc-transfer{animation:sc-transfer 4s ease-in-out infinite}
+@keyframes sc-transfer{
+  0%,100%{opacity:0}10%,86%{opacity:1}
+  0%{transform:translate(-12px,9px)}48%{transform:translate(60px,-16px)}100%{transform:translate(145px,6px)}
+}
+.sc-leaf{animation:sc-page 4s ease-in-out infinite}
+@keyframes sc-page{
+  0%,20%{transform:scale(.98,.93);opacity:.35}40%{transform:skewY(-10deg) scale(.55,1.12);opacity:1}
+  64%{transform:skewY(12deg) scale(-.82,1.08);opacity:1}84%,100%{transform:scale(-1,.91);opacity:0}
+}
+.sc-grow{animation:sc-grow 4.5s ease-in-out alternate infinite}
+@keyframes sc-grow{0%{transform:scaleY(.44)}70%,100%{transform:scaleY(1)}}
+.sc-write{animation:sc-write 4s ease-in-out infinite}
+@keyframes sc-write{
+  0%,100%{transform:translate(2px,-6px) rotate(-7deg)}
+  25%{transform:translate(-25px,8px) rotate(4deg)}45%{transform:translate(-11px,4px) rotate(-5deg)}
+  65%{transform:translate(-19px,17px) rotate(1deg)}
+}
+.sc-fan{animation:sc-fan 4s ease-in-out infinite}
+@keyframes sc-fan{0%,100%{transform:translateY(6px) rotate(6deg)}50%{transform:translateY(-6px) rotate(-6deg)}}
+.sc-dash{animation:sc-dash 1.8s ease-out infinite}
+@keyframes sc-dash{from{transform:translateX(28px);opacity:.8}to{transform:translateX(-46px);opacity:0}}
+.sc-beat{animation:sc-beat 1.2s ease-in-out infinite alternate}
+@keyframes sc-beat{0%{transform:scaleY(.16)}32%{transform:scaleY(.87)}61%{transform:scaleY(.39)}100%{transform:scaleY(.98)}}
+.sc-unlock{animation:sc-unlock 7s ease-in-out infinite}
+@keyframes sc-unlock{0%,100%{transform:rotate(-24deg)}30%{transform:rotate(143deg)}66%{transform:rotate(32deg)}80%{transform:rotate(56deg)}}
+.sc-sand,.sc-pile{animation:sc-fall 9s linear infinite;transform-box:fill-box;transform-origin:center bottom!important}
+.sc-pile{animation-direction:reverse}
+.sc-flow{animation:sc-flow .7s linear infinite}
+.sc-flip{animation:sc-flip 9s ease-in-out infinite}
+@keyframes sc-fall{0%,100%{transform:scaleY(.92)}81%,90%{transform:scaleY(.06)}}
+@keyframes sc-flow{to{stroke-dashoffset:-18}}
+@keyframes sc-flip{0%,82%{transform:none}100%{transform:rotate(180deg)}}
+.sc-needle{animation:sc-north 7s ease-in-out infinite}
+@keyframes sc-north{0%,100%{transform:rotate(33deg)}45%{transform:rotate(-63deg)}74%{transform:rotate(47deg)}}
+.sc-aim{animation:sc-aim 5s ease-out infinite}
+@keyframes sc-aim{0%,82%{transform:none;opacity:1}89%{opacity:0}90%{transform:translate(39px,-21px);opacity:0}100%{transform:none;opacity:1}}
+.sc-lift{animation:sc-lift 4s ease-in-out infinite}
+@keyframes sc-lift{0%,100%{transform:none}50%{transform:translateY(-11px)}}
+html[data-motion=still] .study-illustration *,html[data-motion=still] .orbit-slot[data-scene]::before,
+.orbit-slot[data-scene]:not(.art-live) .study-illustration *, .orbit-slot[data-scene]:not(.art-live)::before,
+html[data-motion=still] .wordmark::after,html[data-motion=still] .study-brand::after{animation-play-state:paused!important}
+@media(prefers-reduced-motion:reduce){
+  .study-illustration *, .orbit-slot[data-scene]::before,.study-brand::after,.wordmark::after{animation:none!important}
+}

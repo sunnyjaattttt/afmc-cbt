@@ -275,6 +275,7 @@
       return;
     }
     g.dataset.pro = String(on);
+    document.querySelector('#countdown .orbit-slot').dataset.scene = on ? 'pro' : 'plus';
     Array.prototype.forEach.call(g.children, function (c) {
       if (!c.querySelector('.rb')) { var rb = document.createElement('i'); rb.className = 'rb'; c.appendChild(rb); }
       c.dataset.tagged = '1';
@@ -314,7 +315,7 @@
 
   function notesView(editId) {
     var all = loadN().map(withGuide), list = all.filter(n => fsub === 'All' || n.s === fsub);
-    var h = '<div class="starfield" aria-hidden="true"></div><div class="w"><div class="launch-nav"><button class="bt s" id="nt-back">← Back</button><button class="motion-toggle" type="button" aria-pressed="true" aria-label="Animations" hidden></button></div><div class="orbit-banner"><div><h1>Short Notes</h1><p>Choose a chapter to revise.</p></div><div class="orbit-slot" aria-hidden="true"></div></div>';
+    var h = '<div class="starfield" aria-hidden="true"></div><div class="w"><div class="launch-nav"><button class="bt s" id="nt-back">← Back</button><button class="motion-toggle" type="button" aria-pressed="true" aria-label="Animations" hidden></button></div><div class="orbit-banner"><div><h1>Short Notes</h1><p>Choose a chapter to revise.</p></div><div class="orbit-slot" data-scene="notes" aria-hidden="true"></div></div>';
     h += '<div>' + ['All'].concat(SUBJ).map(function (s) { return '<button class="ch' + (s === fsub ? ' on' : '') + '" data-f="' + s + '">' + s + '</button>'; }).join('') + '</div>';
     h += '<input id="nt-q" placeholder="Search notes…" value="' + esc(q) + '">';
     if (fsub === 'Physics') h += '<div class="phy-index"><span>'+list.length+(list.length === 1 ? ' chapter' : ' chapters')+(list.length ? ' · Tap a chapter to revise' : '')+'</span><a href="https://neet.nta.nic.in/document/syllabus-for-neet-ug-2026-examination/" target="_blank" rel="noopener noreferrer">NEET UG 2026 syllabus</a></div>';
@@ -330,9 +331,10 @@
       return '<div class="nh" role="button" tabindex="0" aria-expanded="' + isOpen + '" data-x="' + esc(n.id) + '"><span style="font-size:11px;color:#d9b9a8;display:block">' + esc(n.s) + '</span><b>' + esc(n.t || 'Untitled') + '</b><u class="ar">' + (isOpen ? '▾' : '▸') + '</u></div>' +
         (isOpen ? '<div class="nb" data-mm="' + (mmOn ? 1 : 0) + '" style="margin-top:8px;font-size:15px;line-height:1.55">' + (!(n.b || '').trim() ? '<i style="opacity:.7">Abhi khali hai — Edit dabake apne notes likho.</i>' : revisionHtml(n, mmOn)) + '</div><button class="bt p" data-m="' + esc(n.id) + '">' + (mmOn ? '📄 Normal view' : '🧠 Mind map') + '</button>' : '');
     }
-    list.forEach(n => { h += '<div class="nt" data-chapter>' + chapter(n) + '</div>'; });
+    list.forEach(n => { h += '<div class="nt" data-chapter data-subject="' + esc(n.s) + '">' + chapter(n) + '</div>'; });
 
     ov.innerHTML = h + '</div>';
+    ov.querySelector('.orbit-slot').dataset.subject = fsub;
     document.getElementById('nt-back').onclick = close;
     var nn = document.getElementById('nt-new'); if (nn) nn.onclick = function () { notesView('new'); };
     // Keep the input, scroll position and other open notes intact while the
@@ -457,7 +459,7 @@
   }
   function route() {
     const box = byId('sp-route') || panel('sp-route', byId('cbt-subject-tabs').parentElement,
-      '<div class="orbit-slot" aria-hidden="true"></div><div class="sp-row"><b></b><span></span></div><progress aria-label="Paper progress"></progress><div class="sp-row"><button type="button">Next unanswered</button><button type="button">Next flagged</button></div>');
+      '<div class="orbit-slot" data-scene="cbt" aria-hidden="true"></div><div class="sp-row"><b></b><span></span></div><progress aria-label="Paper progress"></progress><div class="sp-row"><button type="button">Next unanswered</button><button type="button">Next flagged</button></div>');
     box.hidden = !!state.submitted;
     box.style.display = state.submitted ? 'none' : 'grid';
     if (state.submitted) return;
@@ -485,7 +487,7 @@
     const loss = x => 5 * x.incorrect + 4 * x.missed;
     const chapters = Object.values(stats.byCh).filter(loss).sort((a,b) => loss(b)-loss(a)).slice(0,3);
     const box = panel('sp-revision', byId('analysis-content-wrap').firstElementChild,
-      '<div class="orbit-slot" aria-hidden="true"></div><small>REVISION PLAN</small><strong></strong><span></span>');
+      '<div class="orbit-slot" data-scene="review" aria-hidden="true"></div><small>REVISION PLAN</small><strong></strong><span></span>');
     box.querySelector('strong').textContent = chapters.length ? 'Chapters to revisit first' : stats.total ? 'All answers correct' : 'No questions in this scope';
     box.querySelector('span').textContent = (stats.attempted ? Math.round(100*stats.correct/stats.attempted) + '% accuracy' : 'No attempts') +
       ' · ' + stats.incorrect + ' wrong · ' + stats.missed + ' skipped';

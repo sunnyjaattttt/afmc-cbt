@@ -48,7 +48,7 @@ const Platform = (() => {
       <div class="starfield" aria-hidden="true"></div>
       <div class="plan-inner">
         <div class="launch-nav">
-          <div class="wordmark"><b aria-hidden="true">✚</b> Sunny Prep</div>
+          <div class="wordmark"><img class="sunny-mark" width="40" height="40" src="icon-192.png?v=2" alt=""> Sunny Prep</div>
           <button class="motion-toggle" type="button" aria-pressed="true" aria-label="Animations" hidden></button>
         </div>
         <div class="launch">

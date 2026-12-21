@@ -87,7 +87,7 @@
     var sec = document.createElement('section');
     sec.id = 'view-prep'; sec.className = 'hidden space-y-4';
     sec.innerHTML = '<div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 space-y-3">' +
-      '<div class="orbit-banner"><div><h2>Prep &amp; Focus</h2><p>Plan your study, revise topics and review your progress.</p></div><div class="orbit-slot" aria-hidden="true"></div></div>' +
+      '<div class="orbit-banner"><div><h2>Prep &amp; Focus</h2><p>Plan your study, revise topics and review your progress.</p></div><div class="orbit-slot" data-scene="revise" aria-hidden="true"></div></div>' +
       '<div id="prep-sub" class="flex flex-wrap gap-2 pb-1"></div>' +
       '<div id="prep-body"></div></div>';
     $('view-spoken').insertAdjacentElement('afterend', sec);
@@ -112,6 +112,9 @@
   }
 
   function render() {
+    const scenes = {revise:'revise', adapt:'target', report:'review', weak:'mistakes', tplan:'pro',
+      plan:'planner', stats:'analytics', formula:'formula', focus:'target'};
+    $('view-prep').querySelector('.orbit-banner .orbit-slot').dataset.scene = scenes[cur] || 'planner';
     Array.prototype.forEach.call(subRow.children, function (b) {
       b.className = 'shrink-0 px-3 py-1.5 rounded-lg text-sm font-semibold border ' + (b.dataset.k === cur ? 'bg-amber-500 text-slate-950 border-amber-500' : 'bg-slate-50 text-slate-700 border-slate-200');
     });

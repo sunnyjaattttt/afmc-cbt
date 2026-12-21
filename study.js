@@ -1727,6 +1727,10 @@ if (typeof window.Chart === 'undefined') {
     document.querySelectorAll('.vault-tab').forEach(btn => {
       btn.addEventListener('click', () => {
         activeVaultCat = btn.dataset.vcat;
+        const art = document.querySelector('#view-vault .orbit-banner .orbit-slot');
+        art.dataset.subject = activeVaultCat;
+        art.dataset.scene = activeVaultCat === 'Strategy' ? 'route' :
+          ['Physics','Chemistry','Botany','Zoology'].includes(activeVaultCat) ? 'formula' : 'vault';
         document.querySelectorAll('.vault-tab').forEach(b => {
           b.className = b === btn
             ? 'vault-tab px-3 py-1.5 rounded-lg bg-[#4a0b15] text-amber-200 font-bold'

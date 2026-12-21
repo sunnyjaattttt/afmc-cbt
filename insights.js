@@ -64,7 +64,7 @@
     root.innerHTML='<div class="academic filters">'+[['subject','Subject'],['chapter','Chapter'],['type','Test type']].map(([k,n])=>'<label>'+n+'<select name="'+k+'"><option value="">All</option>'+options(group(rows,k).map(d=>d[0]))+'</select></label>').join('')+'</div><div class="output"></div>';
     const controls=root.firstElementChild;
     const review=root.id==='view-mistakes';
-    root.insertAdjacentHTML('afterbegin','<div class="orbit-banner"><div><h2>'+(review?'Mistakes':'Analytics')+'</h2><p>'+(review?'Revisit skipped and incorrect answers.':'Explore your submitted tests.')+'</p></div><div class="orbit-slot" aria-hidden="true"></div></div>');
+    root.insertAdjacentHTML('afterbegin','<div class="orbit-banner"><div><h2>'+(review?'Mistakes':'Analytics')+'</h2><p>'+(review?'Revisit skipped and incorrect answers.':'Explore your submitted tests.')+'</p></div><div class="orbit-slot" data-scene="' + (review ? 'mistakes' : 'analytics') + '" aria-hidden="true"></div></div>');
     return {controls,out:root.lastElementChild,filtered:()=>rows.filter(r=>Array.from(controls.querySelectorAll('select[name]')).every(el=>!el.value||r[el.name]===el.value))};
   }
   function analytics(){

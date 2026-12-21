@@ -9,8 +9,8 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Sunny Prep" />
-  <link rel="icon" type="image/png" href="icon-192.png" />
-  <link rel="apple-touch-icon" href="icon-192.png" />
+  <link rel="icon" type="image/png" sizes="48x48" href="favicon.png" />
+  <link rel="apple-touch-icon" href="icon-192.png?v=2" />
   <link rel="manifest" href="manifest.json" />
   <style>html{background:#060819}</style>
   <link rel="stylesheet" href="utilities.css" />
@@ -371,17 +371,18 @@
   </style>
 <link rel="stylesheet" href="platform.css">
 <link rel="stylesheet" href="motion.css">
+<link rel="stylesheet" href="scenes.css">
 </head>
 <body data-starting class="bg-slate-100 text-slate-900 min-h-screen flex flex-col">
 <div class="starfield" aria-hidden="true"></div>
-<div id="study-opening" role="status"><div class="orbit-slot" aria-hidden="true"></div><span>Opening Sunny Prep…</span></div>
+<div id="study-opening" role="status"><div class="orbit-slot" data-scene="opening" aria-hidden="true"></div><span>Opening Sunny Prep…</span></div>
 
   <!-- Strict Exam Lockdown Start Overlay -->
   <div id="lockdown-start-overlay" class="hidden fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full p-6 border border-amber-300">
-      <div class="orbit-slot" aria-hidden="true"></div>
+      <div class="orbit-slot" data-scene="ready" aria-hidden="true"></div>
       <div class="flex items-center gap-3 mb-3">
-        <img src="icon-192.png" alt="AFMC Crest" class="w-12 h-12 rounded-xl border border-amber-300 bg-[#4a0b15] object-cover" />
+        <img class="sunny-mark" width="40" height="40" src="icon-192.png?v=2" alt="">
         <div>
           <h2 class="text-lg font-extrabold text-slate-900">Strict CBT Exam Lockdown</h2>
           <p id="lockdown-test-subtitle" class="text-xs text-slate-500">FTS-01A (NEET 2026) • 180 Min • +4 / −1 Marking</p>
@@ -423,7 +424,7 @@
   <header class="bg-[#4a0b15] text-white shadow-md sticky top-0 z-30 no-print border-b border-amber-500/30">
     <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2">
       <div class="study-brand flex items-center gap-2.5 min-w-0">
-        <img src="icon-192.png" alt="AFMC Icon" class="w-9 h-9 rounded-lg border border-amber-400/60 object-cover shrink-0 bg-[#36070f]" />
+        <img class="sunny-mark" width="40" height="40" src="icon-192.png?v=2" alt="">
         <div class="min-w-0">
           <div class="flex items-center gap-2">
             <h1 id="hdr-test-title" class="text-sm sm:text-base font-bold tracking-tight truncate">FTS-01A (NEET 2026) — CBT Exam &amp; Analyzer</h1>
@@ -498,7 +499,7 @@
           <p>Personal target · <time id="target-date" datetime="2027-05-02T00:00:00+05:30">2 May 2027 · 00:00 IST</time></p>
           <p id="milestone"></p>
         </div>
-        <div class="orbit-slot" aria-hidden="true"></div>
+        <div class="orbit-slot" data-scene="pro" aria-hidden="true"></div>
       </div>
       <!-- Single-Device App Bar: Candidate Profile, Stats, Backup/Restore & Wake Lock -->
       <div id="device-app-bar" class="bg-white rounded-xl border border-slate-200 shadow-sm p-3 mb-4 flex flex-wrap items-center justify-between gap-3 text-xs">
@@ -932,7 +933,7 @@
     <section id="view-vault" class="hidden space-y-4">
       <div class="orbit-banner">
         <div><h2>Revision Vault</h2><p>Formulas, NCERT facts and AFMC strategy.</p></div>
-        <div class="orbit-slot" aria-hidden="true"></div>
+        <div class="orbit-slot" data-scene="vault" aria-hidden="true"></div>
         <span id="vault-saved-badge" class="px-3 py-1.5 rounded-lg bg-amber-50 text-amber-800 border border-amber-200 text-xs font-bold">0 Bookmarked</span>
       </div>
 
@@ -1048,7 +1049,7 @@
         <div class="orbit-banner"><div>
           <h2>Spoken English</h2>
           <p class="text-xs text-slate-600">रोज़ 10 मिनट: पहले ▶ से सुनिए, फिर ज़ोर से दोहराइए। ऑफ़लाइन चलता है।</p>
-        </div><div class="orbit-slot" aria-hidden="true"></div></div>
+        </div><div class="orbit-slot" data-scene="english" aria-hidden="true"></div></div>
         <div class="flex flex-wrap gap-2">
           <button id="sp-tab-sent" type="button" class="px-3 py-1.5 rounded-lg bg-amber-500 text-slate-950 font-semibold text-xs">Sentences</button>
           <button id="sp-tab-words" type="button" class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 font-semibold text-xs">Words</button>
@@ -1063,7 +1064,7 @@
     <section id="view-mini" class="hidden space-y-4">
       <div class="orbit-banner">
         <div><h2>Mini Tests</h2><p>Choose a subject and practise a timed set of questions.</p></div>
-        <div class="orbit-slot" aria-hidden="true"></div>
+        <div class="orbit-slot" data-scene="mini" aria-hidden="true"></div>
         <span id="mini-timer-badge" class="hidden px-3 py-1.5 rounded-lg bg-[#4a0b15] text-amber-300 font-mono font-extrabold text-sm">00:00</span>
       </div>
 
@@ -1206,6 +1207,7 @@
 </style>
 
 <script src="platform.js"></script>
+<script src="scenes.js"></script>
 <script src="motion.js"></script>
 </body>
 </html>

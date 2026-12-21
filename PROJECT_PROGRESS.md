@@ -74,3 +74,10 @@ Chrome displayed the animated start and login views. Confirmed the pause control
 Added an animated atom and ribbons in the masthead and free space below study views, including empty Analytics. Added motion to navigation, Pro and Plus, search, filters and visible cards. The existing pause and reduced-motion settings also cover the new effects. No additional canvas or frame loop. Switching between Pro and Plus now preserves button focus.
 
 All three simulated plan tests passed, including search, clearing, Pro/Plus counts, CBT and reports. Verified 34 offline assets. The previous public selector passed all nine widths in Chrome. Use tests/viewport.html?streams on the preview to check the isolated header, test controls and lower area without login.
+
+### 1 and 12 · Activity illustrations and Sunny Prep icon
+
+Replaced the repeated subject cards inside study views with 20 purpose-specific SVG scenes. The plan screen keeps its subject carousel. The visible header and lower ornament now reflect the current module. Notes and Vault respond to subject selection. Effects respect motion preferences and visibility. The book-and-comet S is used for the app, shortcut, browser, plan and exam icons. The standalone maskable icon has extra padding for phone launchers. Service worker v71 caches all motion and icon assets.
+
+- node tests/scenes.cjs passed for 20 unique designs, local SVG references, subject changes and PNG dimensions. The static gallery is at tests/scenes.html.
+- Simulated Commander, Warrior and Cadet checks passed, including the Pro/Plus switch, notes filters, exam entry, answers, expiry and review. Verified 38 offline assets. Real-device launcher refresh and frame rate still need on-device verification.

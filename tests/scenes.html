@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#080c20">
+<title>Sunny Prep · Animation preview</title>
+<link rel="icon" type="image/png" href="../favicon.png">
+<link rel="stylesheet" href="../utilities.css">
+<link rel="stylesheet" href="../platform.css">
+<link rel="stylesheet" href="../motion.css">
+<link rel="stylesheet" href="../scenes.css">
+<style>
+  body{margin:auto;width:min(1440px,100%);padding:0 clamp(12px,3vw,40px) 36px}
+  nav{display:flex;gap:12px;align-items:center;justify-content:space-between;padding-block:20px}
+  .wordmark{font-size:clamp(15px,3.7vw,21px);margin-right:auto;letter-spacing:-.03em}
+  nav a{font-weight:620;min-height:44px;display:flex;align-items:center;color:#b7e6ff;font-size:14px}
+  .intro{font:600 12px/1.4 ui-monospace,monospace;letter-spacing:.19em;text-transform:uppercase;color:#bad2fa;padding-block:8px 18px}
+  #gallery{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,307px),1fr))}
+  html body #gallery .orbit-banner{display:block;padding:12px 14px 16px}
+  html body #gallery .orbit-banner h2{font-size:17px;letter-spacing:-.02em;margin:3px 4px 8px}
+  html body #gallery .orbit-banner h2 span{font:500 12px ui-monospace,monospace;color:#93c1ff;display:inline-block;margin-right:10px;vertical-align:1px}
+</style>
+</head>
+<body class="dark-mode">
+<div class="starfield" aria-hidden="true"></div>
+<nav>
+  <div class="wordmark"><img src="../icon-192.png?v=2" class="sunny-mark" width="40" height="40" alt="">Sunny Prep</div>
+  <a href="../">Open app ↗</a>
+  <button class="motion-toggle" aria-label="Animations" type="button" hidden></button>
+</nav>
+<main>
+  <h1 class="intro">Animation preview</h1>
+  <div id="gallery"></div>
+</main>
+<script>
+  const panels = [
+    ['mistakes','Mistakes'], ['notes','Short Notes'], ['analytics','Analytics'], ['english','English Learning'],
+    ['pro','Pro Tests'], ['plus','Plus Tests'], ['mini','Mini Tests'], ['cbt','CBT'],
+    ['vault','Revision Vault'], ['strategy','AFMC Strategy'], ['route','Roadmap'], ['focus','Focus & Pomodoro'],
+    ['revise','Smart Revise'], ['formula','Formulas'], ['planner','Study Planner'], ['target','Adaptive practice'],
+    ['opening','Sunny Prep'], ['signin','Sign in'], ['ready','Exam instructions'], ['review','Test report']
+  ];
+  const root=document.getElementById('gallery');
+  for(const [i,[scene,title]] of panels.entries()){
+    const panel=document.createElement('section');
+    panel.className='orbit-banner';
+    panel.innerHTML='<h2><span>'+String(i+1).padStart(2,'0')+'</span>'+title+'</h2><div class="orbit-slot" data-scene="'+scene+'" aria-hidden="true"></div>';
+    root.append(panel);
+  }
+</script>
+<script src="../scenes.js"></script>
+<script src="../motion.js"></script>
+</body>
+</html>

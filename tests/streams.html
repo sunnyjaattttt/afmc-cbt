@@ -7,6 +7,7 @@
 <link rel="stylesheet" href="../utilities.css">
 <link rel="stylesheet" href="../platform.css">
 <link rel="stylesheet" href="../motion.css">
+<link rel="stylesheet" href="../scenes.css">
 <style>
   body{min-height:100vh;display:flex;flex-direction:column;position:relative}
   .hidden{display:none!important}
@@ -17,12 +18,12 @@
 </style>
 </head>
 <!-- Static layout fixture for use with viewport.html?streams. No auth, exams or stored records. -->
-<body data-plan="commander">
+<body data-plan="commander" data-view="tests">
 <div id="lockdown-start-overlay" class="hidden"></div>
 <div class="starfield" aria-hidden="true"></div>
 <header>
   <div class="max-w-7xl flex px-3 sm:px-6 py-2.5 flex-wrap items-center justify-between gap-2">
-    <div class="study-brand flex"><img width="36" height="36" src="../icon-192.png" alt="">
+    <div class="study-brand flex"><img class="sunny-mark" width="40" height="40" src="../icon-192.png?v=2" alt="">
       <div><strong>Sunny Prep</strong><p>AFMC Commander</p></div>
       <div aria-hidden="true" class="particle-stream"><i class="nucleus"><i></i></i></div>
     </div>
@@ -47,6 +48,7 @@
   </section>
   <div aria-hidden="true" class="particle-stream"><i class="nucleus"><i></i></i></div>
 </main>
+<script src="../scenes.js"></script>
 <script src="../motion.js"></script>
 <script>
 document.querySelector('#btn-dark-mode').onclick=e=>{

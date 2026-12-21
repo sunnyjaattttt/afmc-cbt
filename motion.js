@@ -1,4 +1,4 @@
-// One moving sculpture is shared across the application. No network or student data.
+// The plan selector owns the one canvas. Study panels use visible SVG artwork.
 (() => {
   'use strict';
   const {sin, cos, PI, max, min, abs} = Math;
@@ -145,7 +145,13 @@
     const overlay=document.querySelector('#plans[open], #sp-gate, #sp-home, #lockdown-start-overlay:not(.hidden)');
     const scope=document.fullscreenElement||document;
     for(const slot of slots){
-      if(!slot.isConnected || !scope.contains(slot) || (overlay&&!overlay.contains(slot)))continue;
+      const visible=slot.isConnected && scope.contains(slot) && (!overlay||overlay.contains(slot));
+      if(slot.dataset.scene){
+        if(visible)window.StudyScenes?.mount(slot);
+        slot.classList.toggle('art-live',visible);
+        continue;
+      }
+      if(!visible)continue;
       const priority=Number(slot.dataset.priority||0);
       if(priority>best){chosen=slot;best=priority}
     }
@@ -200,7 +206,8 @@
     for(const item of entries){
       const el=item.target;
       if(el.classList.contains('orbit-slot')){
-        if(item.isIntersecting)slots.add(el);else slots.delete(el);
+        if(item.isIntersecting)slots.add(el);
+        else {slots.delete(el);el.classList.remove('art-live')}
         update=true;
       }else if(el.classList.contains('particle-stream')){
         el.classList.toggle('stream-live',item.isIntersecting);
@@ -226,17 +233,24 @@
     if(el.childElementCount)el.querySelectorAll(target).forEach(child=>visit(child,add));
   }
   const watch=new MutationObserver(records=>{
-    let changed=false;
+    let changed=false,refreshEmblems=false;
     for(const record of records){
+      if(record.type==='attributes'){
+        changed=true;
+        if(record.attributeName==='data-view'||record.attributeName==='data-scene')refreshEmblems=true;
+        continue;
+      }
       if(record.target.closest?.('#palette-grid,#cbt-options,.motion-toggle,#orbit-player'))continue;
       for(const el of record.removedNodes)if(el.nodeType===1 && el!==deck){scan(el,false);changed=true}
       for(const el of record.addedNodes)if(el.nodeType===1 && el!==deck){scan(el,true);changed=true}
-      if(record.type==='attributes')changed=true;
     }
+    if(refreshEmblems)window.StudyScenes?.accents();
     if(changed)chooseHost();
   });
+  window.StudyScenes?.accents();
   scan(document.body,true);
-  watch.observe(document.body,{childList:true,subtree:true});
-  watch.observe(document.getElementById('lockdown-start-overlay'),{attributes:true,attributeFilter:['class']});
+  watch.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['data-view','data-scene','data-subject']});
+  const lock=document.getElementById('lockdown-start-overlay');
+  if(lock)watch.observe(lock,{attributes:true,attributeFilter:['class']});
   sync();
 })();
