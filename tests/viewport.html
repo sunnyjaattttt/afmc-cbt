@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sunny Prep · Responsive checks</title>
+<style>
+  body{background:#e9edf9;color:#171d34;font:15px/1.6 system-ui;margin:24px}
+  h1{font-size:1.3rem}b{color:#146651}button{font:inherit;cursor:pointer;padding:6px 10px}
+  iframe{display:block;margin-top:12px;border:0;box-shadow:0 8px 24px #26315230}
+  main{display:flex;align-items:start;gap:32px;flex-wrap:wrap}
+  .checks{width:min(460px,100%)}
+  output{display:block;white-space:pre-wrap;font-family:monospace}
+</style>
+<main>
+<section class="checks">
+  <h1>Plan selector · Responsive checks</h1>
+  <p>Run on a local server or an isolated Workers preview. No account is needed. Checks the plan selector without starting a test.</p>
+  <output id="report"></output>
+  <div id="sizes"></div>
+</section>
+<div id="panel"></div>
+</main>
+<script>
+(async()=>{
+  const report=document.getElementById('report');
+  if(!['localhost','127.0.0.1','[::1]'].includes(location.hostname) && !/^[a-f0-9]{8}-afmc-cbt\.[a-z0-9-]+\.workers\.dev$/.test(location.hostname))return;
+  const frame=document.createElement('iframe');
+  frame.title='Study plan preview';
+  frame.width=390;frame.height=844;
+  frame.src='../';
+  const loaded=new Promise(resolve=>frame.addEventListener('load',resolve,{once:true}));
+  document.getElementById('panel').append(frame);
+  await loaded;
+  const doc=frame.contentDocument;
+  if(!doc.querySelector('#plans[open]')){
+    report.textContent='Skipped. The plan selector is not active.';
+    return;
+  }
+  const settle=()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+  const widths=[320,360,375,390,412,430,768,1024,1440];
+  const rect=el=>el.getBoundingClientRect();
+  const plan=doc.querySelector('#plans');
+  const cards=[...plan.querySelectorAll('article')];
+  const choices=[...plan.querySelectorAll('button[data-plan]')];
+  for(const width of widths){
+    frame.width=width;
+    await settle();
+    const errors=[];
+    if(plan.scrollWidth>plan.clientWidth+1 || doc.documentElement.scrollWidth>width+1)errors.push('scroll width');
+    if(cards.length!==3||choices.length!==3)errors.push('number of plans');
+    const buttons=[...plan.querySelectorAll('button')];
+    for(const item of [...buttons,...cards,plan.querySelector('h1'),plan.querySelector('.orbit-slot')]){
+      const box=rect(item);
+      if(box.left<-.5 || box.right>width+.5 || box.width===0 || item.scrollWidth>item.clientWidth+1 && !item.matches('.orbit-slot'))errors.push('bounds '+item.tagName);
+    }
+    for(const [i,button] of buttons.entries()){
+      const a=rect(button);
+      if(a.height<43.9 || a.width<43.9)errors.push('touch target');
+      for(const other of buttons.slice(i+1)){
+        const b=rect(other);
+        if(a.left<b.right&&b.left<a.right&&a.top<b.bottom&&b.top<a.bottom)errors.push('overlap');
+      }
+    }
+    if(!plan.querySelector('#orbit-player canvas'))errors.push('no animation');
+    report.textContent+=width+' px · '+(errors.length?errors.join(', '):'PASS')+'\n';
+  }
+  frame.width=390;
+  for(const width of widths){
+    const b=document.createElement('button');
+    b.textContent=width;
+    b.onclick=()=>frame.width=width;
+    document.getElementById('sizes').append(b);
+  }
+})();
+</script>
+</html>

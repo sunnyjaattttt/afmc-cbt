@@ -109,7 +109,7 @@
     g.clearRect(-360,-150,720,300);
     g.globalCompositeOperation='lighter';
     const burst=ease((time-.42)*2.7)*(1-ease((time-.83)*1.15));
-    const intro=1-ease((time-.77)/.85);
+    const intro=1-ease((time-.96)/1.05);
     grains(time,burst);
     backbone(time,.92*(1-intro));
     glass(time,109+27*burst,0,.55+.45*intro);
@@ -118,14 +118,15 @@
   }
   // Moving the player never changes the size or the focus order of a study panel.
   const slots=new Set();
-  let host=null,frame=0,last=0,clock=0,step=1000/(small?24:30);
+  let host=null,frame=0,last=0,due=0,clock=0,step=1000/(small?24:30);
   function loop(now){
     frame=0;
     if(!host||document.hidden||still())return;
-    if(now-last>=step-1){
+    if(now>=due-1){
       const start=performance.now();
       clock+=min(90,now-last)/1000;
-      last=now-(now-last)%step;
+      last=now;
+      due=max(now+step/2,due+step);
       paint(clock);
       if(performance.now()-start>13)step=min(1000/16,step+3);
     }
@@ -134,8 +135,8 @@
   function run(){
     cancelAnimationFrame(frame);
     if(!host||document.hidden)return;
-    if(still()){paint(3);return}
-    last=performance.now();
+    if(still()){paint(clock||3);return}
+    last=performance.now();due=last+step;
     paint(clock);
     if(g)frame=requestAnimationFrame(loop);
   }
@@ -151,6 +152,7 @@
     if(chosen===host)return;
     host=chosen;
     if(host){
+      deck.style.setProperty('--phase',(-clock%12)+'s');
       deck.classList.toggle('opening',!!host.closest('#plans') && clock<.1 && !still());
       host.appendChild(deck);
     }else deck.remove();
@@ -178,7 +180,7 @@
     sync();
   });
   reduced.addEventListener?.('change',sync);
-  document.addEventListener('visibilitychange',sync);
+  document.addEventListener('visibilitychange',()=>{root.classList.toggle('motion-hidden',document.hidden);run()});
   document.addEventListener('fullscreenchange',chooseHost);
   // No viewport polling or separate render loops for lists of papers and notes.
   const panels=[

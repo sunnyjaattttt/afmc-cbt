@@ -64,3 +64,7 @@ Added Hindi-first sentence and vocabulary decks, tap states, filters, resume, pr
 - Shared subject carousel, rotating glass rings, double helix, coloured dust, and drifting background. One reusable canvas, capped frames and visible-card effects. Controls pause decorative motion independently of study timers. The uploaded video is a design reference and is not shipped.
 - Test library and Prep Planner now use the same personal target at 00:00 IST on 2 May 2027. This is the requested day boundary, not a verified exam start. Prior reminder values are ignored, not deleted.
 - Local simulated-DOM checks passed for plan selection, motion pause/resume, dashboard, notes, strategy, Mini, Prep, analytics, mistakes, English, CBT selection, expiry and review. The countdown reached zero at 18:30 UTC on 1 May. Service worker install and offline file reuse passed. Browser and physical Android checks remain separate.
+
+### Motion preview follow-up
+
+Chrome displayed the animated start and login views. Confirmed the pause control and the return to plan selection. Added particle waves to the spare space in Warrior and Cadet and lighter detail along answer edges. The browser fixture in tests/viewport.html exercises the public selector at all nine widths, independently of the simulated authenticated screen tests.

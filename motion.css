@@ -126,7 +126,7 @@ body.exam-locked>header .motion-toggle{order:2}
   font-family:ui-monospace,"Courier New",monospace;font-size:clamp(11px,3.95cqw,23px);
   font-weight:650;letter-spacing:.035em;text-transform:uppercase;line-height:1;
   text-shadow:0 1px 5px #080820,0 0 16px #f3eaffb0;
-  animation:wheel 12s linear infinite;
+  animation:wheel 12s linear var(--phase,0s) infinite;
 }
 .prism:before{
   position:absolute;content:"";inset:0;border-radius:inherit;z-index:-1;
@@ -139,9 +139,9 @@ body.exam-locked>header .motion-toggle{order:2}
 }
 .prism svg{height:38%;width:36%;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 .prism span{color:white!important;position:relative;white-space:nowrap}
-.prism.rose{--plasma:url("rose.webp");animation-delay:-9s}
-.prism.aqua{--plasma:url("aqua.webp");animation-delay:-6s}
-.prism.amber{--plasma:url("amber.webp");animation-delay:-3s}
+.prism.rose{--plasma:url("rose.webp");animation-delay:calc(var(--phase,0s) - 9s)}
+.prism.aqua{--plasma:url("aqua.webp");animation-delay:calc(var(--phase,0s) - 6s)}
+.prism.amber{--plasma:url("amber.webp");animation-delay:calc(var(--phase,0s) - 3s)}
 @keyframes wheel{
   0%,100%{transform:translate3d(0,0,8px) rotateY(-8deg) rotateX(5deg);opacity:1;z-index:3}
   10%{transform:translate3d(-11%,5%,0) rotateY(12deg) rotateX(-6deg);opacity:1;z-index:3}
@@ -153,7 +153,7 @@ body.exam-locked>header .motion-toggle{order:2}
   80%{transform:translate3d(79%,6%,-78px) rotateY(-49deg) rotateX(5deg);opacity:.86;z-index:2}
   90%{transform:translate3d(11%,-4%,0) rotateY(-21deg) rotateX(6deg);opacity:1;z-index:3}
 }
-#orbit-player.opening .prisms{animation:materialise 1.95s both}
+#orbit-player.opening .prisms{animation:materialise 2.48s both}
 #orbit-player.opening .vapour{animation:ignite 1.6s both}
 @keyframes materialise{
   0%,43%{transform:scale(.2) rotate(-17deg);opacity:0}
@@ -167,7 +167,7 @@ body.exam-locked>header .motion-toggle{order:2}
 #study-opening .orbit-slot,#sp-gate .orbit-slot,#lockdown-start-overlay .orbit-slot{
   max-width:380px;background:radial-gradient(ellipse,#0b1037 10%,#141735b3 42%,transparent 71%);margin:0 auto 10px
 }
-html body #sp-gate{overflow-y:auto;align-items:safe center;justify-content:safe center;padding:12px}
+html body #sp-gate{overflow-x:hidden;overflow-y:auto;align-items:safe center;justify-content:safe center;padding:12px}
 html body #sp-gate .bx{max-width:100%;margin:auto;background:#10152ef7!important;border-color:#7a90c96b!important}
 html body #sp-gate .bx :is(h2,p){color:#eef4ff!important}
 html body #sp-gate .bx input{background:#0a1024!important;color:#eef4ff!important;border-color:#728abe}
@@ -336,4 +336,46 @@ html.motion-hidden *,html.motion-hidden *::before,html.motion-hidden *::after{an
 }
 @media print{
   .orbit-slot,.starfield,.motion-toggle,.stardust::after,.exam-paper::before{display:none!important}
+}
+/* Fill spare card space without shifting lists or controls. */
+@media(min-width:801px){
+  #plans .choices :is(.warrior,.cadet).stardust::before {
+    content:"";position:absolute;inset:auto 3% 16%;height:21%;pointer-events:none;
+    background:center/100% 100% no-repeat url("spectrum.svg");
+    animation:spectral-tide 8s ease-in-out infinite alternate;
+  }
+  #plans .choices .cadet.stardust::before{height:24%;animation-delay:-5s}
+}
+@keyframes spectral-tide{
+  from{opacity:.48;transform:translateY(6%) rotate(-6deg) scale(.9,.74)}
+  to{opacity:1;transform:translateY(-3%) rotate(3deg) scale(1,1.05)}
+}
+#plans .launch p{color:#edf1ff;text-shadow:0 2px 5px #060717}
+#plans .launch>div:first-child{isolation:isolate;position:relative}
+#plans .launch>div:first-child:before{
+  content:"";position:absolute;inset:-15% 0;pointer-events:none;z-index:-1;
+  background:radial-gradient(ellipse at 38% 54%,#090c23c9,transparent 66%)
+}
+#plans{overflow-x:hidden}
+.orbit-banner,#sp-route,#sp-revision{overflow:hidden}
+#cbt-options>.option-card,.mini-opt,.responses>button{position:relative;isolation:isolate}
+#cbt-options>.option-card::after,.mini-opt::after,.responses>button::after{
+  content:"";position:absolute;inset:0 0 0 auto;width:min(20%,100px);border-radius:inherit;
+  pointer-events:none;z-index:-1;background:center right/100% auto no-repeat url("spectrum.svg");
+  opacity:.26
+}
+#cbt-options>.option-card::after,.responses>button::after{animation:trace 6s ease-in-out alternate infinite}
+#cbt-options>.option-card:nth-child(even)::after{animation-delay:-4s}
+@keyframes trace{from{transform:translateX(-10%) scale(.82);opacity:.18}to{transform:translateX(0) scale(1);opacity:.38}}
+html[data-motion=still] :is(.option-card,.responses>button)::after{animation-play-state:paused!important}
+#view-cbt .exam-paper.stardust::before{background-image:url("spectrum.svg"),url("halo.webp");background-size:100% auto,210px auto;background-position:right bottom,right -46px bottom -99px}
+#sp-home .nt .nh, .orbit-banner,#sp-revision{overflow-wrap:anywhere}
+#sp-gate .motion-toggle:not([hidden]){flex-shrink:0}
+@media(max-width:480px){
+  #plans .launch h1{font-size:29px}
+  #plans .launch .orbit-slot{margin-block:2px}
+  html body #sp-gate .bx{padding:16px}
+  #view-cbt .exam-paper{padding-inline:12px}
+  #sp-route .sp-row button{padding:6px}
+  #sp-route b,#sp-route .sp-row span {overflow-wrap:normal}
 }
