@@ -145,7 +145,11 @@ function saveState() {
   try {
     suiteState.tests[suiteState.activeTestId] = state;
     localStorage.setItem(SUITE_STORAGE_KEY, JSON.stringify(suiteState));
-  } catch (e) {}
+    saveState.warned = false;
+  } catch (e) {
+    if (!saveState.warned) showToast("Progress could not be saved. Keep this tab open and check browser storage.");
+    saveState.warned = true;
+  }
 }
 
 function selectTest(tid, targetView) {
@@ -340,7 +344,7 @@ function renderTestsDashboard() {
         let corr = 0, inc = 0;
         t.questions.forEach(q => {
           const r = st.responses[q.n];
-          if (r) { if (r === q.a) corr++; else inc++; }
+          if (r) { if (Number(r) === Number(q.a)) corr++; else inc++; }
         });
         const sc = corr * 4 - inc;
         badgeHtml = `<span class="px-2 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200 text-[11px] font-bold">Submitted • ${sc}/${t.questions.length*4}</span>`;
@@ -562,8 +566,8 @@ function computeStats(qs) {
     totalTime += tSpent;
 
     let res = 'missed';
-    if (resp !== undefined) {
-      res = resp === q.a ? 'correct' : 'incorrect';
+    if (resp != null) {
+      res = Number(resp) === Number(q.a) ? 'correct' : 'incorrect';
     }
     if (res === 'correct') correct++;
     else if (res === 'incorrect') incorrect++;
@@ -793,7 +797,7 @@ function renderReviewList(qsInput) {
     if (fSub !== 'all' && q.s !== fSub) return false;
     const resp = state.responses[q.n];
     const isMarked = state.status[q.n] === 'marked' || state.status[q.n] === 'answered-marked';
-    const res = resp === undefined ? 'missed' : (resp === q.a ? 'correct' : 'incorrect');
+    const res = resp == null ? 'missed' : (Number(resp) === Number(q.a) ? 'correct' : 'incorrect');
     if (fStatus === 'marked') return isMarked;
     if (fStatus !== 'all' && res !== fStatus) return false;
     return true;
@@ -806,7 +810,7 @@ function renderReviewList(qsInput) {
 
   filtered.forEach(q => {
     const resp = state.responses[q.n];
-    const res = resp === undefined ? 'missed' : (resp === q.a ? 'correct' : 'incorrect');
+    const res = resp == null ? 'missed' : (Number(resp) === Number(q.a) ? 'correct' : 'incorrect');
     const markTxt = res === 'correct' ? '+4' : res === 'incorrect' ? '−1' : '0';
     const pillCls = res === 'correct'
       ? 'bg-emerald-100 text-emerald-800'
@@ -845,8 +849,8 @@ function exportCSV() {
   const rows = [['TestID', 'QNo', 'Subject', 'Chapter', 'Topic', 'YourResponse', 'OfficialKey', 'Result', 'Marks', 'TimeSec']];
   qs.forEach(q => {
     const resp = state.responses[q.n] ?? '';
-    const res = resp === '' ? 'Missed' : (resp === q.a ? 'Correct' : 'Incorrect');
-    const marks = resp === '' ? 0 : (resp === q.a ? 4 : -1);
+    const res = resp === '' ? 'Missed' : (Number(resp) === Number(q.a) ? 'Correct' : 'Incorrect');
+    const marks = resp === '' ? 0 : (Number(resp) === Number(q.a) ? 4 : -1);
     rows.push([activeTest().id, q.n, q.s, `"${q.c}"`, `"${q.t}"`, resp, q.a, res, marks, state.timeSpent[q.n] || 0]);
   });
   const csv = rows.map(r => r.join(',')).join('\n');
@@ -3111,13 +3115,13 @@ if (typeof window.Chart === 'undefined') {
     let score = 0, right = 0, wrong = 0, skipped = 0;
     qs.forEach(q => {
       const r = state.responses[q.n];
-      if (r === undefined) skipped++; else if (r === q.a) { right++; score += 4; } else { wrong++; score -= 1; }
+      if (r == null) skipped++; else if (Number(r) === Number(q.a)) { right++; score += 4; } else { wrong++; score -= 1; }
     });
     h.textContent = `${t.title} — Score: ${score} (सही ${right}, गलत ${wrong}, छोड़े ${skipped})`;
     area.appendChild(h);
     qs.forEach(q => {
       const r = state.responses[q.n];
-      if (r !== undefined && r === q.a) return; // print only wrong / skipped with solutions
+      if (r != null && Number(r) === Number(q.a)) return; // print only wrong / skipped with solutions
       const d = document.createElement('div'); d.className = 'rq';
       const hd = document.createElement('div');
       hd.textContent = `Q.${q.n} (${q.s}) — आपका उत्तर: ${r === undefined ? 'छोड़ा' : '(' + r + ')'} | सही: (${q.a})`;
