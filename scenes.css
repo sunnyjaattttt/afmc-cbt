@@ -110,10 +110,11 @@ html body #sp-home .nt .nh .ar{color:var(--brand)}
 .sc-unlock{animation:sc-unlock 7s ease-in-out infinite}
 @keyframes sc-unlock{0%,100%{transform:rotate(-24deg)}30%{transform:rotate(143deg)}66%{transform:rotate(32deg)}80%{transform:rotate(56deg)}}
 .sc-sand,.sc-pile{animation:sc-fall 9s linear infinite;transform-box:fill-box;transform-origin:center bottom!important}
-.sc-pile{animation-direction:reverse}
+.sc-pile{animation-name:sc-fill}
 .sc-flow{animation:sc-flow .7s linear infinite}
 .sc-flip{animation:sc-flip 9s ease-in-out infinite}
 @keyframes sc-fall{0%,100%{transform:scaleY(.92)}81%,90%{transform:scaleY(.06)}}
+@keyframes sc-fill{0%,100%{transform:scaleY(.06)}81%,90%{transform:scaleY(.96)}}
 @keyframes sc-flow{to{stroke-dashoffset:-18}}
 @keyframes sc-flip{0%,82%{transform:none}100%{transform:rotate(180deg)}}
 .sc-needle{animation:sc-north 7s ease-in-out infinite}

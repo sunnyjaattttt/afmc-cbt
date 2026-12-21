@@ -54,7 +54,7 @@
     focus:'M6 3h12M6 21h12M7 3q0 7 5 9-5 2-5 9M17 3q0 7-5 9 5 2 5 9',
     cbt:'M12 2l9 4v5q0 6-9 11-9-5-9-11V6zM8 12l3 3 5-6',
     Chemistry:'M9 3h6m-5 0v7L4 20q0 1 2 1h12q2 0 2-1L14 10V3 M8 14h8',
-    Physics:'M3 12c0-9 18 9 18 0S3 21 3 12z M12 3c-9 0 9 18 0 18S21 3 12 3z',
+    Physics:'M3 12a9 4 0 1 0 18 0 9 4 0 1 0-18 0 M12 3a4 9 0 1 0 0 18 4 9 0 1 0 0-18 M11 12h2',
     Zoology:'M7 2c0 10 10 10 10 20M17 2C17 12 7 12 7 22M7 4h10M8 20h8M9 8h6M9 16h6',
     Botany:'M20 3C13 6 1 3 5 18Q21 23 20 3M3 21l13-13M9 15v-4m3 1h4',
     formula:'M20 7V4H5l8 8-8 8h15v-3'
@@ -170,7 +170,7 @@
       shape('M-91 -31v-14q0-16 16-16H75q16 0 16 16v14Z',bright)+
       repeat(3,i=>panel(i*59-64,-73,10,28,5,'#a3ecff',ink,3))+
       repeat(15,i=>panel(-71+(i%5)*31,-17+Math.floor(i/5)*25,18,15,4,i===7?'#6a4acf':'#6876ad7d','none'))+
-      motion('ping',disc(16,'none','#7f3fef',3))+
+      place(0,15,motion('ping',disc(16,'none','#7f3fef',3)))+
       stroke('M-5 14L-1 19L8 9',snow,3,-2),-5)+
       place(299,119,motion('float',disc(39,ink,edge,4)+ticks(33,12)+line('M0 0l13 9','#81fff7',4)+
         motion('second',line('M0 0V-23',snow,4))+disc(4,'#e5fdff','none')))+star(98,52,11);
@@ -214,16 +214,16 @@
     const card=panel(-63,-46,126,92,11,paper,snow)+line('M-37 19H37M-27 29H27','#6f75a9',3);
     return halo(217,93,127)+place(216,90,
       place(-9,7,card,-11)+motion('float',card+glyph('notes',0,-12,42,ink))+
-      motion('turn',repeat(2,i=>place(0,0,line('M-98 0Q-85 -91 11 -79',edge,5)+shape('M27 -77L3 -90L0 -68Z',mint),i*180))));
+      motion('turn',repeat(2,i=>place(0,0,line('M-84 0Q-80 -81 11 -72',edge,5)+shape('M27 -70L3 -83L0 -61Z',mint),i*180))));
   }
   function formula(subject){
     const keys=['Physics','Chemistry','Botany','Zoology'];
     const display=keys.includes(subject)?subject:'formula';
     return halo(215,90,102,'url(#art-cool)')+place(216,90,
       motion('turn',repeat(3,i=>place(0,0,
-        '<ellipse rx="111" ry="36" fill="none" stroke="url(#art-edge)" stroke-width="1.7"/>'+
-        place(109,1,disc(6,i%2?mint:gold,snow,1)),i*60)))+
-      disc(44,'url(#art-night)',edge)+glyph(display,0,0,53))+
+        '<ellipse rx="81" ry="35" fill="none" stroke="url(#art-edge)" stroke-width="1.7"/>'+
+        place(81,0,disc(5,i%2?mint:gold,snow,1)),i*60)))+
+      disc(39,'url(#art-night)',edge)+glyph(display,0,0,47))+
       badge('Chemistry',75,113,38,'#8beefc',-9)+badge('Botany',353,59,38,'#8dfad4',15,-2);
   }
   function ready(){
@@ -237,14 +237,14 @@
   function cbt(){
     // Unnumbered focus reticle. It stays independent of the exam clock and answers.
     return halo(216,90,108)+place(216,90,disc(65,ink,edge)+
-      motion('sweep',disc(77,'none','#a0eaff',3).replace('<circle','<circle stroke-dasharray="24 97"'))+
+      motion('sweep','<circle r="77" stroke="#a0eaff" stroke-width="3" stroke-dasharray="24 97"/>')+
       ticks(58,32)+glyph('target',0,0,82,'#99fff7'))+
       repeat(2,i=>place(216,90,repeat(3,j=>line('M'+(104+22*j)+' -16l12 16-12 16',edge,4)),180*i));
   }
   function review(){
     const wreath=repeat(2,i=>place(216,92,`<g transform="scale(${i?-1:1},1)">`+
-      line('M-52 61Q-113 27 -96 -34',gold,3)+repeat(5,j=>place(-91,0,shape('M-7 39Q-23 18 -21 4Q-4 18 -7 39',gold),0)
-        .replace('translate(-91 0)',`rotate(${j*12-20}) translate(-91 0)`))+'</g>'));
+      line('M-52 61Q-113 27 -96 -34',gold,3)+repeat(5,j=>place(0,0,
+        shape('M-97 37Q-116 25 -112 5Q-96 19 -97 37',gold),j*12-20))+'</g>'));
     return halo(216,88,107,'url(#art-warm)')+wreath+place(216,87,motion('float',
       line('M-52 -32H-79Q-80 14 -31 13M52 -32H79Q80 14 31 13',gold,8)+
       panel(-9,20,18,40,4,gold,'none')+panel(-38,55,76,13,5,gold,snow,1)+

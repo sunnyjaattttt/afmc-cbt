@@ -77,7 +77,8 @@ All three simulated plan tests passed, including search, clearing, Pro/Plus coun
 
 ### 1 and 12 · Activity illustrations and Sunny Prep icon
 
-Replaced the repeated subject cards inside study views with 20 purpose-specific SVG scenes. The plan screen keeps its subject carousel. The visible header and lower ornament now reflect the current module. Notes and Vault respond to subject selection. Effects respect motion preferences and visibility. The book-and-comet S is used for the app, shortcut, browser, plan and exam icons. The standalone maskable icon has extra padding for phone launchers. Service worker v71 caches all motion and icon assets.
+Replaced the repeated subject cards inside study views with 20 purpose-specific SVG scenes. The plan screen keeps its subject carousel. The visible header and lower ornament now reflect the current module. Notes and Vault respond to subject selection. Effects respect motion preferences and visibility. The book-and-comet S is used for the app, shortcut, browser, plan and exam icons. The standalone maskable icon has extra padding for phone launchers. Service worker v72 caches all motion and icon assets.
 
 - node tests/scenes.cjs passed for 20 unique designs, local SVG references, subject changes and PNG dimensions. The static gallery is at tests/scenes.html.
 - Simulated Commander, Warrior and Cadet checks passed, including the Pro/Plus switch, notes filters, exam entry, answers, expiry and review. Verified 38 offline assets. Real-device launcher refresh and frame rate still need on-device verification.
+- Chrome preview showed separate Mistakes, Notes, Analytics and other artwork, including the new S mark. The isolated header fixture passed 320, 360, 375, 390, 412, 430, 768, 1024 and 1440 px. Kept the formula orbit inside the banner for an entire revolution and synchronized the falling sand with the lower chamber.
