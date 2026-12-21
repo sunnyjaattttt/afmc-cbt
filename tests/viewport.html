@@ -50,7 +50,7 @@
   const plan=streams?doc.body:doc.querySelector('#plans');
   const cards=[...plan.querySelectorAll('article')];
   const choices=[...plan.querySelectorAll('button[data-plan]')];
-  const regions=[...plan.querySelectorAll(streams?'.study-brand,.nav-scroll,#sp-kban,#test-finder,.filters,.particle-stream':'h1,.orbit-slot')];
+  const regions=[...plan.querySelectorAll(streams?'.study-brand,.nav-scroll,#sp-kban,#test-finder,.filters,.particle-stream':'h1,.orbit-slot,.plan-price,.plan-price small')];
   // Keep the entire sample in the observer's field of view, even when
   // its width pushes the frame below the running report on a phone.
   if(streams)frame.style.cssText='position:fixed;top:0;left:0;margin:0;transform-origin:0 0';
@@ -61,6 +61,12 @@
     const errors=[];
     if(plan.scrollWidth>plan.clientWidth+1 || doc.documentElement.scrollWidth>width+1)errors.push('scroll width');
     if(!streams&&(cards.length!==3||choices.length!==3))errors.push('number of plans');
+    if(!streams)for(const card of cards){
+      const price=card.querySelector('.plan-price');
+      if(!price || price.querySelector('small')?.textContent!=='90% OFF' ||
+        !frame.contentWindow.getComputedStyle(price.querySelector('s')).textDecorationLine.includes('line-through') ||
+        rect(price).bottom>rect(card.querySelector('ul')).top)errors.push('plan price');
+    }
     const buttons=[...plan.querySelectorAll(streams?'button,input,select':'button')];
     for(const item of [...buttons,...cards,...regions]){
       const box=rect(item);

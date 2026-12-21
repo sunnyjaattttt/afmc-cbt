@@ -70,6 +70,17 @@ body.exam-locked>header .motion-toggle{order:2}
 #plans .choices svg{background:#0c102974;color:var(--light);stroke:currentColor;border:1px solid #ffffff45;width:44px;height:44px;padding:9px}
 #plans .choices strong{color:var(--light);font-size:14px}
 #plans .choices h2{font-size:clamp(21px,2vw,26px);margin:15px 0 1px}
+#plans .plan-price{
+  display:flex;align-items:center;gap:6px clamp(6px,1vw,12px);flex-wrap:wrap;
+  margin-top:14px;line-height:1.15;font-variant-numeric:tabular-nums
+}
+#plans .plan-price s{color:#bdc8e4;font-size:14px;text-decoration:line-through;text-decoration-thickness:1.5px}
+#plans .plan-price b{font-size:clamp(23px,2.3vw,30px);letter-spacing:-.04em;color:white}
+#plans .plan-price small{
+  padding:5px 8px;border-radius:7px;background:var(--light);color:#0b1129;
+  font-size:11px;font-weight:800;letter-spacing:.02em;white-space:nowrap
+}
+#plans .plan-price span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 #plans .choices ul{border-top:1px solid #ffffff29;padding:11px 0 0;margin:14px 0 21px;list-style:none;line-height:1.42}
 #plans .choices li:before{color:var(--light)}
 #plans .choices button{background:var(--light);color:#0b1129;font-weight:740;font-size:15px}
@@ -186,7 +197,8 @@ html body>header .nav-scroll{background:#ffffff0e!important;padding:4px;overflow
 html body>header .nav-scroll button{color:#e8edff;white-space:normal;border-radius:8px}
 html body>header .nav-scroll button:hover{background-color:#ffffff24}
 html body>header #btn-dark-mode{background:#292e4e;color:white}
-html body>header #change-plan{background:#394673;color:white}
+html body>header #sp-pill button{background:#394673;color:white}
+html body>header #sp-pill button:hover{background:#48598c}
 html body>header .nav-scroll button.bg-amber-500,html body #sp-kban .kseg button.on {
   background:linear-gradient(113deg,#9edbff,#d5beff)!important;color:#0c1132!important
 }
@@ -480,7 +492,7 @@ body.exam-locked>header>div>div:last-child::after{display:none}
   body>header>div>div:last-child::after{display:none}
 }
 @media(max-width:600px){
-  body:not(.exam-locked)>header #change-plan,body:not(.exam-locked)>header #btn-dark-mode{flex:1 1 auto}
+  body:not(.exam-locked)>header :is(#sp-pill,#sp-pill button,#btn-dark-mode){flex:1 1 auto}
 }
 
 /* Two equal tab hit areas, with a separate unclickable orbit between them. */
@@ -578,7 +590,6 @@ body:not(.dark-mode) main>.particle-stream .nucleus::after,
 body:not(.dark-mode) main>.particle-stream .nucleus>i{
   border-color:#3931bc #b731b6 #3772cc #319bbb;
 }
-#sp-pill button{color:#17203d}
 html[data-motion=still] :is(.nucleus,.nucleus>i,.particle-stream,.nav-scroll,.nav-scroll button,.kseg button),
 html[data-motion=still] :is(.particle-stream,.nucleus,.nav-scroll,.nav-scroll button,.kseg button,body>header>div>div:last-child)::before,
 html[data-motion=still] :is(.particle-stream,.nucleus,.nav-scroll,.nav-scroll button,.kseg button,body>header>div>div:last-child)::after,

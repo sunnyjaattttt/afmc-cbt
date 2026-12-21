@@ -31,7 +31,7 @@ platform.css adds tokens, two palettes, responsive comparison cards, focus outli
 
 ### 2 · Plan selection implemented
 
-Fresh entry shows three plan cards and remembers the selection. Active attempts take precedence. Navigation, paper selection and report filters use Platform. This is client-side feature selection, not server authorization. Audit legacy secondary actions before release.
+First entry and successful logout show the three plan cards. Reloads reuse a saved selection on the same site and browser. Active attempts take precedence. Navigation, paper selection and report filters use Platform. This is client-side feature selection. Audit legacy secondary actions before release.
 
 ### 3 · Exam work in progress
 
@@ -82,3 +82,9 @@ Replaced the repeated subject cards inside study views with 20 purpose-specific 
 - node tests/scenes.cjs passed for 20 unique designs, local SVG references, subject changes and PNG dimensions. The static gallery is at tests/scenes.html.
 - Simulated Commander, Warrior and Cadet checks passed, including the Pro/Plus switch, notes filters, exam entry, answers, expiry and review. Verified 38 offline assets. Real-device launcher refresh and frame rate still need on-device verification.
 - Chrome preview showed separate Mistakes, Notes, Analytics and other artwork, including the new S mark. The isolated header fixture passed 320, 360, 375, 390, 412, 430, 768, 1024 and 1440 px. Kept the formula orbit inside the banner for an entire revolution and synchronized the falling sand with the lower chamber.
+
+### 2 and 12 · Keep the plan until logout
+
+- Restored the existing selection at startup and replaced Change Plan with Logout. Successful Firebase sign-out clears the plan and access cache while keeping local study data. A failed sign-out keeps the selection and allows retry. Cache v73 includes the changed scripts and styles.
+- Added crossed-out originals and calculated 90% discounts for Commander (₹24,000 to ₹2,400), Warrior (₹12,000 to ₹1,200) and Cadet (₹8,000 to ₹800). Prices are for display only. No billing or account entitlements changed.
+- Passed node tests/plans.cjs with simulated authentication, tests/recovery.cjs, tests/scenes.cjs, the three simulated study flows and the offline cache check. Updated tests/viewport.html to check the discount badge and price layout. Live signed-in testing with a real account remains pending.

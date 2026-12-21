@@ -4,17 +4,39 @@ const Platform = (() => {
   const remaining = (now=Date.now()) => Math.max(0,Math.ceil((neetTarget-now)/1000));
   const plans = {
     commander: ['Commander','Complete preparation','All tools for tests, revision and interview practice.',
-      ['Pro Tests','Plus Tests','Mini Tests','Analytics','Mistakes','English Learning','Short Notes','Prep & Focus','Vault & Strategy']],
+      ['Pro Tests','Plus Tests','Mini Tests','Analytics','Mistakes','English Learning','Short Notes','Prep & Focus','Vault & Strategy'],24000,2400],
     warrior: ['Warrior','Full-paper practice','Build speed and accuracy with timed mock exams.',
-      ['Pro Tests','Mini Tests','Analytics','Mistakes']],
+      ['Pro Tests','Mini Tests','Analytics','Mistakes'],12000,1200],
     cadet: ['Cadet','Chapter practice','Strengthen individual chapters at your own pace.',
-      ['Plus Tests','Analytics','Mistakes']]
+      ['Plus Tests','Analytics','Mistakes'],8000,800]
   };
   const $ = id => document.getElementById(id);
   const get = key => {try{return localStorage.getItem(key)}catch{return null}};
   const key='afmc_plan_selection_v1';
-  let selected=get(key);
-  if(!Object.hasOwn(plans,selected)) selected='commander';
+  function savedPlan(){
+    const id=get(key);
+    if(Object.hasOwn(plans,id))return id;
+    try{
+      const fallback=sessionStorage.getItem(key);
+      if(Object.hasOwn(plans,fallback))return fallback;
+    }catch{}
+    return null;
+  }
+  function clearPlanOnLogout(){
+    try{sessionStorage.removeItem(key)}catch{}
+    try{localStorage.removeItem(key)}catch{}
+  }
+  const previous=savedPlan();
+  let selected=previous || 'commander';
+  const rupees=value=>'₹'+value.toLocaleString('en-IN');
+  function price(original,current){
+    const discount=Math.round((original-current)*100/original);
+    return `<div class="plan-price" role="group" aria-label="Price in Indian rupees">
+      <s><span>Original price </span>${rupees(original)}</s>
+      <b><span>Discounted price </span>${rupees(current)}</b>
+      <small>${discount}% OFF</small>
+    </div>`;
+  }
   let saved;
   try{saved=JSON.parse(get('fts_suite_14_state_v2'))}catch{}
   const running=saved?.tests?.[saved.activeTestId];
@@ -55,22 +77,26 @@ const Platform = (() => {
           <div>
             <div class="eyebrow">NEET 2027 &nbsp; / &nbsp; AFMC</div>
             <h1 id="plan-heading">Choose your <em>study plan</em></h1>
-            <p>Switch anytime. Your progress stays on this device.</p>
+            <p>Log out to change plans. Your progress stays on this device.</p>
           </div>
           <div class="orbit-slot" aria-hidden="true"></div>
         </div>
         <div class="choices">`+
-      Object.entries(plans).map(([id,[name,lead,description,modules]],i)=>
+      Object.entries(plans).map(([id,[name,lead,description,modules,original,current]],i)=>
       `<article class="${id}" data-chosen="${id===selected}"><header><svg aria-hidden="true" viewBox="0 0 24 24"><path d="${icons[i]}"/></svg><small>0${i+1} / 03</small></header>
       <h2>AFMC ${name}</h2><strong>${lead}</strong><p>${description}</p>
+      ${price(original,current)}
       <ul>${modules.map(m=>'<li>'+m+'</li>').join('')}</ul>
       <button data-plan="${id}">Choose ${name} <span aria-hidden="true">→</span></button></article>`).join('')+'</div></div>';
     dialog.oncancel=e=>e.preventDefault();
     dialog.onclick=e=>{
       const id=e.target.closest('button')?.dataset.plan;
-      if(!id)return;
-      selected=id;
-      try{localStorage.setItem(key,id)}catch{}
+      if(!Object.hasOwn(plans,id))return;
+      // A second tab may have made the choice while this dialog was open.
+      selected=savedPlan() || id;
+      try{localStorage.setItem(key,selected)}catch{
+        try{sessionStorage.setItem(key,selected)}catch{}
+      }
       dialog.close();dialog.remove();start();
     };
     document.body.append(dialog);dialog.showModal();
@@ -84,17 +110,18 @@ const Platform = (() => {
       else b.textContent=id==='tests'&&selected!=='commander'?plans[selected][3][0]:routes[id];
     }
     if (selected!=='commander')nav.append($('tab-mistakes'));
-    const change=document.createElement('button');
-    change.id='change-plan';change.textContent='Change Plan';
-    change.onclick=()=>{if(!state.examStarted||state.submitted)location.reload()};
-    nav.after(change);
     document.body.dataset.plan=selected;
     document.querySelector('header h1').parentElement.parentElement.innerHTML='<strong>Sunny Prep</strong><p>AFMC '+plans[selected][0]+'</p><span hidden id="hdr-test-title"></span><span hidden id="hdr-test-badge"></span>';
     if(!recovering)suiteState.view='tests';
   }
   if(get('afmc_cbt_dark_v1')!=='0')document.body.classList.add('dark-mode');
-  if(recovering){if(!allows(saved.activeTestId))selected='commander';start()}else choose();
-  return {can,allows,setup,title,pro,remaining,get plan(){return selected}};
+  window.addEventListener('storage',event=>{
+    if(event.key===key && !document.body.classList.contains('exam-locked'))location.reload();
+  });
+  if(previous || recovering)start();
+  else choose();
+  return {can,allows,setup,title,pro,remaining,clearPlanOnLogout,
+    get plan(){return selected},get planName(){return 'AFMC '+plans[selected][0]}};
 })();
 
 (() => {
