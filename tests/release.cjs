@@ -55,7 +55,7 @@ async function checkCache(path) {
   await dispatch('message',{data:{type:'GET_CACHE_INFO'},ports:[{postMessage(msg){info=msg}}]});
   assert.equal(info.version,name);
 }
-async function checkUpgrade() {
+async function checkUpgrade(initial) {
   const requests=[],events={},routes=[];
   const reg={addEventListener(){},update(){}};
   const worker=v=>({state:'activated',postMessage(msg,[port]){
@@ -63,12 +63,22 @@ async function checkUpgrade() {
     port.postMessage({version:'afmc-neet-cbt-16-v'+v});
   }});
   reg.active=worker(61);
-  const sw={addEventListener(type,cb){events[type]=cb},register:async url=>{requests.push(url);return reg}};
+  const sw={controller:initial?worker(initial):null,addEventListener(type,cb){events[type]=cb},register:async url=>{requests.push(url);return reg}};
   const run=update.split('<script>')[1].split('</script>')[0];
   await vm.runInNewContext(run,{navigator:{serviceWorker:sw},document:{documentElement:{dataset:{release:version}}},
     location:{replace:url=>routes.push(url)},setTimeout(){},clearTimeout(){},MessageChannel});
   await new Promise(resolve=>setImmediate(resolve));
+  if (!initial) {
+    assert.deepEqual(requests,[]);
+    assert.deepEqual(routes,['./?release='+version]);
+    return;
+  }
   assert.deepEqual(requests,['./sw.js']);
+  if (initial===version) {
+    await new Promise(resolve=>setTimeout(resolve,20));
+    assert.deepEqual(routes,['./?release='+version]);
+    return;
+  }
   assert.deepEqual(routes,[]);
   sw.controller=worker(version);
   events.controllerchange();
@@ -78,6 +88,8 @@ async function checkUpgrade() {
 (async()=>{
   await checkCache('/afmc-cbt/');
   await checkCache('/');
-  await checkUpgrade();
+  await checkUpgrade(null);
+  await checkUpgrade('61');
+  await checkUpgrade(version);
   console.log('Release '+version+' passed for Pages and Workers, stale shell rejection and v61 upgrade.');
 })().catch(error=>{console.error(error);process.exitCode=1});

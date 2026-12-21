@@ -32,7 +32,9 @@
     const workers = navigator.serviceWorker;
     const target = Number(document.documentElement.dataset.release);
     const open = () => location.replace('./?release='+target);
-    if (!workers) return open();
+    // A clean browser already receives the latest page from the network.
+    // Do not block the sign-in screen on a full offline install.
+    if (!workers?.controller) return open();
     const fail = () => {
       document.getElementById('status').textContent =
         'The update is taking longer than expected. Check your connection and try again.';
@@ -62,6 +64,7 @@
     }
     try {
       workers.addEventListener('controllerchange', () => check(workers.controller));
+      check(workers.controller);
       const registration = await workers.register('./sw.js', {updateViaCache:'none'});
       registration.addEventListener('updatefound', () => check(registration.installing));
       check(registration.installing || registration.waiting || registration.active);
