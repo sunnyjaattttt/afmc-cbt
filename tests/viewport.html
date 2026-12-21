@@ -39,6 +39,7 @@
   document.getElementById('panel').append(frame);
   await loaded;
   const doc=frame.contentDocument;
+  await doc.fonts.ready;
   if(!streams&&!doc.querySelector('#plans[open]')){
     report.textContent='Skipped. The plan selector is not active.';
     return;
@@ -50,16 +51,30 @@
   const cards=[...plan.querySelectorAll('article')];
   const choices=[...plan.querySelectorAll('button[data-plan]')];
   const regions=[...plan.querySelectorAll(streams?'.study-brand,.nav-scroll,#sp-kban,#test-finder,.filters,.particle-stream':'h1,.orbit-slot')];
+  // Keep the entire sample in the observer's field of view, even when
+  // its width pushes the frame below the running report on a phone.
+  if(streams)frame.style.cssText='position:fixed;top:0;left:0;margin:0;transform-origin:0 0';
   for(const width of widths){
     frame.width=width;
+    if(streams)frame.style.transform='scale('+Math.min(1,innerWidth/width,innerHeight/frame.height)+')';
     await settle();
     const errors=[];
     if(plan.scrollWidth>plan.clientWidth+1 || doc.documentElement.scrollWidth>width+1)errors.push('scroll width');
     if(!streams&&(cards.length!==3||choices.length!==3))errors.push('number of plans');
-    const buttons=[...plan.querySelectorAll('button')];
+    const buttons=[...plan.querySelectorAll(streams?'button,input,select':'button')];
     for(const item of [...buttons,...cards,...regions]){
       const box=rect(item);
-      if(box.left<-.5 || box.right>width+.5 || box.width===0 || item.scrollWidth>item.clientWidth+1 && !item.matches('.orbit-slot,.particle-stream'))errors.push('bounds '+item.tagName);
+      const label=item.id||item.className||item.textContent.slice(0,20)||item.tagName;
+      // Transformed light beams contribute to scrollWidth, even when
+      // clipped. Check the actual label and control boundaries instead.
+      if(box.left<-.5 || box.right>width+.5 || box.width===0 ||
+        (!streams && !item.matches('.orbit-slot') && item.scrollWidth>item.clientWidth+1))errors.push('bounds '+label);
+      if(streams && item.matches('button') && item.textContent.trim()){
+        const range=doc.createRange();
+        range.selectNodeContents(item);
+        const text=rect(range);
+        if(text.left<box.left-.5||text.right>box.right+.5||text.top<box.top-.5||text.bottom>box.bottom+.5)errors.push('clipped '+label);
+      }
     }
     for(const [i,button] of buttons.entries()){
       const a=rect(button);
@@ -79,6 +94,7 @@
     report.textContent+=width+' px · '+(errors.length?errors.join(', '):'PASS')+'\n';
   }
   frame.width=streams?658:390;
+  frame.removeAttribute('style');
   for(const width of widths){
     const b=document.createElement('button');
     b.textContent=width;

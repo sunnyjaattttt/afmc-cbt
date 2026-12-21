@@ -524,12 +524,15 @@ html body #test-finder{
 #test-finder input{
   flex:1 1 184px;min-width:0;font-size:16px;
   border:1px solid #d4deff8a;border-radius:10px;padding:10px 12px;
-  background:#fffffff2;color:#141c38;
+  background:#fffffff2;color:#141c38;transition:box-shadow .16s;
 }
-body.dark-mode #test-finder input{background:#0a112bea!important}
+body.dark-mode #test-finder input{background:#0a112bea!important;color:#f2f6ff!important}
 #test-finder input::placeholder{color:#55607c}
 body.dark-mode #test-finder input::placeholder{color:#c2cee1}
-#test-finder output{font-size:14px;font-weight:650;text-shadow:0 1px 4px #0c122a}
+#test-finder output{
+  font-size:14px;font-weight:650;text-shadow:0 1px 4px #0c122a;
+  background:#091431a6;color:#fff;padding:4px 8px;border-radius:8px;
+}
 #test-finder button{padding:7px 16px;background:#263762eb;color:white;border:1px solid #bcecff75;border-radius:10px;font-weight:650}
 #test-finder button:hover,#sp-kban .kseg button:not(.on):hover{background:#394884}
 @media(max-width:520px){
