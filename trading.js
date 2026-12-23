@@ -1,8 +1,8 @@
 /* Sunny Prep - Trading Corner: beginner-friendly, educational only (no advice, no real money). */
 (function () {
   'use strict';
-  var ov = null, sec = 'basics', sim = null, timer = 0, KEY = 'sp_trade_sim_v1', QK = 'sp_trade_quiz_v1';
-  var SECS = [['basics', 'Basics'], ['candle', 'Candles'], ['words', 'Shabd'], ['risk', 'Risk'], ['sim', 'Practice'], ['quiz', 'Quiz']];
+  var ov = null, sec = 'learn', sim = null, timer = 0, KEY = 'sp_trade_sim_v1', QK = 'sp_trade_quiz_v1';
+  var SECS = [['learn', 'Seekho'], ['sim', 'Practice'], ['tools', 'Tools'], ['words', 'Shabd'], ['quiz', 'Quiz']];
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function inr(n) { return '₹' + Math.round(n).toLocaleString('en-IN'); }
   var CSS = '#sp-trade{position:fixed;inset:0;z-index:9000;background:linear-gradient(160deg,#07101f,#0d1b2e 55%,#10261f);color:#e8eefc;overflow:auto;-webkit-overflow-scrolling:touch;font-family:system-ui,sans-serif}' +
@@ -24,42 +24,149 @@
     '#sp-trade .kv{display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-bottom:1px dashed #ffffff22}' +
     '#sp-trade .qo{display:block;width:100%;text-align:left;margin:6px 0;padding:11px;border-radius:12px;border:1px solid #ffffff2a;background:#ffffff0d;color:#fff;font-size:14px;cursor:pointer}' +
     '#sp-trade .qo.y{background:#16a34a55;border-color:#4ade80}#sp-trade .qo.n{background:#dc262655;border-color:#f87171}' +
-    '#sp-trade input{box-sizing:border-box}#sp-trade canvas{width:100%;height:260px;border-radius:12px;background:#050b16;display:block}' +
+    '#sp-trade input{box-sizing:border-box;width:100%;padding:9px;margin-top:3px;border-radius:10px;border:1px solid #ffffff33;background:#0003;color:#fff;font-size:15px}#sp-trade label{font-size:13px;color:#cfe0ff}#sp-trade .lc{display:flex;align-items:center;gap:12px;width:100%;margin:8px 0;padding:12px;border-radius:14px;border:1px solid #ffffff24;background:#ffffff0f;color:#fff;font-size:15px;cursor:pointer}#sp-trade canvas{width:100%;height:260px;border-radius:12px;background:#050b16;display:block}' +
     '#sp-trade .pl{font-weight:900;font-size:22px}.up{color:#4ade80}.dn{color:#f87171}';
   function css() { if (document.getElementById('sp-trade-css')) return; var s = document.createElement('style'); s.id = 'sp-trade-css'; s.textContent = CSS; document.head.appendChild(s); }
 
-  // ---------- content
-  function basics() {
-    return '<div class="cd warn"><h2>⚠️ Pehle ye padho</h2>Ye sirf <b>seekhne ke liye</b> hai, koi paisa lagane ki salah nahi. SEBI ki study ke mutabik zyada-tar naye traders (khaaskar F&amp;O me) paisa gawate hain. NEET ki taiyari pehle, trading baad me. <b>Jo paisa khone se dikkat ho, wo kabhi mat lagao.</b> Yahan ka simulator <b>nakli paise</b> se chalta hai.</div>' +
-      '<div class="cd"><h2>Trading kya hai?</h2>Kisi cheez (share, gold, crypto) ko <b>sasta kharidkar mehnga bechna</b> (ya mehnge par becha, sasta par wapas kharida) aur beech ka fark kamana. Jaise sabzi mandi me aaloo sasta uthana aur shaam ko thoda mehnga bechna.</div>' +
-      '<div class="cd"><h2>Share kya hota hai?</h2>Kisi company ka chhota sa <b>hissa</b>. Company badhti hai to hissa mehnga, giri to sasta. Company ke profit ka kuch part (dividend) bhi mil sakta hai.</div>' +
-      '<div class="cd"><h2>Trading vs Investing</h2><div class="kv"><span><b>Trading</b></span><span>din / hafte ka khel, risk zyada</span></div><div class="kv"><span><b>Investing</b></span><span>saalon ka plan, risk kam</span></div>Beginner ke liye pehle <b>investing ya SIP</b> samajhna behtar hai. Intraday aur F&amp;O me sabse zyada nuksan hota hai.</div>' +
-      '<div class="cd"><h2>Paisa kahan se aata hai?</h2>Ek taraf ka khareedar aur dusri taraf ka bechne wala hota hai. Price <b>demand aur supply</b> se chalta hai. Khabar, results, economy aur logon ka darr/lalach price hilate hain.</div>' +
-      '<div class="cd"><h2>Kahan se shuru kare?</h2><b>1)</b> Pehle yahan Practice me nakli paise se 2 hafte khelo. <b>2)</b> 18 saal ke baad Demat account (SEBI registered broker). <b>3)</b> Pehle sirf ek-do bade, bharose ke stock ya index fund. <b>4)</b> Chhota paisa, bina udhaar ke. <b>5)</b> "Guaranteed return" wale Telegram/Instagram tips se door raho, ye zyada-tar scam hote hain.</div>';
+  // ---------- content: zero-se-hero course
+  var PK = 'sp_trade_prog_v1';
+  function prog() { try { return JSON.parse(localStorage.getItem(PK)) || {}; } catch (e) { return {}; } }
+  function setDone(id) { var p = prog(); p[id] = 1; try { localStorage.setItem(PK, JSON.stringify(p)); } catch (e) {} }
+  var inrf = function (n) { return '₹' + Math.round(n).toLocaleString('en-IN'); };
+  function box(t, h, cls) { return '<div class="cd ' + (cls || '') + '">' + (t ? '<h2>' + t + '</h2>' : '') + h + '</div>'; }
+  function svgCandles(list, w, h) { // list of [o,hi,lo,c] in 0..100
+    var n = list.length, bw = w / n, o = '<svg viewBox="0 0 ' + w + ' ' + h + '" width="100%" style="max-width:' + w + 'px;background:#050b16;border-radius:12px">';
+    list.forEach(function (k, i) { var up = k[3] >= k[0], col = up ? '#22c55e' : '#ef4444', cx = i * bw + bw / 2, Y = function (v) { return h - 8 - v / 100 * (h - 16); };
+      o += '<line x1="' + cx + '" x2="' + cx + '" y1="' + Y(k[1]) + '" y2="' + Y(k[2]) + '" stroke="' + col + '" stroke-width="2"/><rect x="' + (cx - bw * .25) + '" y="' + Y(Math.max(k[0], k[3])) + '" width="' + bw * .5 + '" height="' + Math.max(2, Math.abs(Y(k[0]) - Y(k[3]))) + '" fill="' + col + '"/>'; });
+    return o + '</svg>';
+  }
+  function pat(name, list, txt) { return '<div style="margin:10px 0"><b style="color:#fde68a">' + name + '</b>' + svgCandles(list, 220, 110) + '<div style="font-size:14px">' + txt + '</div></div>'; }
+  function inflationBars() {
+    var o = '<div style="margin:8px 0">', y = [0, 5, 10, 20, 30]; y.forEach(function (t) { var v = 100 / Math.pow(1.06, t); o += '<div class="kv"><span>' + (t ? t + ' saal baad' : 'Aaj') + '</span><span style="flex:1;margin:0 10px;align-self:center"><i style="display:block;height:12px;border-radius:6px;background:linear-gradient(90deg,#fbbf24,#f97316);width:' + v + '%"></i></span><b>₹' + Math.round(v) + '</b></div>'; });
+    return o + '</div><small style="opacity:.7">(6% mehengai maan kar. Sirf samjhane ka example.)</small>';
+  }
+  function orderBook() {
+    return '<svg viewBox="0 0 300 175" width="100%" style="max-width:340px;background:#050b16;border-radius:12px"><text x="150" y="14" fill="#fff" font-size="11" text-anchor="middle">Ek share ke liye order list</text>' +
+      [['₹103', 30, 1], ['₹102', 60, 1], ['₹101', 90, 1]].map(function (r, i) { return '<rect x="152" y="' + (22 + i * 20) + '" width="' + r[1] + '" height="16" fill="#ef4444aa"/><text x="148" y="' + (35 + i * 20) + '" fill="#fca5a5" font-size="11" text-anchor="end">' + r[0] + ' (bechne wale)</text>'; }).join('') +
+      '<line x1="10" x2="290" y1="84" y2="84" stroke="#fde68a" stroke-dasharray="4 3"/><text x="150" y="98" fill="#fde68a" font-size="10" text-anchor="middle">Price yahan hota hai</text>' +
+      [['₹100', 90], ['₹99', 60], ['₹98', 30]].map(function (r, k) { return '<rect x="' + (148 - r[1]) + '" y="' + (106 + k * 20) + '" width="' + r[1] + '" height="16" fill="#22c55eaa"/><text x="152" y="' + (119 + k * 20) + '" fill="#86efac" font-size="11">' + r[0] + ' (khareedne wale)</text>'; }).join('') + '</svg>';
+  }
+  function srChart() {
+    var pts = [[10, 100], [50, 60], [90, 85], [130, 50], [170, 80], [210, 40], [250, 62], [290, 28]];
+    return '<svg viewBox="0 0 300 130" width="100%" style="max-width:340px;background:#050b16;border-radius:12px"><line x1="0" x2="300" y1="40" y2="40" stroke="#f87171" stroke-dasharray="5 4"/><text x="4" y="35" fill="#f87171" font-size="10">Resistance (chhat)</text><line x1="0" x2="300" y1="100" y2="100" stroke="#4ade80" stroke-dasharray="5 4"/><text x="4" y="114" fill="#4ade80" font-size="10">Support (zameen)</text><polyline fill="none" stroke="#93c5fd" stroke-width="2.5" points="' + pts.map(function (p) { return p.join(','); }).join(' ') + '"/></svg>';
+  }
+  function trendChart(up) {
+    var p = up ? '10,110 50,80 80,95 120,60 150,75 200,35 230,48 285,15' : '10,15 50,45 80,32 120,70 150,58 200,95 230,82 285,115';
+    return '<svg viewBox="0 0 300 130" width="100%" style="max-width:300px;background:#050b16;border-radius:12px"><polyline fill="none" stroke="' + (up ? '#22c55e' : '#ef4444') + '" stroke-width="3" points="' + p + '"/></svg>';
+  }
+  var LESSONS = [
+    { id: 'l1', ic: '🤔', t: 'Paisa aur mehengai (kyun seekhe?)', m: 3, h: function () {
+      return box('Ek sach', 'Aaj ₹100 se jo cheez aati hai, <b>10 saal baad usse kam</b> aayegi, kyunki cheezein mehengi hoti jati hain. Isse <b>mehengai (inflation)</b> kehte hain. Bank me paisa rakhne se thoda byaaj milta hai, par kai baar mehengai usse tez hoti hai.') +
+        box('₹100 ki value (6% mehengai par)', inflationBars()) +
+        box('Isliye?', 'Log paisa aisi jagah lagate hain jahan wo mehengai se tez badh sake: <b>shares, mutual funds, gold, property</b>. Par isme <b>risk</b> bhi hota hai. Is course me hum dono samjhenge: kamai ka mauka aur nuksan ka khatra.');
+    }, q: ['Mehengai badhne se paise ki value kya hoti hai?', ['Badhti hai', 'Kam hoti hai', 'Wahi rehti hai', 'Double hoti hai'], 1, 'Mehengai badhne par wahi ₹ kam cheezein khareed pata hai.'] },
+    { id: 'l2', ic: '🏢', t: 'Share kya hota hai?', m: 3, h: function () {
+      return box('Pizza ka example 🍕', 'Maan lo ek company ek bade pizza jaisi hai. Wo pizza <b>1,000 tukdon</b> me kat gaya. Har tukda ek <b>share</b> hai. Agar tumne 10 tukde khareede, to tum us company ke <b>chhote se maalik</b> ho.') +
+        box('Price kyun badalta hai?', '• Company acchi chali, profit badha: log us hisse ko <b>kharidna</b> chahte hain, price <span class="up">badhta</span> hai.<br>• Kharab khabar, nuksan: log <b>bechte</b> hain, price <span class="dn">girta</span> hai.<br>Yaani price = logon ki <b>maang aur supply</b>.') +
+        box('Tumhe kamai kaise?', '<b>1) Price badhne se:</b> ₹100 me liya, ₹120 me becha, ₹20 profit.<br><b>2) Dividend:</b> kuch companies profit ka hissa deti hain.') +
+        box('Nuksan kaise?', 'Price gir jaye to tumhara hissa sasta ho jata hai. Company band ho jaye to share zero tak ja sakta hai. Isliye <b>risk</b> hai.', 'warn');
+    }, q: ['Share ka matlab?', ['Company ka chhota hissa', 'Bank ka byaaj', 'Government ka tax', 'Ek loan'], 0, 'Share company ka ek chhota ownership hissa hota hai.'] },
+    { id: 'l3', ic: '🏪', t: 'Market kaise chalta hai?', m: 4, h: function () {
+      return box('Stock exchange = mandi', 'India me do badi exchange hain: <b>NSE</b> aur <b>BSE</b>. Wahan khareedne wale (buyers) aur bechne wale (sellers) milte hain. <b>Samay:</b> Somvaar se Shukravaar, <b>9:15 AM se 3:30 PM</b>. Shani-Ravivaar aur holiday band.') +
+        box('Price kaun tay karta hai?', orderBook() + '<div style="margin-top:8px">Khareedne wale <b>kam price</b> par lena chahte hain, bechne wale <b>zyada price</b> par dena. Jab dono ek price par maan jaye, tab <b>trade</b> hota hai, wahi price chart par dikhta hai.</div>') +
+        box('Index (Nifty / Sensex)', '<b>Nifty 50</b> (NSE) aur <b>Sensex</b> (BSE) top companies ke group ka score hai. Index upar = zyada-tar badi companies upar. Ye pure market ka <b>thermometer</b> hai.') +
+        box('Circuit', 'Ek din me price ek limit (jaise 5%, 10%, 20%) se zyada upar/neeche nahi ja sakta. Isse bahut tez girne se roka jata hai.');
+    }, q: ['Market ka time (India)?', ['24 ghante', '9:15 AM se 3:30 PM, Mon-Fri', 'Sirf Sunday', '10 AM se 10 PM'], 1, 'NSE/BSE me equity trading 9:15 se 3:30, hafte ke din.'] },
+    { id: 'l4', ic: '📝', t: 'Shuru kaise kare (Demat, broker)', m: 3, h: function () {
+      return box('Zaroori cheezein', '<b>1. Demat account:</b> shares rakhne ka digital locker.<br><b>2. Trading account:</b> kharid-bech karne ke liye.<br><b>3. Bank account</b> (link hoga).<br><b>4. Documents:</b> Aadhaar, PAN, bank detail, photo. Online KYC hota hai.') +
+        box('Broker kaun?', 'Zerodha, Groww, Upstox, Angel One jaise <b>SEBI registered</b> brokers. Pehle check karo: SEBI registration number, fees, aur app review.') +
+        box('Age', '18 saal se kam ho to apna account nahi khulta. Parents ke saath (guardian ke naam par minor demat) khul sakta hai. Abhi tum practice yahin karo.') +
+        box('Fees', 'Brokerage, tax (jaise STT) aur kuch charges lagte hain. Chhote trade me charges bhi bada hissa kha sakte hain.', 'warn');
+    }, q: ['Demat account kis liye hota hai?', ['Shares digital rakhne', 'Loan lene', 'Tax bharne', 'Bank ATM'], 0, 'Demat me shares electronic form me jama rehte hain.'] },
+    { id: 'l5', ic: '🕯️', t: 'Candlestick padhna', m: 5, h: function () {
+      return box('Ek candle = ek time ki kahani', 'Har candle 4 cheezein batati hai: <b>Open, High, Low, Close</b>. Green = price badha (Close &gt; Open). Red = gira.' + '<div class="row" style="text-align:center;margin-top:8px"><div>' + candleSvg(true) + '<div class="up"><b>Green</b></div></div><div>' + candleSvg(false) + '<div class="dn"><b>Red</b></div></div></div>') +
+        box('4 aasaan patterns', pat('Doji (confusion)', [[50, 80, 20, 51]], 'Open aur Close lagbhag barabar. Khareedne aur bechne wale barabar, aage badla aa sakta hai.') + pat('Hammer (neeche se ulta)', [[60, 62, 10, 63]], 'Neeche ki lambi wick: sellers ne dabaya par buyers ne wapas upar utha diya. Girawat ke baad aaye to upar ka ishara.') + pat('Shooting star (upar se ulta)', [[40, 90, 38, 38]], 'Upar ki lambi wick: upar jakar wapas gir gaya. Badhat ke baad aaye to girne ka ishara.') + pat('Bullish engulfing', [[60, 62, 40, 42], [38, 70, 36, 68]], 'Chhoti red ke baad badi green jo usse "nigal" le. Khareedaron ka zor badh gaya.')) +
+        box('Dhyan', 'Koi bhi pattern 100% kaam nahi karta. Ye sirf <b>probability</b> batate hain. Hamesha stop-loss ke saath.', 'warn');
+    }, q: ['Red candle ka matlab?', ['Close, Open se neeche', 'Close, Open se upar', 'Market band', 'Dividend mila'], 0, 'Red candle me price us time me gira.'] },
+    { id: 'l6', ic: '📈', t: 'Trend, Support, Resistance', m: 4, h: function () {
+      return box('Trend', '<div class="row" style="text-align:center"><div>' + trendChart(true) + '<div class="up"><b>Uptrend</b><br>highs aur lows upar</div></div><div>' + trendChart(false) + '<div class="dn"><b>Downtrend</b><br>highs aur lows neeche</div></div></div><div style="margin-top:8px">Kehte hain: <i>trend is your friend</i>. Chaal ke saath chalo, uske khilaf nahi.</div>') +
+        box('Support aur Resistance', srChart() + '<div style="margin-top:8px"><b>Support:</b> jahan price baar-baar ruk kar upar mudta hai (zameen).<br><b>Resistance:</b> jahan baar-baar ruk kar neeche aata hai (chhat).<br>Chhat toot jaye (breakout) to wo naya support ban sakta hai.</div>') +
+        box('Volume', 'Kitne share bike. Bade move ke saath <b>zyada volume</b> ho to move mazboot maana jata hai.');
+    }, q: ['Support kya hai?', ['Price ki "zameen" jahan se wo mud sakta hai', 'Broker ka charge', 'Price ki "chhat"', 'Tax'], 0, 'Support wo level hai jahan khareedar aakar price ko girne se rokte hain.'] },
+    { id: 'l7', ic: '🧾', t: 'Orders: Market, Limit, Stop-loss', m: 4, h: function () {
+      return box('Market order', 'Jo price abhi chal raha hai, usi par turant kharid/bech. <b>Fayda:</b> turant ho jata hai. <b>Nuksan:</b> price thoda upar-neeche mil sakta hai.') +
+        box('Limit order', 'Tum price tay karte ho: "Mai ₹100 par hi lunga." Tabhi hoga jab price wahan aaye. <b>Fayda:</b> price par control. <b>Nuksan:</b> hota hi nahi agar price na aaye.') +
+        box('Stop-loss order (SL)', 'Pehle se tay exit. Example: ₹100 par kharida, SL ₹97. Price 97 tak gira to apne aap bik jata hai. Tum ₹3 se zyada nahi khoge. <b>Ye sabse zaroori order hai.</b>', 'ok') +
+        box('Target', 'Profit lene ka level, jaise ₹106. Risk ₹3, reward ₹6 = <b>1:2</b> risk-reward.');
+    }, q: ['Stop-loss kis liye?', ['Nuksan limit karne', 'Profit double karne', 'Tax bachane', 'Fees kam karne'], 0, 'SL se pehle se tay hota hai ki zyada se zyada kitna nuksan sahenge.'] },
+    { id: 'l8', ic: '🛡️', t: 'Risk management (sabse zaroori)', m: 5, h: function () {
+      return box('Golden rules', '<b>1. 1% rule:</b> ek trade me total paise ka 1-2% se zyada risk nahi.<br><b>2. Hamesha stop-loss.</b><br><b>3. Risk:Reward kam se kam 1:2.</b><br><b>4. Udhaar ya padhai ke paise nahi.</b><br><b>5. Sab ek hi stock me nahi.</b><br><b>6. Nuksan ko double karke wapas kamane ki koshish nahi</b> (revenge trading).', 'ok') +
+        box('Math ka sach', '50% nuksan ho gaya to wapas pahunchne ke liye <b>100%</b> chahiye (₹100 → ₹50 → wapas ₹100). Isliye <b>nuksan chhota</b> rakhna kamai badhane se zyada zaroori hai.') +
+        box('Position size', '<i>Quantity = (Capital × risk%) ÷ (Entry − SL)</i><br>Example: ₹10,000, risk 1% = ₹100. Entry ₹50, SL ₹48 → risk ₹2. Quantity = 100 ÷ 2 = <b>50</b>.<br>Neeche <b>Tools</b> tab me calculator hai.') +
+        box('Leverage / F&amp;O', 'Udhaar jaise paise se bada trade. Kamai bhi kai guna, <b>nuksan bhi</b>. SEBI ki reports me zyada-tar naye traders F&amp;O me paisa gawate hain. Shuruaat me door raho.', 'warn');
+    }, q: ['₹20,000 capital, 1% risk. Max loss ek trade me?', ['₹2,000', '₹200', '₹20', '₹5,000'], 1, '1% of 20,000 = ₹200.'] },
+    { id: 'l9', ic: '🧠', t: 'Psychology: dar aur lalach', m: 3, h: function () {
+      return box('Asli dushman: tumhara dimaag', 'Zyada-tar log analysis se nahi, <b>emotions</b> se haarte hain.') +
+        box('Common jaal', '• <b>FOMO:</b> sabko kamate dekh kar bina soche kood padna.<br>• <b>Panic selling:</b> thoda girte hi dar kar bech dena.<br>• <b>Lalach:</b> profit me hain par aur ke chakkar me ruk jana.<br>• <b>Revenge trading:</b> nuksan ke baad gusse me bada daav.<br>• <b>Overtrading:</b> bore hokar baar-baar trade.') +
+        box('Dawai', '1. Trade se <b>pehle</b> plan likho (entry, SL, target).<br>2. Plan todo mat.<br>3. Roz ke max loss ki limit (jaise 2%). Wo hit ho to <b>us din band</b>.<br>4. Trade diary rakho.<br>5. Neend aur padhai pehle.', 'ok');
+    }, q: ['FOMO kya hai?', ['Mauka chhootne ka darr', 'Ek tax', 'Ek chart pattern', 'Ek broker'], 0, 'Fear Of Missing Out: sabko kamate dekh kar bina soche kood padna.'] },
+    { id: 'l10', ic: '🚨', t: 'Scam se kaise bache', m: 3, h: function () {
+      return box('Red flags', '• "<b>Guaranteed</b> / 100% return / daily ₹5,000"<br>• Telegram / WhatsApp / Instagram "sure-shot tips"<br>• Paid "VIP group", ya "mera paisa double"<br>• Unknown app me paisa daalna<br>• Koi apna login/OTP/PAN maange<br>• Pehle chhota profit dikha kar phir bada paisa maangna', 'warn') +
+        box('Safe tareeka', '• Sirf <b>SEBI registered</b> broker/advisor (SEBI ki site par check kar sakte ho).<br>• Kisi ko OTP, password mat do.<br>• Jo samajh na aaye wahan paisa nahi.<br>• Shak ho to cybercrime.gov.in ya 1930 par complaint.', 'ok') +
+        box('Yaad rakho', 'Market me <b>koi bhi guarantee nahi</b> de sakta. Jo de raha hai wo jhooth bol raha hai.');
+    }, q: ['"100% guaranteed return" tip mile to?', ['Turant paisa lagao', 'Scam ho sakta hai, door raho', 'Dost ko bhi batao', 'Udhaar lekar lagao'], 1, 'Market me koi return guaranteed nahi hota.'] },
+    { id: 'l11', ic: '🌱', t: 'SIP aur lamba plan', m: 3, h: function () {
+      return box('SIP kya hai?', 'Har mahine ek <b>fix chhoti rakam</b> mutual fund me lagana (jaise ₹500). Isse market upar-neeche hone par bhi <b>average</b> price milta hai aur bade nuksan ka darr kam hota hai.') +
+        box('Index fund', 'Ek fund jo Nifty 50 jaisa index follow karta hai. Sasta aur diversified. Beginners ke liye aksar sabse seedha raasta mana jata hai.') +
+        box('Compounding ka jaadu', '<b>Tools</b> tab me calculator hai. Dekho time aur regular paisa kitna farak laate hain. (Maanya return sirf example hai, guarantee nahi.)', 'ok') +
+        box('Beginner ka plan', '1. Pehle padhai, career.<br>2. Chhota emergency fund.<br>3. Phir chhota SIP.<br>4. Trading chhote paise se, practice ke baad.');
+    }, q: ['SIP me kya hota hai?', ['Har mahine fix rakam lagate hain', 'Ek baar poora paisa lagate hain', 'Sirf udhaar se', 'Sirf crypto'], 0, 'SIP = Systematic Investment Plan: niyamit chhoti rakam.'] }
+  ];
+  var curL = null, lAns = -1;
+  function lessonsView() {
+    var p = prog(), done = LESSONS.filter(function (l) { return p[l.id]; }).length;
+    var o = box('', '<div style="text-align:center"><b style="font-size:18px;color:#fcd34d">Zero se Hero 🚀</b><div style="margin:4px 0 8px;font-size:14px">11 chhote lessons. Har lesson ke baad ek sawal.</div><div style="height:10px;border-radius:6px;background:#ffffff22;overflow:hidden"><i style="display:block;height:100%;width:' + Math.round(done * 100 / LESSONS.length) + '%;background:linear-gradient(90deg,#22c55e,#fcd34d)"></i></div><div style="font-size:13px;margin-top:4px">' + done + ' / ' + LESSONS.length + ' poore</div></div>', 'ok') +
+      box('', '⚠️ <b>Sirf shiksha ke liye.</b> Investment advice nahi. NEET ki padhai pehle, aur jo paisa khone se dikkat ho wo kabhi mat lagao.', 'warn');
+    LESSONS.forEach(function (l, i) { o += '<button class="lc" data-l="' + l.id + '"><span style="font-size:26px">' + l.ic + '</span><span style="flex:1;text-align:left"><b>' + (i + 1) + '. ' + l.t + '</b><br><small style="opacity:.7">' + l.m + ' min</small></span><span>' + (p[l.id] ? '✅' : '▶') + '</span></button>'; });
+    return o;
+  }
+  function lessonView() {
+    var l = LESSONS.filter(function (x) { return x.id === curL; })[0], i = LESSONS.indexOf(l), q = l.q, p = prog();
+    return '<button class="bt o" id="l-list" style="margin:6px 0">← Saare lessons</button><h2 style="margin:6px 0;font-size:20px;color:#fcd34d">' + l.ic + ' ' + (i + 1) + '. ' + l.t + '</h2>' + l.h() +
+      '<div class="cd"><h2>✅ Samjhe? Ek sawal</h2><div style="margin-bottom:6px">' + q[0] + '</div>' + q[1].map(function (o, k) { var c = lAns < 0 ? '' : k === q[2] ? ' y' : k === lAns ? ' n' : ''; return '<button class="qo' + c + '" data-o="' + k + '">' + o + '</button>'; }).join('') + (lAns >= 0 ? '<div style="margin-top:8px">' + (lAns === q[2] ? '🎉 Sahi! ' : '❌ Galat. ') + q[3] + '</div>' : '') +
+      (lAns >= 0 || p[l.id] ? '<div class="row" style="margin-top:10px">' + (i + 1 < LESSONS.length ? '<button class="bt" id="l-next">Agla lesson →</button>' : '<button class="bt" id="l-list2">Practice karo →</button>') + '</div>' : '') + '</div>';
+  }
+  function bindLessons() {
+    Array.prototype.forEach.call(ov.querySelectorAll('.lc'), function (b) { b.onclick = function () { curL = b.dataset.l; lAns = -1; draw(); ov.scrollTop = 0; }; });
+    var g = function (x) { return document.getElementById(x); };
+    if (g('l-list')) g('l-list').onclick = function () { curL = null; draw(); ov.scrollTop = 0; };
+    Array.prototype.forEach.call(ov.querySelectorAll('.qo'), function (b) {
+      if (sec !== 'learn') return;
+      b.onclick = function () { if (lAns >= 0) return; var l = LESSONS.filter(function (x) { return x.id === curL; })[0]; lAns = +b.dataset.o; if (lAns === l.q[2]) setDone(l.id); draw(); };
+    });
+    if (g('l-next')) g('l-next').onclick = function () { var i = LESSONS.map(function (x) { return x.id; }).indexOf(curL); curL = LESSONS[i + 1].id; lAns = -1; draw(); ov.scrollTop = 0; };
+    if (g('l-list2')) g('l-list2').onclick = function () { sec = 'sim'; curL = null; draw(); ov.scrollTop = 0; };
   }
   function candleSvg(up) {
     var c = up ? '#22c55e' : '#ef4444', o = up ? 150 : 70, cl = up ? 70 : 150;
-    return '<svg viewBox="0 0 120 200" width="110" height="170"><line x1="60" y1="20" x2="60" y2="185" stroke="' + c + '" stroke-width="3"/><rect x="38" y="' + Math.min(o, cl) + '" width="44" height="80" fill="' + c + '" rx="3"/>' +
-      '<text x="94" y="' + (up ? 30 : 30) + '" fill="#fff" font-size="11">High</text><text x="94" y="188" fill="#fff" font-size="11">Low</text><text x="2" y="' + (o + 4) + '" fill="#fde68a" font-size="11">Open</text><text x="2" y="' + (cl + 4) + '" fill="#fde68a" font-size="11">Close</text></svg>';
+    return '<svg viewBox="0 0 120 200" width="100" height="150"><line x1="60" y1="20" x2="60" y2="185" stroke="' + c + '" stroke-width="3"/><rect x="38" y="' + Math.min(o, cl) + '" width="44" height="80" fill="' + c + '" rx="3"/>' +
+      '<text x="90" y="30" fill="#fff" font-size="11">High</text><text x="90" y="188" fill="#fff" font-size="11">Low</text><text x="0" y="' + (o + 4) + '" fill="#fde68a" font-size="11">Open</text><text x="0" y="' + (cl + 4) + '" fill="#fde68a" font-size="11">Close</text></svg>';
   }
-  function candle() {
-    return '<div class="cd"><h2>Candlestick = ek time ki kahani</h2>Har candle (jaise 1 din ki) 4 cheezein batati hai: <b>Open</b> (shuru ka price), <b>Close</b> (ant ka price), <b>High</b> (sabse upar gaya), <b>Low</b> (sabse neeche gaya). Patli line ko <i>wick</i>, mote hisse ko <i>body</i> kehte hain.</div>' +
-      '<div class="cd"><div class="row" style="text-align:center"><div>' + candleSvg(true) + '<div class="up"><b>Green</b><br>Close &gt; Open<br>price badha</div></div><div>' + candleSvg(false) + '<div class="dn"><b>Red</b><br>Close &lt; Open<br>price gira</div></div></div></div>' +
-      '<div class="cd"><h2>Trend (chaal)</h2><b>Uptrend:</b> highs aur lows upar-upar. <b>Downtrend:</b> neeche-neeche. <b>Sideways:</b> ek range me ghoomna. Kehte hain <i>"trend is your friend"</i>. Chart ko ulta mat ghoomao.</div>' +
-      '<div class="cd"><h2>Support &amp; Resistance</h2><b>Support:</b> wo level jahan price baar-baar ruk kar upar muda (zameen). <b>Resistance:</b> jahan baar-baar ruk kar neeche aaya (chhat). Jab chhat toot jaye to wo naya support ban sakta hai.</div>' +
-      '<div class="cd"><h2>Volume</h2>Kitne shares bike. Bade move ke saath bada volume ho to move zyada <b>mazboot</b> maana jata hai.</div>' +
-      '<div class="cd ok"><h2>Yaad rakho</h2>Koi bhi pattern 100% kaam nahi karta. Chart sirf <b>probability</b> batata hai, guarantee nahi.</div>';
+  // ---------- tools
+  function toolsView() {
+    return box('🧮 Position size calculator', '<div class="row"><label>Capital (₹)<input id="ps-c" type="number" value="10000"></label><label>Risk %<input id="ps-r" type="number" step="0.5" value="1"></label></div><div class="row" style="margin-top:8px"><label>Entry ₹<input id="ps-e" type="number" step="0.05" value="50"></label><label>Stop-loss ₹<input id="ps-s" type="number" step="0.05" value="48"></label></div><div id="ps-o" style="margin-top:10px"></div>') +
+      box('🌱 SIP / compounding calculator', '<div class="row"><label>Mahine ka SIP (₹)<input id="sp-m" type="number" value="1000"></label><label>Saal<input id="sp-y" type="number" value="10"></label></div><div class="row" style="margin-top:8px"><label>Maanya return % (saal)<input id="sp-r" type="number" step="0.5" value="10"></label></div><div id="sp-o" style="margin-top:10px"></div><small style="opacity:.7">Return sirf maan kar diya example hai, asli return alag ho sakta hai, nuksan bhi.</small>') +
+      box('⚖️ Risk : Reward', '<div class="row"><label>Entry ₹<input id="rr-e" type="number" step="0.05" value="100"></label><label>SL ₹<input id="rr-s" type="number" step="0.05" value="97"></label><label>Target ₹<input id="rr-t" type="number" step="0.05" value="106"></label></div><div id="rr-o" style="margin-top:10px"></div>');
+  }
+  function bindTools() {
+    var $ = function (i) { return +document.getElementById(i).value || 0; }, set = function (i, h) { document.getElementById(i).innerHTML = h; };
+    function ps() { var c = $('ps-c'), r = $('ps-r'), e = $('ps-e'), s = $('ps-s'), risk = c * r / 100, d = Math.abs(e - s); if (!d) return set('ps-o', 'Entry aur SL alag rakho.'); var q = Math.floor(risk / d); set('ps-o', '<div class="kv"><span>Max loss (risk)</span><b>' + inrf(risk) + '</b></div><div class="kv"><span>Quantity</span><b class="up">' + q + ' shares</b></div><div class="kv"><span>Poori position</span><b>' + inrf(q * e) + '</b></div>' + (q * e > c ? '<div class="dn" style="margin-top:6px">⚠️ Position capital se badi hai, leverage lagega. Chhota rakho.</div>' : '')); }
+    function sp() { var m = $('sp-m'), y = $('sp-y'), r = $('sp-r') / 100 / 12, n = y * 12, fv = r ? m * ((Math.pow(1 + r, n) - 1) / r) * (1 + r) : m * n, inv = m * n; set('sp-o', '<div class="kv"><span>Tumne lagaya</span><b>' + inrf(inv) + '</b></div><div class="kv"><span>Maanya value</span><b class="up">' + inrf(fv) + '</b></div><div class="kv"><span>Maanya fayda</span><b>' + inrf(fv - inv) + '</b></div><div style="height:12px;border-radius:6px;background:#ffffff22;margin-top:8px;overflow:hidden"><i style="display:block;height:100%;width:' + Math.min(100, inv / fv * 100) + '%;background:#fbbf24"></i></div><small>Peela hissa = tumhara paisa, baaki = maanya growth.</small>'); }
+    function rr() { var e = $('rr-e'), s = $('rr-s'), t = $('rr-t'), risk = Math.abs(e - s), rw = Math.abs(t - e); if (!risk) return set('rr-o', 'SL alag rakho.'); var x = rw / risk; set('rr-o', '<div class="kv"><span>Risk : Reward</span><b class="' + (x >= 2 ? 'up' : 'dn') + '">1 : ' + x.toFixed(2) + '</b></div><div>' + (x >= 2 ? '✅ Accha setup (1:2 ya behtar).' : '⚠️ Reward kam hai. Kam se kam 1:2 dhundo.') + '</div>'); }
+    [['ps-c', 'ps-r', 'ps-e', 'ps-s'], ['sp-m', 'sp-y', 'sp-r'], ['rr-e', 'rr-s', 'rr-t']].forEach(function (ids, k) { ids.forEach(function (i) { document.getElementById(i).oninput = [ps, sp, rr][k]; }); }); ps(); sp(); rr();
   }
   var WORDS = [['Bull / Bullish', 'Market upar jaane ki ummeed. Bull apne sing upar ki taraf maarta hai.'], ['Bear / Bearish', 'Market girne ki ummeed. Bear paaw neeche marta hai.'], ['Nifty 50', 'India ki top 50 badi companies ka index. "Market kitna chala" ka thermometer.'], ['Sensex', 'BSE ki top 30 companies ka index.'], ['Demat account', 'Shares rakhne ka digital locker.'], ['Broker', 'Wo app/company jis se tum kharidte-bechte ho (Zerodha, Groww, Upstox...).'], ['Intraday', 'Usi din kharid kar usi din bech dena.'], ['Delivery', 'Share kharid kar kai din/saal rakhna.'], ['Long / Short', 'Long = sasta lo, mehnga becho. Short = mehnga becho, sasta kharido (girne par kamai).'], ['Stop-loss (SL)', 'Pehle se tay kiya hua level jahan tum nuksan kaat kar nikal jate ho. Sabse zaroori tool.'], ['Target', 'Wo price jahan tum profit book karoge.'], ['Risk : Reward', 'Kitna khone ko taiyar vs kitna kamane ka plan. 1:2 matlab ₹1 risk par ₹2 ka target.'], ['Leverage / Margin', 'Broker se udhaar jaisa taaki bada trade le sako. Kamai bhi, nuksan bhi kai guna. Beginner ke liye khatarnak.'], ['F&O (Futures, Options)', 'Derivatives. Sabse zyada log yahin paisa gawate hain. Shuru me door raho.'], ['P&L', 'Profit and Loss, yaani kamai ya nuksan.'], ['Volatility', 'Price kitna tezi se upar-neeche hota hai.'], ['IPO', 'Company pehli baar shares public ko bechti hai.'], ['SIP', 'Har mahine fix chhoti rakam mutual fund me lagana.'], ['Mutual Fund / Index Fund', 'Bahut logon ka paisa ek jagah, expert ya index follow karta hai. Beginners ke liye sabse safe rasta.'], ['Circuit', 'Ek din me price ek limit se zyada upar/neeche nahi ja sakta.'], ['FOMO', 'Fear Of Missing Out: sabko kamate dekh kar bina soche kood padna. Nuksan ka no.1 karan.']];
   function words() { return WORDS.map(function (w) { return '<div class="cd" style="margin:8px 0;padding:11px"><b style="color:#fde68a">' + esc(w[0]) + '</b><br>' + esc(w[1]) + '</div>'; }).join(''); }
-  function risk() {
-    return '<div class="cd ok"><h2>Golden rules</h2><b>1. 1% rule:</b> ek trade me total paise ka 1-2% se zyada risk nahi. ₹10,000 me max ₹100-200 ka nuksan.<br><b>2. Hamesha stop-loss:</b> trade lene se pehle exit tay karo.<br><b>3. Risk:Reward kam se kam 1:2.</b><br><b>4. Udhaar ya padhai/ghar ke paise nahi.</b><br><b>5. Ek hi stock me sab kuch nahi</b> (diversify).<br><b>6. Nuksan ko "wapas kamane" ke liye double mat karo</b> (revenge trading).<br><b>7. Tips aur "sure shot" calls pe bharosa nahi.</b></div>' +
-      '<div class="cd"><h2>Math ka sach</h2>Agar 50% girta hai, to wapas pahunchne ke liye <b>100%</b> badhna padega. Isliye nuksan chhota rakhna kamai badhane se zyada zaroori hai.</div>' +
-      '<div class="cd"><h2>Position size kaise nikale?</h2><i>Quantity = (Capital × risk%) ÷ (Entry − Stop-loss)</i><br>Example: Capital ₹10,000, risk 1% = ₹100. Entry ₹50, SL ₹48 (₹2 ka risk). Quantity = 100 ÷ 2 = <b>50 shares</b>.</div>' +
-      '<div class="cd warn"><h2>Common galtiyan</h2>• Bina SL ke trade<br>• Rumour/Telegram tips<br>• Ek din me kamai ki umeed<br>• Zyada trades (overtrading)<br>• F&amp;O/leverage se shuruaat<br>• Loss chhupana ya average down karte jana</div>' +
-      '<div class="cd"><h2>Tax / rules</h2>India me trading ki kamai par tax lagta hai aur 18 se kam umar me account khud nahi khulta (parent ke naam pe). Tax ke liye CA/official SEBI aur Income Tax site dekho.</div>';
-  }
-
   // ---------- simulator
   function loadSim() { try { var s = JSON.parse(localStorage.getItem(KEY)); if (s && s.bal != null) return s; } catch (e) {} return null; }
   function saveSim() { try { localStorage.setItem(KEY, JSON.stringify({ bal: sim.bal, pos: sim.pos, ent: sim.ent, qty: sim.qty, sl: sim.sl, tg: sim.tg, trades: sim.trades, wins: sim.wins, hist: sim.hist })); } catch (e) {} }
@@ -146,16 +253,16 @@
   // ---------- shell
   function draw(keep) {
     if (!ov) return; var sc = ov.scrollTop;
-    var body = sec === 'basics' ? basics() : sec === 'candle' ? candle() : sec === 'words' ? words() : sec === 'risk' ? risk() : sec === 'sim' ? simView() : quiz();
+    var body = sec === 'learn' ? (curL ? lessonView() : lessonsView()) : sec === 'words' ? words() : sec === 'tools' ? toolsView() : sec === 'sim' ? simView() : quiz();
     ov.innerHTML = '<div class="w"><div class="top"><button class="bk" id="tr-back">← Wapas</button><h1>📈 Trading Corner</h1><div class="tabs">' + SECS.map(function (s) { return '<button class="tb' + (s[0] === sec ? ' on' : '') + '" data-s="' + s[0] + '">' + s[1] + '</button>'; }).join('') + '</div></div>' + body +
       '<div style="font-size:11px;opacity:.6;margin-top:18px">Sirf shiksha ke liye. Ye investment advice nahi hai. Investment se pehle SEBI registered advisor se baat karein.</div></div>';
     ov.querySelector('#tr-back').onclick = close;
     Array.prototype.forEach.call(ov.querySelectorAll('.tb'), function (b) { b.onclick = function () { sec = b.dataset.s; clearInterval(timer); draw(); ov.scrollTop = 0; }; });
-    if (sec === 'sim') { bindSim(); if (keep) { var q = document.getElementById('tr-q'), s = document.getElementById('tr-sl'); if (q && keep.q) q.value = keep.q; if (s && keep.s) s.value = keep.s; } } else if (sec === 'quiz') bindQuiz();
+    if (sec === 'sim') { bindSim(); if (keep) { var q = document.getElementById('tr-q'), s = document.getElementById('tr-sl'); if (q && keep.q) q.value = keep.q; if (s && keep.s) s.value = keep.s; } } else if (sec === 'quiz') bindQuiz(); else if (sec === 'learn') bindLessons(); else if (sec === 'tools') bindTools();
     ov.scrollTop = sc;
   }
   function close() { clearInterval(timer); if (ov) { ov.remove(); ov = null; } }
-  function open() { css(); close(); ov = document.createElement('div'); ov.id = 'sp-trade'; document.body.appendChild(ov); sec = 'basics'; qs = { i: 0, s: 0, ans: -1 }; draw(); }
+  function open() { css(); close(); ov = document.createElement('div'); ov.id = 'sp-trade'; document.body.appendChild(ov); sec = 'learn'; qs = { i: 0, s: 0, ans: -1 }; draw(); }
   window.spOpenTrading = open;
   function addTab() {
     if (document.getElementById('tab-trading')) return true;
