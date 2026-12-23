@@ -163,6 +163,11 @@
     var t = m.cloneNode(false); t.id = 'tab-trading'; t.textContent = '📈 Trading'; t.onclick = open;
     m.parentNode.insertBefore(t, m.nextSibling); return true;
   }
-  function boot() { if (!addTab()) { var n = 0, iv = setInterval(function () { if (addTab() || ++n > 40) clearInterval(iv); }, 500); } }
+  function boot() {
+    addTab();
+    // The plan setup may rebuild the tab bar later; re-add the tab whenever it goes missing.
+    var busy = false, mo = new MutationObserver(function () { if (busy || document.getElementById('tab-trading')) return; busy = true; setTimeout(function () { busy = false; addTab(); }, 200); });
+    mo.observe(document.body, { childList: true, subtree: true });
+  }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();
