@@ -223,13 +223,16 @@
   function words() { return WORDS.map(function (w) { return '<div class="cd" style="margin:8px 0;padding:11px"><b style="color:#fde68a">' + esc(w[0]) + '</b><br>' + esc(w[1]) + '</div>'; }).join(''); }
   // ---------- simulator
   function loadSim() { try { var s = JSON.parse(localStorage.getItem(KEY)); if (s && s.bal != null) return s; } catch (e) {} return null; }
-  function saveSim() { try { localStorage.setItem(KEY, JSON.stringify({ bal: sim.bal, pos: sim.pos, ent: sim.ent, qty: sim.qty, sl: sim.sl, tg: sim.tg, trades: sim.trades, wins: sim.wins, hist: sim.hist })); } catch (e) {} }
+  function saveSim() { try { localStorage.setItem(KEY, JSON.stringify({ bal: sim.bal, pos: sim.pos, ent: sim.ent, qty: sim.qty, sl: sim.sl, tg: sim.tg, trades: sim.trades, wins: sim.wins, hist: sim.hist, good: sim.good || 0 })); } catch (e) {} }
   function newSim() { sim = { bal: 100000, pos: 0, ent: 0, qty: 0, sl: 0, tg: 0, trades: 0, wins: 0, c: [], hist: [], seed: Date.now() % 100000, p: 100, drift: 0, left: 0 }; for (var i = 0; i < 40; i++) tick(true); }
   function rand() { sim.seed = (sim.seed * 1664525 + 1013904223) >>> 0; return sim.seed / 4294967296; }
+  var DK = 'sp_trade_diff_v1';
+  function diff() { try { return localStorage.getItem(DK) || 'normal'; } catch (e) { return 'normal'; } }
+  function vf() { return { easy: .55, normal: 1, wild: 1.9 }[diff()] || 1; }
   function tick(init) {
-    if (sim.left <= 0) { sim.drift = (rand() - .5) * .012; sim.left = 8 + Math.floor(rand() * 20); }
+    if (sim.left <= 0) { sim.drift = (rand() - .5) * .012 * vf(); sim.left = 8 + Math.floor(rand() * 20); }
     sim.left--; var o = sim.p, cl = o;
-    for (var k = 0; k < 4; k++) cl = Math.max(5, cl * (1 + sim.drift / 4 + (rand() - .5) * .012));
+    for (var k = 0; k < 4; k++) cl = Math.max(5, cl * (1 + sim.drift / 4 + (rand() - .5) * .012 * vf()));
     var hi = Math.max(o, cl) * (1 + rand() * .004), lo = Math.min(o, cl) * (1 - rand() * .004);
     sim.p = cl; sim.c.push([o, hi, lo, cl]); if (sim.c.length > 60) sim.c.shift();
     if (!init && sim.pos) { var p = sim.p; if (sim.sl && ((sim.pos > 0 && p <= sim.sl) || (sim.pos < 0 && p >= sim.sl))) closePos('SL hit'); else if (sim.tg && ((sim.pos > 0 && p >= sim.tg) || (sim.pos < 0 && p <= sim.tg))) closePos('Target hit'); }
@@ -239,11 +242,11 @@
   function openPos(dir) {
     if (sim.pos) return; var slp = parseFloat(document.getElementById('tr-sl').value) || 0, q = parseInt(document.getElementById('tr-q').value, 10) || 0;
     if (q < 1 || q * sim.p > sim.bal * 5) { msg = 'Quantity sahi dalo.'; return draw(); }
-    sim.pos = dir; sim.ent = sim.p; sim.qty = q;
+    sim.pos = dir; sim.ent = sim.p; sim.qty = q; sim.rp = slp ? slp * sim.p * q / sim.bal : 0; sim.hasSL = !!slp;
     sim.sl = slp ? sim.p * (1 - dir * slp / 100) : 0; sim.tg = slp ? sim.p * (1 + dir * slp * 2 / 100) : 0;
     msg = slp ? 'Trade khula. Stop-loss ' + slp + '% aur target 2x (1:2) auto set hai.' : '⚠️ Bina stop-loss ka trade! Ye galti hai.'; saveSim();
   }
-  function closePos(why) { var r = pnl(); sim.bal += r; sim.trades++; if (r > 0) sim.wins++; sim.hist.unshift((r >= 0 ? '+' : '') + inr(r) + ' (' + (why || 'band kiya') + ')'); sim.hist = sim.hist.slice(0, 8); msg = (r >= 0 ? '✅ Profit ' : '❌ Loss ') + inr(Math.abs(r)) + ' · ' + (why || 'band kiya'); sim.pos = 0; sim.qty = 0; sim.sl = sim.tg = 0; saveSim(); }
+  function closePos(why) { var r = pnl(); sim.bal += r; sim.trades++; if (r > 0) sim.wins++; var good = sim.hasSL && sim.rp <= 2; sim.good = (sim.good || 0) + (good ? 1 : 0); var coach = !sim.hasSL ? ' ⚠️ bina SL' : sim.rp > 2 ? ' ⚠️ risk ' + sim.rp.toFixed(1) + '% (zyada)' : ' ✔ disciplined'; sim.hist.unshift((r >= 0 ? '+' : '') + inr(r) + ' (' + (why || 'band kiya') + ')' + coach); sim.hist = sim.hist.slice(0, 8); msg = (r >= 0 ? '✅ Profit ' : '❌ Loss ') + inr(Math.abs(r)) + ' · ' + (why || 'band kiya') + '. ' + (!sim.hasSL ? 'Coach: bina stop-loss ka trade galti hai, chahe profit hua ho.' : sim.rp > 2 ? 'Coach: risk 1-2% se zyada tha, quantity kam rakho.' : 'Coach: acha! SL aur risk dono sahi the.'); sim.pos = 0; sim.qty = 0; sim.sl = sim.tg = 0; saveSim(); }
   function chart() {
     var cv = document.getElementById('tr-cv'); if (!cv) return; var dpr = window.devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight; cv.width = w * dpr; cv.height = h * dpr;
     var x = cv.getContext('2d'); x.scale(dpr, dpr); var c = sim.c, mx = -1e9, mn = 1e9; c.forEach(function (k) { mx = Math.max(mx, k[1]); mn = Math.min(mn, k[2]); });
@@ -258,16 +261,17 @@
     if (!sim) sim = loadSimFull();
     var r = pnl(), eq = sim.bal + r, wr = sim.trades ? Math.round(sim.wins * 100 / sim.trades) : 0;
     return '<div class="cd warn" style="padding:10px;font-size:13px">🎮 Ye <b>nakli paise</b> hain aur price random bana hua hai. Asli market jaisa seekhne ka practice, kamai ka guarantee nahi.</div>' +
-      '<canvas id="tr-cv"></canvas>' +
-      '<div class="cd"><div class="kv"><span>Balance</span><b>' + inr(sim.bal) + '</b></div><div class="kv"><span>Equity (live)</span><b class="' + (eq >= sim.bal ? 'up' : 'dn') + '">' + inr(eq) + '</b></div><div class="kv"><span>Open P&amp;L</span><b class="pl ' + (r >= 0 ? 'up' : 'dn') + '">' + (r >= 0 ? '+' : '') + inr(r) + '</b></div><div class="kv"><span>Trades / Win rate</span><b>' + sim.trades + ' / ' + wr + '%</b></div></div>' +
+      '<div class="row" style="margin:8px 0">' + [['easy', '🐢 Easy'], ['normal', '⚖️ Normal'], ['wild', '🌪️ Volatile']].map(function (d) { return '<button class="tb' + (diff() === d[0] ? ' on' : '') + '" data-df="' + d[0] + '" style="text-align:center">' + d[1] + '</button>'; }).join('') + '</div><canvas id="tr-cv"></canvas>' +
+      '<div class="cd"><div class="kv"><span>Balance</span><b>' + inr(sim.bal) + '</b></div><div class="kv"><span>Equity (live)</span><b class="' + (eq >= sim.bal ? 'up' : 'dn') + '">' + inr(eq) + '</b></div><div class="kv"><span>Open P&amp;L</span><b class="pl ' + (r >= 0 ? 'up' : 'dn') + '">' + (r >= 0 ? '+' : '') + inr(r) + '</b></div><div class="kv"><span>Trades / Win rate</span><b>' + sim.trades + ' / ' + wr + '%</b></div><div class="kv"><span>Disciplined trades (SL + risk ≤2%)</span><b>' + (sim.good || 0) + ' / ' + sim.trades + '</b></div></div>' +
       '<div class="cd"><div class="row"><label>Quantity<br><input id="tr-q" type="number" min="1" value="' + (sim.qty || 100) + '" style="width:100%;padding:9px;border-radius:10px;border:1px solid #ffffff33;background:#0003;color:#fff"></label><label>Stop-loss %<br><input id="tr-sl" type="number" min="0" step="0.5" value="1" style="width:100%;padding:9px;border-radius:10px;border:1px solid #ffffff33;background:#0003;color:#fff"></label></div>' +
       '<div class="row" style="margin-top:10px"><button class="bt g" id="tr-buy"' + (sim.pos ? ' disabled' : '') + '>BUY (Long)</button><button class="bt r" id="tr-sell"' + (sim.pos ? ' disabled' : '') + '>SELL (Short)</button><button class="bt" id="tr-close"' + (sim.pos ? '' : ' disabled') + '>Band karo</button></div>' +
       '<div style="margin-top:10px;font-size:14px;min-height:20px">' + esc(msg) + '</div></div>' +
       '<div class="cd"><h2>Pichhle trades</h2>' + (sim.hist.length ? sim.hist.map(function (h) { return '<div class="kv"><span>' + esc(h) + '</span></div>'; }).join('') : 'Abhi koi trade nahi.') + '<div style="margin-top:10px"><button class="bt o" id="tr-reset">🔄 Reset (₹1,00,000)</button></div></div>';
   }
-  function loadSimFull() { var s = loadSim(); newSim(); if (s) { sim.bal = s.bal; sim.pos = s.pos; sim.ent = s.ent; sim.qty = s.qty; sim.sl = s.sl; sim.tg = s.tg; sim.trades = s.trades; sim.wins = s.wins; sim.hist = s.hist || []; } return sim; }
+  function loadSimFull() { var s = loadSim(); newSim(); if (s) { sim.bal = s.bal; sim.pos = s.pos; sim.ent = s.ent; sim.qty = s.qty; sim.sl = s.sl; sim.tg = s.tg; sim.trades = s.trades; sim.wins = s.wins; sim.hist = s.hist || []; sim.good = s.good || 0; } return sim; }
   function bindSim() {
     var g = function (i) { return document.getElementById(i); };
+    Array.prototype.forEach.call(ov.querySelectorAll('[data-df]'), function (b) { b.onclick = function () { try { localStorage.setItem(DK, b.dataset.df); } catch (e) {} msg = 'Difficulty: ' + b.textContent; draw(); }; });
     g('tr-buy').onclick = function () { openPos(1); draw(); }; g('tr-sell').onclick = function () { openPos(-1); draw(); };
     g('tr-close').onclick = function () { closePos(); draw(); };
     g('tr-reset').onclick = function () { if (confirm('Sim reset karein?')) { try { localStorage.removeItem(KEY); } catch (e) {} sim = null; msg = ''; sim = loadSimFull(); draw(); } };
@@ -321,6 +325,8 @@
     { t: 'Analysis ke tools', ic: '🔍', goal: 'Company ka basic check aur MA/RSI.', steps: [{ k: 'les', id: 'l13' }, { k: 'chk', id: 'l13' }, { k: 'les', id: 'l14' }, { k: 'chk', id: 'l14' }, { k: 'task', id: 'd6' }] },
     { t: 'Plan aur Final test', ic: '🏆', goal: 'Apna plan banao aur final test do. Pass hone par certificate.', steps: [{ k: 'les', id: 'l17' }, { k: 'chk', id: 'l17' }, { k: 'task', id: 'd7' }] }
   ];
+  var RECAP = [['Share = company ka chhota hissa, price demand-supply se chalta hai', 'Mehengai ki wajah se paise ki value ghatti hai', 'Risk hamesha saath hota hai'], ['Market 9:15-3:30, Mon-Fri', 'Nifty/Sensex market ka thermometer', 'Demat + SEBI registered broker chahiye'], ['Candle = Open, High, Low, Close', 'Trend ke saath chalo', 'Support = zameen, Resistance = chhat'], ['Stop-loss hamesha', 'Risk 1-2% se zyada nahi, R:R kam se kam 1:2', 'Quantity = risk ÷ (entry - SL)'], ['FOMO aur lalach sabse bade dushman', '"Guaranteed return" = scam', 'OTP/password kisi ko nahi'], ['P/E, EPS, debt se company ki basic jaanch', 'MA trend smooth karta hai, RSI 70/30', 'Indicators past dekhte hain, guarantee nahi'], ['Trade se pehle plan likho', 'Journal se galtiyan pakdo', 'Padhai pehle, trading seekhna baad me']];
+  var TIPS = ['Pehle bachao, phir kamao. Nuksan chhota rakho.', 'Jo samajh na aaye, usme paisa mat lagao.', 'Ek trade me poora paisa kabhi nahi.', 'Plan likho, phir plan par chalo.', 'Market kal bhi khulega. Jaldi kya hai?', 'Tips nahi, apni samajh par bharosa.', 'Stop-loss tumhara seat-belt hai.', 'Gusse me kiya trade sabse mehnga padta hai.', 'Chhoti shuruaat, lamba safar.', 'Padhai tumhara sabse bada investment hai.'];
   var wst = { day: -1, step: 0, ans: -1, tAns: {}, exam: null };
   function lessonById(id) { return LESSONS.filter(function (l) { return l.id === id; })[0]; }
   function elapsed(r) { return r ? r.acc + (r.at ? (Date.now() - r.at) / 1000 : 0) : 0; }
@@ -334,14 +340,29 @@
   function streak(w) { var n = 0; for (var i = 0; i < 7; i++) if (w.done['d' + i]) n++; return n; }
   function weekView() {
     var w = wload();
+    if (wst.day === -2) return celebView(w);
     if (wst.day >= 0) return dayView(w);
-    var n = streak(w), o = box('', '<div style="text-align:center"><b style="font-size:19px;color:#fcd34d">7 Din ka Trading Course ⏱️</b><div style="margin:6px 0 10px;font-size:14px">Roz sirf <b>10 minute</b>. Start dabate hi timer chalu. Basic se top-notch tak.</div><div style="display:flex;gap:6px;justify-content:center">' + [0, 1, 2, 3, 4, 5, 6].map(function (i) { return '<span style="width:34px;height:34px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-weight:800;background:' + (w.done['d' + i] ? '#22c55e;color:#04210f' : '#ffffff1c') + '">' + (i + 1) + '</span>'; }).join('') + '</div><div style="font-size:13px;margin-top:8px">' + n + ' / 7 din poore</div></div>', 'ok');
+    var n = streak(w), tipc = box('💡 Aaj ka tip', TIPS[Math.floor(Date.now() / 86400000) % TIPS.length]), o = box('', '<div style="text-align:center"><b style="font-size:19px;color:#fcd34d">7 Din ka Trading Course ⏱️</b><div style="margin:6px 0 10px;font-size:14px">Roz sirf <b>10 minute</b>. Start dabate hi timer chalu. Basic se top-notch tak.</div><div style="display:flex;gap:6px;justify-content:center">' + [0, 1, 2, 3, 4, 5, 6].map(function (i) { return '<span style="width:34px;height:34px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-weight:800;background:' + (w.done['d' + i] ? '#22c55e;color:#04210f' : '#ffffff1c') + '">' + (i + 1) + '</span>'; }).join('') + '</div><div style="font-size:13px;margin-top:8px">' + n + ' / 7 din poore</div></div>', 'ok');
+    o += tipc;
     if (n === 7) o += w.done.cert ? certHtml(w) : '';
     DAYS.forEach(function (d, i) {
       var st = dayStatus(w, i), sub = st === 'done' ? 'Poora ✅ (' + Math.max(1, Math.round((w.done['d' + i].secs || 0) / 60)) + ' min)' : st === 'lock' ? '🔒 Pehle Day ' + i + ' poora karo' : st === 'wait' ? '⏳ Kal milega (roz ek din)' : '10 min · ' + d.goal;
       o += '<button class="lc wd" data-d="' + i + '" style="' + (st === 'lock' ? 'opacity:.5' : '') + '"><span style="font-size:26px">' + d.ic + '</span><span style="flex:1;text-align:left"><b>Day ' + (i + 1) + ': ' + d.t + '</b><br><small style="opacity:.75">' + sub + '</small></span><span>' + (st === 'done' ? '✅' : st === 'open' ? '▶' : st === 'wait' ? '⏳' : '🔒') + '</span></button>';
     });
     return o;
+  }
+  function celebView(w) {
+    var i = wst.cdone, d = DAYS[i], rec = w.done['d' + i], mins = Math.max(1, Math.round((rec.secs || 0) / 60)), n = streak(w);
+    return '<canvas id="cf" style="position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:5;background:transparent;height:100%;border-radius:0"></canvas>' +
+      '<div class="cd ok" style="text-align:center"><div style="font-size:54px">' + (i === 6 ? '🏆' : '🎉') + '</div><b style="font-size:22px;color:#fcd34d">Day ' + (i + 1) + ' poora!</b><div style="margin:6px 0">' + d.t + '</div><div class="row" style="margin-top:10px"><div><b style="font-size:22px">' + mins + ' min</b><br><small>time lagaya</small></div><div><b style="font-size:22px">' + n + ' / 7</b><br><small>din poore</small></div><div><b style="font-size:22px">🔥 ' + n + '</b><br><small>streak</small></div></div></div>' +
+      '<div class="cd"><h2>📌 Aaj ke 3 takeaways</h2>' + RECAP[i].map(function (x) { return '<div class="kv"><span>✔ ' + x + '</span></div>'; }).join('') + '</div>' +
+      (i === 6 ? certHtml(w) : '<div class="cd" style="text-align:center">Agla: <b>Day ' + (i + 2) + ' · ' + DAYS[i + 1].t + '</b><br><small>Kal milega. Wapas aana! ⏰</small></div>') +
+      '<button class="bt" id="cel-ok" style="width:100%">Theek hai →</button>';
+  }
+  function confetti() {
+    var c = document.getElementById('cf'); if (!c) return; c.width = innerWidth; c.height = innerHeight; var x = c.getContext('2d'), P = [], cols = ['#fcd34d', '#22c55e', '#38bdf8', '#f472b6', '#a78bfa'];
+    for (var i = 0; i < 140; i++) P.push({ x: Math.random() * c.width, y: -Math.random() * c.height * .6, vx: (Math.random() - .5) * 3, vy: 2 + Math.random() * 4, r: 4 + Math.random() * 5, c: cols[i % 5], a: Math.random() * 6 });
+    var t0 = Date.now(); (function f() { if (!document.getElementById('cf') || Date.now() - t0 > 3500) { if (document.getElementById('cf')) x.clearRect(0, 0, c.width, c.height); return; } x.clearRect(0, 0, c.width, c.height); P.forEach(function (p) { p.x += p.vx; p.y += p.vy; p.a += .15; x.save(); x.translate(p.x, p.y); x.rotate(p.a); x.fillStyle = p.c; x.fillRect(-p.r / 2, -p.r / 4, p.r, p.r / 2); x.restore(); }); requestAnimationFrame(f); })();
   }
   function certHtml(w) {
     var dt = new Date(w.done.cert.at).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' });
@@ -399,6 +420,7 @@
       var i = +b.dataset.d, st = dayStatus(w, i); if (st === 'lock') return;
       if (st === 'wait' && !confirm('Roz ek din ka rule hai, par abhi hi agla din kholna hai?')) return;
       wst = { day: i, step: (w.run && w.run.day === i) ? (w.run.step || 0) : 0, ans: -1, tAns: (w.run && w.run.day === i && w.run.t) || {}, exam: null }; draw(); ov.scrollTop = 0; }; });
+    if (wst.day === -2) { confetti(); if (g('cel-ok')) g('cel-ok').onclick = function () { wst = { day: -1, step: 0, ans: -1, tAns: {}, exam: null }; draw(); ov.scrollTop = 0; }; return; }
     if (wst.day < 0) return;
     function persist(r) { var x = wload(); x.run = r; wsave(x); }
     function save() { var x = wload(); if (x.run) { x.run.step = wst.step; x.run.t = wst.tAns; wsave(x); } }
@@ -420,7 +442,7 @@
       x.done['d' + wst.day] = { at: Date.now(), secs: Math.round(secs) };
       if (wst.day === 6) x.done.cert = { at: Date.now(), score: wst.exam ? wst.exam.s : 10 };
       x.run = null; wsave(x); var dn = wst.day; wst = { day: -1, step: 0, ans: -1, tAns: {}, exam: null };
-      draw(); ov.scrollTop = 0; try { alert(dn === 6 ? '🏆 Badhai! 7 din ka course poora. Certificate neeche mil gaya.' : '🎉 Day ' + (dn + 1) + ' poora! Kal Day ' + (dn + 2) + ' milega.'); } catch (e) {}
+      wst = { day: -2, cdone: dn, step: 0, ans: -1, tAns: {}, exam: null }; draw(); ov.scrollTop = 0;
     };
     clearInterval(wtimer);
     var r0 = w.run && w.run.day === wst.day ? w.run : null;
@@ -434,7 +456,7 @@
     ov.innerHTML = '<div class="w"><div class="top"><button class="bk" id="tr-back">← Wapas</button><h1>📈 Trading Corner</h1><div class="tabs">' + SECS.map(function (s) { return '<button class="tb' + (s[0] === sec ? ' on' : '') + '" data-s="' + s[0] + '">' + s[1] + '</button>'; }).join('') + '</div></div>' + body +
       '<div style="font-size:11px;opacity:.6;margin-top:18px">Sirf shiksha ke liye. Ye investment advice nahi hai. Investment se pehle SEBI registered advisor se baat karein.</div></div>';
     ov.querySelector('#tr-back').onclick = close;
-    Array.prototype.forEach.call(ov.querySelectorAll('.tb'), function (b) { b.onclick = function () { if (sec === 'week') pauseRun(); sec = b.dataset.s; clearInterval(timer); draw(); ov.scrollTop = 0; }; });
+    Array.prototype.forEach.call(ov.querySelectorAll('.tabs .tb'), function (b) { b.onclick = function () { if (sec === 'week') pauseRun(); sec = b.dataset.s; clearInterval(timer); draw(); ov.scrollTop = 0; }; });
     if (sec === 'sim') { bindSim(); if (keep) { var q = document.getElementById('tr-q'), s = document.getElementById('tr-sl'); if (q && keep.q) q.value = keep.q; if (s && keep.s) s.value = keep.s; } } else if (sec === 'quiz') bindQuiz(); else if (sec === 'learn') bindLessons(); else if (sec === 'week') bindWeek(); else if (sec === 'tools') bindTools();
     ov.scrollTop = sc;
   }
