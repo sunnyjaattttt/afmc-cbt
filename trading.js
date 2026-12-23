@@ -1,8 +1,8 @@
 /* Sunny Prep - Trading Corner: beginner-friendly, educational only (no advice, no real money). */
 (function () {
   'use strict';
-  var ov = null, sec = 'learn', sim = null, timer = 0, KEY = 'sp_trade_sim_v1', QK = 'sp_trade_quiz_v1';
-  var SECS = [['learn', 'Seekho'], ['sim', 'Practice'], ['tools', 'Tools'], ['words', 'Shabd'], ['quiz', 'Quiz']];
+  var ov = null, sec = 'week', sim = null, timer = 0, KEY = 'sp_trade_sim_v1', QK = 'sp_trade_quiz_v1';
+  var SECS = [['week', '7 Din'], ['learn', 'Seekho'], ['sim', 'Practice'], ['tools', 'Tools'], ['words', 'Shabd'], ['quiz', 'Quiz']];
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function inr(n) { return '₹' + Math.round(n).toLocaleString('en-IN'); }
   var CSS = '#sp-trade{position:fixed;inset:0;z-index:9000;background:linear-gradient(160deg,#07101f,#0d1b2e 55%,#10261f);color:#e8eefc;overflow:auto;-webkit-overflow-scrolling:touch;font-family:system-ui,sans-serif}' +
@@ -307,19 +307,139 @@
     var a = document.getElementById('q-again'); if (a) a.onclick = function () { pick10(); qs = { i: 0, s: 0, ans: -1 }; draw(); };
   }
 
+  // ---------- 7-day series (10 min / day, timer starts on Start)
+  var WK = 'sp_trade_week_v1', DAYMIN = 10, wtimer = 0;
+  function wload() { try { var w = JSON.parse(localStorage.getItem(WK)); if (w && w.done) return w; } catch (e) {} return { done: {}, run: null }; }
+  function wsave(w) { try { localStorage.setItem(WK, JSON.stringify(w)); } catch (e) {} }
+  function dkey(t) { var d = new Date(t || Date.now()); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
+  var DAYS = [
+    { t: 'Paisa aur Share', ic: '🌱', goal: 'Samjho ki share kya hai aur market kyun upar-neeche hota hai.', steps: [{ k: 'les', id: 'l1' }, { k: 'chk', id: 'l1' }, { k: 'les', id: 'l2' }, { k: 'chk', id: 'l2' }, { k: 'task', id: 'd1' }] },
+    { t: 'Market aur Shuruaat', ic: '🏪', goal: 'Market ka time, Nifty/Sensex aur Demat/broker ki samajh.', steps: [{ k: 'les', id: 'l3' }, { k: 'chk', id: 'l3' }, { k: 'les', id: 'l4' }, { k: 'chk', id: 'l4' }, { k: 'task', id: 'd2' }] },
+    { t: 'Chart padhna', ic: '🕯️', goal: 'Candle, trend, support aur resistance pehchano.', steps: [{ k: 'les', id: 'l5' }, { k: 'chk', id: 'l5' }, { k: 'les', id: 'l6' }, { k: 'chk', id: 'l6' }, { k: 'task', id: 'd3' }] },
+    { t: 'Orders aur Risk', ic: '🛡️', goal: 'Stop-loss, order types aur position size seekho.', steps: [{ k: 'les', id: 'l7' }, { k: 'chk', id: 'l7' }, { k: 'les', id: 'l8' }, { k: 'chk', id: 'l8' }, { k: 'task', id: 'd4' }] },
+    { t: 'Dimaag aur Scam', ic: '🧠', goal: 'Emotions control karna aur scam pakadna.', steps: [{ k: 'les', id: 'l9' }, { k: 'chk', id: 'l9' }, { k: 'les', id: 'l10' }, { k: 'chk', id: 'l10' }, { k: 'task', id: 'd5' }] },
+    { t: 'Analysis ke tools', ic: '🔍', goal: 'Company ka basic check aur MA/RSI.', steps: [{ k: 'les', id: 'l13' }, { k: 'chk', id: 'l13' }, { k: 'les', id: 'l14' }, { k: 'chk', id: 'l14' }, { k: 'task', id: 'd6' }] },
+    { t: 'Plan aur Final test', ic: '🏆', goal: 'Apna plan banao aur final test do. Pass hone par certificate.', steps: [{ k: 'les', id: 'l17' }, { k: 'chk', id: 'l17' }, { k: 'task', id: 'd7' }] }
+  ];
+  var wst = { day: -1, step: 0, ans: -1, tAns: {}, exam: null };
+  function lessonById(id) { return LESSONS.filter(function (l) { return l.id === id; })[0]; }
+  function elapsed(r) { return r ? r.acc + (r.at ? (Date.now() - r.at) / 1000 : 0) : 0; }
+  function fmt(s) { s = Math.max(0, Math.ceil(s)); return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); }
+  function dayStatus(w, i) {
+    if (w.done['d' + i]) return 'done';
+    if (i === 0) return 'open';
+    var p = w.done['d' + (i - 1)]; if (!p) return 'lock';
+    return dkey(p.at) !== dkey() ? 'open' : 'wait';
+  }
+  function streak(w) { var n = 0; for (var i = 0; i < 7; i++) if (w.done['d' + i]) n++; return n; }
+  function weekView() {
+    var w = wload();
+    if (wst.day >= 0) return dayView(w);
+    var n = streak(w), o = box('', '<div style="text-align:center"><b style="font-size:19px;color:#fcd34d">7 Din ka Trading Course ⏱️</b><div style="margin:6px 0 10px;font-size:14px">Roz sirf <b>10 minute</b>. Start dabate hi timer chalu. Basic se top-notch tak.</div><div style="display:flex;gap:6px;justify-content:center">' + [0, 1, 2, 3, 4, 5, 6].map(function (i) { return '<span style="width:34px;height:34px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-weight:800;background:' + (w.done['d' + i] ? '#22c55e;color:#04210f' : '#ffffff1c') + '">' + (i + 1) + '</span>'; }).join('') + '</div><div style="font-size:13px;margin-top:8px">' + n + ' / 7 din poore</div></div>', 'ok');
+    if (n === 7) o += w.done.cert ? certHtml(w) : '';
+    DAYS.forEach(function (d, i) {
+      var st = dayStatus(w, i), sub = st === 'done' ? 'Poora ✅ (' + Math.max(1, Math.round((w.done['d' + i].secs || 0) / 60)) + ' min)' : st === 'lock' ? '🔒 Pehle Day ' + i + ' poora karo' : st === 'wait' ? '⏳ Kal milega (roz ek din)' : '10 min · ' + d.goal;
+      o += '<button class="lc wd" data-d="' + i + '" style="' + (st === 'lock' ? 'opacity:.5' : '') + '"><span style="font-size:26px">' + d.ic + '</span><span style="flex:1;text-align:left"><b>Day ' + (i + 1) + ': ' + d.t + '</b><br><small style="opacity:.75">' + sub + '</small></span><span>' + (st === 'done' ? '✅' : st === 'open' ? '▶' : st === 'wait' ? '⏳' : '🔒') + '</span></button>';
+    });
+    return o;
+  }
+  function certHtml(w) {
+    var dt = new Date(w.done.cert.at).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' });
+    return '<div class="cd" style="text-align:center;border:2px solid #fcd34d;background:linear-gradient(135deg,#3b2a05,#1a1203)"><div style="font-size:42px">🏆</div><b style="font-size:20px;color:#fcd34d">Trading Basics Certificate</b><div style="margin:6px 0">Sunny Prep 7-Day Course poora kiya</div><div style="font-size:13px;opacity:.8">' + dt + ' · Final score ' + w.done.cert.score + '/10</div></div>';
+  }
+  function dayView(w) {
+    var d = DAYS[wst.day], r = w.run && w.run.day === wst.day ? w.run : null, total = d.steps.length, s = d.steps[wst.step];
+    var head = '<button class="bt o" id="wk-back" style="margin:6px 0">← 7 Din</button><div class="cd" style="margin:8px 0"><div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:17px">' + d.ic + ' Day ' + (wst.day + 1) + ': ' + d.t + '</b><span id="wk-t" style="font-family:monospace;font-size:24px;font-weight:900;color:#fcd34d">' + fmt(DAYMIN * 60 - elapsed(r)) + '</span></div><div style="height:8px;border-radius:5px;background:#ffffff22;margin-top:8px;overflow:hidden"><i id="wk-bar" style="display:block;height:100%;width:' + Math.min(100, elapsed(r) / (DAYMIN * 6)) + '%;background:linear-gradient(90deg,#22c55e,#fcd34d)"></i></div><div style="display:flex;justify-content:space-between;font-size:12px;margin-top:5px;opacity:.8"><span>Step ' + Math.min(wst.step + 1, total) + ' / ' + total + '</span><span id="wk-msg"></span></div></div>';
+    if (!r) {
+      return head + '<div class="cd" style="text-align:center"><div style="font-size:15px;margin-bottom:10px">' + d.goal + '</div><div style="font-size:13px;opacity:.8;margin-bottom:12px">Start dabate hi 10 minute ka timer chalu ho jayega. ' + total + ' chhote steps.</div><button class="bt g" id="wk-start" style="font-size:18px;padding:14px 26px">▶ Start (10:00)</button></div>';
+    }
+    var paused = !r.at, body = '';
+    if (s.k === 'les') body = lessonById(s.id).h();
+    else if (s.k === 'chk') { var l = lessonById(s.id), q = l.q; body = '<div class="cd"><h2>✅ Samjhe? Ek sawal</h2><div style="margin-bottom:6px">' + q[0] + '</div>' + q[1].map(function (o, k) { var c = wst.ans < 0 ? '' : k === q[2] ? ' y' : k === wst.ans ? ' n' : ''; return '<button class="qo' + c + '" data-wo="' + k + '">' + o + '</button>'; }).join('') + (wst.ans >= 0 ? '<div style="margin-top:8px">' + (wst.ans === q[2] ? '🎉 Sahi! ' : '❌ Galat. ') + q[3] + '</div>' : '') + '</div>'; }
+    else body = taskHtml(s.id, w);
+    var last = wst.step >= total - 1, ok = s.k === 'chk' ? wst.ans >= 0 : s.k === 'task' ? taskOk(s.id) : true;
+    var nav = '<div class="row" style="margin:10px 0 4px"><button class="bt o" id="wk-pause" style="flex:0 0 120px">' + (paused ? '▶ Resume' : '⏸ Pause') + '</button>' + (last ? '<button class="bt g" id="wk-fin"' + (ok ? '' : ' disabled') + '>🎯 Day poora karo</button>' : '<button class="bt" id="wk-next"' + (ok ? '' : ' disabled') + '>Aage →</button>') + '</div>';
+    return head + (paused ? '<div class="cd warn">⏸ Timer ruka hua hai. Resume dabao.</div>' : '') + body + nav;
+  }
+  // tasks
+  function taskHtml(id, w) {
+    var t = wst.tAns;
+    if (id === 'd1') return box('✍️ Task: Apni soch likho', 'Aisi <b>3 companies/brands</b> ke naam likho jo tum roz use karte ho (jaise Jio, Maggi, Tata). Soch kar dekho: unke share bhi bik sakte hain!<br><input id="t-d1" type="text" value="' + esc(t.d1 || '') + '" placeholder="Jio, Maggi, Tata..." style="margin-top:8px">');
+    if (id === 'd2') return box('☑️ Task: Broker checklist', 'Aisa broker chunne ke liye ye sab check karna padta hai. Padh kar tick karo:' + ['SEBI registered hai (SEBI site par number check)', 'Fees/brokerage saaf likhi hai', 'App ke reviews acche hain', 'Koi OTP/password nahi maangta', 'Mai abhi 18 saal ka nahi: parents ke saath hi khulega'].map(function (x, i) { return '<label class="ck"><input type="checkbox" data-tc="d2_' + i + '"' + (t['d2_' + i] ? ' checked' : '') + '> ' + x + '</label>'; }).join(''));
+    if (id === 'd3') { var Pt = [['Hammer', [[60, 62, 10, 63]]], ['Doji', [[50, 80, 20, 51]]], ['Bullish engulfing', [[60, 62, 40, 42], [38, 70, 36, 68]]]]; var names = ['Hammer', 'Doji', 'Bullish engulfing'];
+      return box('🎯 Task: Pehchano', 'Neeche 3 candle patterns hain. Sahi naam chuno.' + [2, 0, 1].map(function (pi, qi) { return '<div style="margin:10px 0">' + svgCandles(Pt[pi][1], 200, 100) + '<div class="row" style="margin-top:6px">' + names.map(function (nm) { var sel = t['d3_' + qi], cl = sel == null ? '' : nm === Pt[pi][0] && sel === nm ? ' y' : sel === nm ? ' n' : ''; return '<button class="qo' + cl + '" data-tp="d3_' + qi + '|' + nm + '|' + Pt[pi][0] + '" style="width:auto;flex:1">' + nm + '</button>'; }).join('') + '</div></div>'; }).join('')); }
+    if (id === 'd4') return box('🧮 Task: Position size', '<b>Capital ₹20,000, risk 1%, entry ₹80, stop-loss ₹76.</b> Kitne shares lene chahiye?<br><input id="t-d4" type="number" value="' + (t.d4 || '') + '" placeholder="shares" style="margin-top:8px"><div id="t-d4o" style="margin-top:6px;font-weight:700">' + (t.d4 === '50' || +t.d4 === 50 ? '<span class="up">✅ Sahi! 200 ÷ 4 = 50 shares</span>' : t.d4 ? '<span class="dn">Phir se try karo. Hint: risk ₹200 ÷ (80−76)</span>' : '') + '</div>');
+    if (id === 'd5') { var M = [['"Bhai guaranteed 3x return, aaj hi VIP group join karo, ₹5,000 bhejo"', true], ['Broker app ka official SMS: "Aapka KYC update ho gaya."', false], ['"Instagram page: Meri tip follow karo, roz ₹5,000 pakke. OTP bhejo account link karne ke liye."', true]];
+      return box('🚨 Task: Scam ya Safe?', 'Har message ke liye chuno.' + M.map(function (m, i) { var sel = t['d5_' + i]; return '<div style="margin:10px 0;padding:10px;border-radius:12px;background:#0003">' + m[0] + '<div class="row" style="margin-top:6px"><button class="qo' + (sel == null ? '' : sel === true && m[1] ? ' y' : sel === true ? ' n' : '') + '" data-tp="d5_' + i + '|S|' + m[1] + '" style="flex:1">🚨 Scam</button><button class="qo' + (sel == null ? '' : sel === false && !m[1] ? ' y' : sel === false ? ' n' : '') + '" data-tp="d5_' + i + '|N|' + m[1] + '" style="flex:1">✅ Safe</button></div></div>'; }).join('')); }
+    if (id === 'd6') return box('🔍 Task: Practice', 'Ab Practice simulator me <b>1 trade stop-loss ke saath</b> lo (BUY ya SELL, phir band karo). Wapas aakar "7 Din" tab me Resume dabao. Kar chuke ho to niche tick karo.<br><div style="margin:10px 0"><button class="bt o" id="wk-sim">🎮 Practice kholo</button></div><label class="ck"><input type="checkbox" data-tc="d6_0"' + (t.d6_0 ? ' checked' : '') + '> Maine 1 trade (SL ke saath) kiya</label><label class="ck"><input type="checkbox" data-tc="d6_1"' + (t.d6_1 ? ' checked' : '') + '> Maine candle ke trend ko dekha</label>');
+    if (id === 'd7') return examHtml(w);
+    return '';
+  }
+  function taskOk(id) {
+    var t = wst.tAns;
+    if (id === 'd1') return (t.d1 || '').trim().length > 2;
+    if (id === 'd2') return [0, 1, 2, 3, 4].every(function (i) { return t['d2_' + i]; });
+    if (id === 'd3') return [0, 1, 2].every(function (i) { return t['d3_' + i] != null; });
+    if (id === 'd4') return +t.d4 === 50;
+    if (id === 'd5') return [0, 1, 2].every(function (i) { return t['d5_' + i] != null; });
+    if (id === 'd6') return t.d6_0 && t.d6_1;
+    if (id === 'd7') return !!(wst.exam && wst.exam.i >= wst.exam.q.length && wst.exam.s >= 7);
+    return true;
+  }
+  function examHtml(w) {
+    if (!wst.exam) { var a = QALL.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), x = a[i]; a[i] = a[j]; a[j] = x; } wst.exam = { q: a.slice(0, 10), i: 0, s: 0, ans: -1 }; }
+    var e = wst.exam;
+    if (e.i >= e.q.length) return box('🏁 Final test poora', '<div style="text-align:center;font-size:20px"><b>' + e.s + ' / 10</b><br>' + (e.s >= 7 ? '<span class="up">Pass! 🎉 "Day poora karo" dabao, certificate milega.</span>' : '<span class="dn">Pass marks 7. Phir se try karo.</span><div style="margin-top:10px"><button class="bt" id="ex-again">Dobara test</button></div>') + '</div>');
+    var q = e.q[e.i];
+    return box('🏁 Final test (' + (e.i + 1) + '/10)', '<div style="margin-bottom:6px"><b>' + esc(q[0]) + '</b></div>' + q[1].map(function (o, k) { var c = e.ans < 0 ? '' : k === q[2] ? ' y' : k === e.ans ? ' n' : ''; return '<button class="qo' + c + '" data-ex="' + k + '">' + esc(o) + '</button>'; }).join('') + (e.ans >= 0 ? '<div style="margin-top:8px">' + esc(q[3]) + '</div><div style="margin-top:8px"><button class="bt" id="ex-next">' + (e.i + 1 >= 10 ? 'Result dekho' : 'Agla sawal →') + '</button></div>' : ''));
+  }
+  function bindWeek() {
+    var g = function (i) { return document.getElementById(i); }, w = wload();
+    Array.prototype.forEach.call(ov.querySelectorAll('.wd'), function (b) { b.onclick = function () {
+      var i = +b.dataset.d, st = dayStatus(w, i); if (st === 'lock') return;
+      if (st === 'wait' && !confirm('Roz ek din ka rule hai, par abhi hi agla din kholna hai?')) return;
+      wst = { day: i, step: (w.run && w.run.day === i) ? (w.run.step || 0) : 0, ans: -1, tAns: (w.run && w.run.day === i && w.run.t) || {}, exam: null }; draw(); ov.scrollTop = 0; }; });
+    if (wst.day < 0) return;
+    function persist(r) { var x = wload(); x.run = r; wsave(x); }
+    function save() { var x = wload(); if (x.run) { x.run.step = wst.step; x.run.t = wst.tAns; wsave(x); } }
+    g('wk-back') && (g('wk-back').onclick = function () { pauseRun(); wst.day = -1; draw(); ov.scrollTop = 0; });
+    if (g('wk-start')) g('wk-start').onclick = function () { persist({ day: wst.day, acc: 0, at: Date.now(), began: 1, step: 0, t: {} }); wst.step = 0; draw(); };
+    if (g('wk-pause')) g('wk-pause').onclick = function () { var x = wload(), r = x.run; if (!r) return; if (r.at) { r.acc = elapsed(r); r.at = 0; } else r.at = Date.now(); wsave(x); draw(); };
+    if (g('wk-next')) g('wk-next').onclick = function () { wst.step++; wst.ans = -1; save(); draw(); ov.scrollTop = 0; };
+    Array.prototype.forEach.call(ov.querySelectorAll('[data-wo]'), function (b) { b.onclick = function () { if (wst.ans >= 0) return; wst.ans = +b.dataset.wo; draw(); }; });
+    var ti = ov.querySelector('#t-d1'); if (ti) ti.oninput = function () { wst.tAns.d1 = ti.value; save(); var n = g('wk-next'), f = g('wk-fin'), ok = taskOk('d1'); if (n) n.disabled = !ok; if (f) f.disabled = !ok; };
+    var t4 = g('t-d4'); if (t4) t4.oninput = function () { wst.tAns.d4 = t4.value; save(); g('t-d4o').innerHTML = +t4.value === 50 ? '<span class="up">✅ Sahi! 200 ÷ 4 = 50 shares</span>' : t4.value ? '<span class="dn">Phir se try karo. Hint: risk ₹200 ÷ (80−76)</span>' : ''; var f = g('wk-fin'), n = g('wk-next'); if (f) f.disabled = !taskOk('d4'); if (n) n.disabled = !taskOk('d4'); };
+    Array.prototype.forEach.call(ov.querySelectorAll('[data-tc]'), function (c) { c.onchange = function () { wst.tAns[c.dataset.tc] = c.checked; save(); var s = DAYS[wst.day].steps[wst.step], f = g('wk-fin'), n = g('wk-next'), ok = taskOk(s.id); if (f) f.disabled = !ok; if (n) n.disabled = !ok; }; });
+    Array.prototype.forEach.call(ov.querySelectorAll('[data-tp]'), function (b) { b.onclick = function () { var p = b.dataset.tp.split('|'); if (wst.tAns[p[0]] != null) return; if (p[0].indexOf('d3') === 0) wst.tAns[p[0]] = p[1]; else wst.tAns[p[0]] = p[1] === 'S'; save(); draw(); }; });
+    if (g('wk-sim')) g('wk-sim').onclick = function () { sec = 'sim'; draw(); };
+    Array.prototype.forEach.call(ov.querySelectorAll('[data-ex]'), function (b) { b.onclick = function () { var e = wst.exam; if (e.ans >= 0) return; e.ans = +b.dataset.ex; if (e.ans === e.q[e.i][2]) e.s++; draw(); }; });
+    if (g('ex-next')) g('ex-next').onclick = function () { wst.exam.i++; wst.exam.ans = -1; draw(); };
+    if (g('ex-again')) g('ex-again').onclick = function () { wst.exam = null; draw(); };
+    if (g('wk-fin')) g('wk-fin').onclick = function () {
+      var x = wload(), r = x.run, secs = elapsed(r);
+      x.done['d' + wst.day] = { at: Date.now(), secs: Math.round(secs) };
+      if (wst.day === 6) x.done.cert = { at: Date.now(), score: wst.exam ? wst.exam.s : 10 };
+      x.run = null; wsave(x); var dn = wst.day; wst = { day: -1, step: 0, ans: -1, tAns: {}, exam: null };
+      draw(); ov.scrollTop = 0; try { alert(dn === 6 ? '🏆 Badhai! 7 din ka course poora. Certificate neeche mil gaya.' : '🎉 Day ' + (dn + 1) + ' poora! Kal Day ' + (dn + 2) + ' milega.'); } catch (e) {}
+    };
+    clearInterval(wtimer);
+    var r0 = w.run && w.run.day === wst.day ? w.run : null;
+    if (r0 && r0.at) wtimer = setInterval(function () { if (!ov || sec !== 'week') return clearInterval(wtimer); var x = wload(), r = x.run; if (!r || !r.at) return; var rem = DAYMIN * 60 - elapsed(r), t = g('wk-t'), b = g('wk-bar'), m = g('wk-msg'); if (t) t.textContent = fmt(rem); if (b) b.style.width = Math.min(100, elapsed(r) / (DAYMIN * 6)) + '%'; if (m) m.textContent = rem <= 0 ? '⏰ 10 min poore! Step khatam karke Day poora karo' : ''; if (t && rem <= 60) t.style.color = '#f87171'; }, 500);
+  }
+  function pauseRun() { var x = wload(), r = x.run; if (r && r.at) { r.acc = elapsed(r); r.at = 0; wsave(x); } }
   // ---------- shell
   function draw(keep) {
     if (!ov) return; var sc = ov.scrollTop;
-    var body = sec === 'learn' ? (curL ? lessonView() : lessonsView()) : sec === 'words' ? words() : sec === 'tools' ? toolsView() : sec === 'sim' ? simView() : quiz();
+    var body = sec === 'week' ? weekView() : sec === 'learn' ? (curL ? lessonView() : lessonsView()) : sec === 'words' ? words() : sec === 'tools' ? toolsView() : sec === 'sim' ? simView() : quiz();
     ov.innerHTML = '<div class="w"><div class="top"><button class="bk" id="tr-back">← Wapas</button><h1>📈 Trading Corner</h1><div class="tabs">' + SECS.map(function (s) { return '<button class="tb' + (s[0] === sec ? ' on' : '') + '" data-s="' + s[0] + '">' + s[1] + '</button>'; }).join('') + '</div></div>' + body +
       '<div style="font-size:11px;opacity:.6;margin-top:18px">Sirf shiksha ke liye. Ye investment advice nahi hai. Investment se pehle SEBI registered advisor se baat karein.</div></div>';
     ov.querySelector('#tr-back').onclick = close;
-    Array.prototype.forEach.call(ov.querySelectorAll('.tb'), function (b) { b.onclick = function () { sec = b.dataset.s; clearInterval(timer); draw(); ov.scrollTop = 0; }; });
-    if (sec === 'sim') { bindSim(); if (keep) { var q = document.getElementById('tr-q'), s = document.getElementById('tr-sl'); if (q && keep.q) q.value = keep.q; if (s && keep.s) s.value = keep.s; } } else if (sec === 'quiz') bindQuiz(); else if (sec === 'learn') bindLessons(); else if (sec === 'tools') bindTools();
+    Array.prototype.forEach.call(ov.querySelectorAll('.tb'), function (b) { b.onclick = function () { if (sec === 'week') pauseRun(); sec = b.dataset.s; clearInterval(timer); draw(); ov.scrollTop = 0; }; });
+    if (sec === 'sim') { bindSim(); if (keep) { var q = document.getElementById('tr-q'), s = document.getElementById('tr-sl'); if (q && keep.q) q.value = keep.q; if (s && keep.s) s.value = keep.s; } } else if (sec === 'quiz') bindQuiz(); else if (sec === 'learn') bindLessons(); else if (sec === 'week') bindWeek(); else if (sec === 'tools') bindTools();
     ov.scrollTop = sc;
   }
-  function close() { clearInterval(timer); if (ov) { ov.remove(); ov = null; } }
-  function open() { css(); close(); ov = document.createElement('div'); ov.id = 'sp-trade'; document.body.appendChild(ov); sec = 'learn'; qs = { i: 0, s: 0, ans: -1 }; draw(); }
+  function close() { try { pauseRun(); } catch (e) {} clearInterval(timer); clearInterval(wtimer); if (ov) { ov.remove(); ov = null; } }
+  function open() { css(); close(); ov = document.createElement('div'); ov.id = 'sp-trade'; document.body.appendChild(ov); sec = 'week'; wst = { day: -1, step: 0, ans: -1, tAns: {}, exam: null }; qs = { i: 0, s: 0, ans: -1 }; draw(); }
   window.spOpenTrading = open;
   function addTab() {
     if (document.getElementById('tab-trading')) return true;
