@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var ov = null, sec = 'week', sim = null, timer = 0, KEY = 'sp_trade_sim_v1', QK = 'sp_trade_quiz_v1';
-  var SECS = [['week', '7 Din'], ['learn', 'Seekho'], ['scen', 'Scenario'], ['sim', 'Practice'], ['tools', 'Tools'], ['words', 'Shabd'], ['quiz', 'Quiz']];
+  var SECS = [['week', '7 Din'], ['me', 'Profile'], ['learn', 'Seekho'], ['scen', 'Scenario'], ['sim', 'Practice'], ['tools', 'Tools'], ['words', 'Shabd'], ['quiz', 'Quiz']];
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function inr(n) { return '₹' + Math.round(n).toLocaleString('en-IN'); }
   var CSS = '#sp-trade{position:fixed;inset:0;z-index:9000;background:linear-gradient(160deg,#07101f,#0d1b2e 55%,#10261f);color:#e8eefc;overflow:auto;-webkit-overflow-scrolling:touch;font-family:system-ui,sans-serif}' +
@@ -564,15 +564,51 @@
     if (r0 && r0.at) wtimer = setInterval(function () { if (!ov || sec !== 'week') return clearInterval(wtimer); var x = wload(), r = x.run; if (!r || !r.at) return; var rem = DAYMIN * 60 - elapsed(r), t = g('wk-t'), b = g('wk-bar'), m = g('wk-msg'); if (t) t.textContent = fmt(rem); if (b) b.style.width = Math.min(100, elapsed(r) / (DAYMIN * 6)) + '%'; if (m) m.textContent = rem <= 0 ? '⏰ 10 min poore! Step khatam karke Day poora karo' : ''; if (t && rem <= 60) t.style.color = '#f87171'; }, 500);
   }
   function pauseRun() { var x = wload(), r = x.run; if (r && r.at) { r.acc = elapsed(r); r.at = 0; wsave(x); } }
+  // ---------- profile: XP, levels, badges, share card
+  var LV = [[0, 'Rookie', '🐣'], [150, 'Learner', '📘'], [400, 'Chart Reader', '📈'], [800, 'Analyst', '🔍'], [1300, 'Risk Master', '🛡️'], [2000, 'Market Pro', '👑']];
+  function stats() {
+    var p = prog(), w = wload(), g = function (k) { try { return +localStorage.getItem(k) || 0; } catch (e) { return 0; } }, sj = loadSim() || {};
+    var ls = LESSONS.filter(function (l) { return p[l.id]; }), l1 = ls.filter(function (l) { return !l.lv; }).length, l2 = ls.length - l1;
+    var days = 0; for (var i = 0; i < 7; i++) if (w.done['d' + i]) days++;
+    return { lessons: ls.length, l1: l1, l2: l2, days: days, cert: !!w.done.cert, scb: g('sp_trade_sc_best'), good: sj.good || 0, trades: sj.trades || 0, jr: jload().length, qb: g(QK), tot1: LESSONS.filter(function (l) { return !l.lv; }).length, tot2: LESSONS.filter(function (l) { return l.lv; }).length };
+  }
+  function xpOf(s) { return s.lessons * 20 + s.days * 50 + (s.cert ? 200 : 0) + s.scb * 15 + Math.min(300, s.good * 10) + Math.min(100, s.jr * 5) + s.qb * 5; }
+  function levelOf(xp) { var i = 0; LV.forEach(function (l, k) { if (xp >= l[0]) i = k; }); return i; }
+  function badges(s) {
+    return [['🌱', 'Pehla Lesson', s.lessons >= 1], ['📚', '5 Lessons', s.lessons >= 5], ['🎓', 'Level 1 Complete', s.l1 >= s.tot1], ['🚀', 'Level 2 Complete', s.l2 >= s.tot2], ['⏱️', '3 Din ki Streak', s.days >= 3], ['🏆', '7 Din Course', s.cert], ['🎯', 'Scenario 8+', s.scb >= 8], ['🛡️', '10 Disciplined Trades', s.good >= 10], ['📓', '5 Journal Entries', s.jr >= 5], ['🧠', 'Quiz 9+/10', s.qb >= 9]];
+  }
+  function profileView() {
+    var s = stats(), xp = xpOf(s), li = levelOf(xp), cur = LV[li], nx = LV[li + 1], pct = nx ? Math.round((xp - cur[0]) * 100 / (nx[0] - cur[0])) : 100, bs = badges(s), got = bs.filter(function (b) { return b[2]; }).length;
+    return '<div class="cd ok" style="text-align:center"><div style="font-size:56px">' + cur[2] + '</div><b style="font-size:24px;color:#fcd34d">' + cur[1] + '</b><div style="margin:4px 0 10px;font-size:14px">Level ' + (li + 1) + ' · <b>' + xp + ' XP</b></div><div style="height:12px;border-radius:7px;background:#ffffff22;overflow:hidden"><i style="display:block;height:100%;width:' + pct + '%;background:linear-gradient(90deg,#22c55e,#fcd34d)"></i></div><div style="font-size:12px;margin-top:5px;opacity:.85">' + (nx ? 'Agla: ' + nx[2] + ' ' + nx[1] + ' (' + (nx[0] - xp) + ' XP baaki)' : 'Max level! 👑') + '</div><button class="bt" id="pf-share" style="margin-top:12px">📤 Share card banao</button></div>' +
+      '<div class="cd"><h2>📊 Meri progress</h2><div class="kv"><span>Lessons</span><b>' + s.lessons + ' / ' + LESSONS.length + '</b></div><div class="kv"><span>7 Din course</span><b>' + s.days + ' / 7' + (s.cert ? ' 🏆' : '') + '</b></div><div class="kv"><span>Scenario best</span><b>' + s.scb + ' / 10</b></div><div class="kv"><span>Practice: disciplined trades</span><b>' + s.good + ' / ' + s.trades + '</b></div><div class="kv"><span>Journal entries</span><b>' + s.jr + '</b></div><div class="kv"><span>Quiz best</span><b>' + s.qb + ' / 10</b></div></div>' +
+      '<div class="cd"><h2>🏅 Badges (' + got + ' / ' + bs.length + ')</h2><div style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px">' + bs.map(function (b) { return '<div style="padding:10px;border-radius:12px;text-align:center;background:' + (b[2] ? '#fcd34d22;border:1px solid #fcd34d88' : '#ffffff0a;border:1px solid #ffffff1a;opacity:.45') + '"><div style="font-size:28px;filter:' + (b[2] ? 'none' : 'grayscale(1)') + '">' + b[0] + '</div><div style="font-size:12px;font-weight:700">' + b[1] + '</div></div>'; }).join('') + '</div></div>' +
+      '<div class="cd"><h2>⚡ XP kaise milta hai</h2>Lesson +20 · 7 Din ka har din +50 · Certificate +200 · Scenario har sahi +15 · Disciplined trade +10 · Journal entry +5 · Quiz best ×5</div>';
+  }
+  function shareCard() {
+    var s = stats(), xp = xpOf(s), li = levelOf(xp), cur = LV[li], bs = badges(s).filter(function (b) { return b[2]; }), c = document.createElement('canvas'); c.width = 1080; c.height = 1350; var x = c.getContext('2d');
+    var gr = x.createLinearGradient(0, 0, 1080, 1350); gr.addColorStop(0, '#07101f'); gr.addColorStop(1, '#14301f'); x.fillStyle = gr; x.fillRect(0, 0, 1080, 1350);
+    var rg = x.createRadialGradient(540, 520, 20, 540, 520, 600); rg.addColorStop(0, '#fcd34d55'); rg.addColorStop(1, '#0000'); x.fillStyle = rg; x.fillRect(0, 0, 1080, 1350);
+    x.textAlign = 'center'; x.fillStyle = '#fcd34d'; x.font = '900 54px sans-serif'; x.fillText('SUNNY PREP · TRADING CORNER', 540, 110);
+    x.font = '220px serif'; x.fillText(cur[2], 540, 420); x.fillStyle = '#fff'; x.font = '900 96px sans-serif'; x.fillText(cur[1], 540, 560); x.fillStyle = '#93c5fd'; x.font = '700 48px sans-serif'; x.fillText('Level ' + (li + 1) + '  •  ' + xp + ' XP', 540, 640);
+    var st = [['Lessons', s.lessons + '/' + LESSONS.length], ['7 Din', s.days + '/7'], ['Scenario', s.scb + '/10']]; st.forEach(function (a, i) { var cx = 220 + i * 320; x.fillStyle = '#ffffff14'; x.fillRect(cx - 130, 720, 260, 170); x.fillStyle = '#fcd34d'; x.font = '900 64px sans-serif'; x.fillText(a[1], cx, 810); x.fillStyle = '#e5e7eb'; x.font = '600 34px sans-serif'; x.fillText(a[0], cx, 862); });
+    x.font = '70px serif'; bs.slice(0, 8).forEach(function (b, i) { x.fillText(b[0], 140 + i * 115, 1010); });
+    x.fillStyle = '#e5e7eb'; x.font = '600 38px sans-serif'; x.fillText(bs.length + ' badges unlocked', 540, 1090);
+    x.fillStyle = '#fcd34d'; x.font = '900 42px sans-serif'; x.fillText('Tum bhi seekho 👇', 540, 1195); x.font = '800 36px sans-serif'; x.fillText('afmc-cbt.sunnyjaattttt.workers.dev', 540, 1250); x.fillStyle = '#9ca3af'; x.font = '500 28px sans-serif'; x.fillText('Sirf shiksha ke liye. Investment advice nahi.', 540, 1305);
+    return c;
+  }
+  function bindProfile() {
+    var b = document.getElementById('pf-share'); if (!b) return;
+    b.onclick = function () { var c = shareCard(); c.toBlob(function (bl) { var f; try { f = new File([bl], 'sunny-prep-trading.png', { type: 'image/png' }); } catch (e) {} if (f && navigator.canShare && navigator.canShare({ files: [f] })) { navigator.share({ files: [f], text: 'Mera Sunny Prep Trading Corner progress 📈' }).catch(function () {}); } else { var a = document.createElement('a'); a.href = URL.createObjectURL(bl); a.download = 'sunny-prep-trading.png'; document.body.appendChild(a); a.click(); a.remove(); } }, 'image/png'); };
+  }
   // ---------- shell
   function draw(keep) {
     if (!ov) return; var sc = ov.scrollTop;
-    var body = sec === 'scen' ? scenView() : sec === 'week' ? weekView() : sec === 'learn' ? (curL ? lessonView() : lessonsView()) : sec === 'words' ? words() : sec === 'tools' ? toolsView() : sec === 'sim' ? simView() : quiz();
+    var body = sec === 'me' ? profileView() : sec === 'scen' ? scenView() : sec === 'week' ? weekView() : sec === 'learn' ? (curL ? lessonView() : lessonsView()) : sec === 'words' ? words() : sec === 'tools' ? toolsView() : sec === 'sim' ? simView() : quiz();
     ov.innerHTML = '<div class="w"><div class="top"><button class="bk" id="tr-back">← Wapas</button><h1>📈 Trading Corner</h1><div class="tabs">' + SECS.map(function (s) { return '<button class="tb' + (s[0] === sec ? ' on' : '') + '" data-s="' + s[0] + '">' + s[1] + '</button>'; }).join('') + '</div></div>' + body +
       '<div style="font-size:11px;opacity:.6;margin-top:18px">Sirf shiksha ke liye. Ye investment advice nahi hai. Investment se pehle SEBI registered advisor se baat karein.</div></div>';
     ov.querySelector('#tr-back').onclick = close;
     Array.prototype.forEach.call(ov.querySelectorAll('.tabs .tb'), function (b) { b.onclick = function () { if (sec === 'week') pauseRun(); sec = b.dataset.s; clearInterval(timer); draw(); ov.scrollTop = 0; }; });
-    if (sec === 'sim') { bindSim(); if (keep) { var q = document.getElementById('tr-q'), s = document.getElementById('tr-sl'); if (q && keep.q) q.value = keep.q; if (s && keep.s) s.value = keep.s; } } else if (sec === 'quiz') bindQuiz(); else if (sec === 'learn') bindLessons(); else if (sec === 'week') bindWeek(); else if (sec === 'scen') bindScen(); else if (sec === 'tools') bindTools();
+    if (sec === 'sim') { bindSim(); if (keep) { var q = document.getElementById('tr-q'), s = document.getElementById('tr-sl'); if (q && keep.q) q.value = keep.q; if (s && keep.s) s.value = keep.s; } } else if (sec === 'quiz') bindQuiz(); else if (sec === 'learn') bindLessons(); else if (sec === 'week') bindWeek(); else if (sec === 'scen') bindScen(); else if (sec === 'me') bindProfile(); else if (sec === 'tools') bindTools();
     ov.scrollTop = sc;
   }
   function close() { try { pauseRun(); } catch (e) {} clearInterval(timer); clearInterval(wtimer); if (ov) { ov.remove(); ov = null; } }
